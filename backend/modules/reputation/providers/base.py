@@ -1,0 +1,119 @@
+"""Tehdit istihbaratı kaynaklarının (provider) ortak altyapısı."""
+from __future__ import annotations
+
+import logging
+import time
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import Optional
+
+import requests
+
+from ..targets import Target
+
+log = logging.getLogger(__name__)
+
+USER_AGENT = "InternetTrustIntelligence/0.2 (student project)"
+
+
+class ProviderError(Exception):
+    """Kaynaktan veri alınamadı (ağ hatası, yetki, kota...)."""
+
+
+class NotApplicable(Exception):
+    """Bu kaynak bu hedef türünü desteklemiyor (örn. AbuseIPDB yalnızca IP)."""
+
+
+@dataclass
+class ProviderResult:
+    """Bir kaynağın tek hedef için katkısı; raw_data şablonuna birebir karşılık gelir."""
+    provider: str
+    verdict: Optional[str] = None            # malicious | suspicious | harmless | unknown
+    threat_type: Optional[str] = None
+    reference: Optional[str] = None
+    blacklist_matches: list[str] = field(default_factory=list)
+    phishing_indicators: list[str] = field(default_factory=list)
+    malware_indicators: list[str] = field(default_factory=list)
+
+    def indicator(self) -> dict:
+        return {
+            "provider": self.provider,
+            "verdict": self.verdict,
+            "threat_type": self.threat_type,
+            "reference": self.reference,
+        }
+
+
+class BaseProvider(ABC):
+    name: str = "base"
+    timeout: int = 20
+    max_retries: int = 3
+    min_interval: float = 0.0        # iki istek arası minimum saniye (kota için)
+    requires_key: bool = False
+
+    def __init__(self, api_key: str = "", session: Optional[requests.Session] = None,
+                 sleep=time.sleep):
+        self.api_key = api_key
+        self.session = session or requests.Session()
+        self.session.headers.setdefault("User-Agent", USER_AGENT)
+        self._sleep = sleep
+        self._last_call = 0.0
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.api_key) or not self.requires_key
+
+    def _throttle(self) -> None:
+        if self.min_interval:
+            wait = self.min_interval - (time.monotonic() - self._last_call)
+            if wait > 0:
+                self._sleep(wait)
+        self._last_call = time.monotonic()
+
+    def _request(self, method: str, url: str, *, ok_404: bool = False, **kwargs) -> Optional[requests.Response]:
+        """Geçici hatalarda (429, 5xx, bağlantı) artan beklemeyle tekrar dener.
+        401/403'te hemen durur. ok_404=True ise 404 için None döner ("kayıt yok")."""
+        last: Optional[str] = None
+        for attempt in range(1, self.max_retries + 1):
+            self._throttle()
+            try:
+                resp = self.session.request(method, url, timeout=self.timeout, **kwargs)
+            except requests.RequestException as exc:
+                last = f"bağlantı hatası: {exc.__class__.__name__}"
+            else:
+                if resp.status_code in (401, 403):
+                    raise ProviderError(f"yetkisiz (HTTP {resp.status_code}) - API anahtarını kontrol edin")
+                if resp.status_code == 404 and ok_404:
+                    return None
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    last = f"HTTP {resp.status_code}"
+                elif resp.status_code >= 400:
+                    raise ProviderError(f"HTTP {resp.status_code}")
+                else:
+                    return resp
+            if attempt < self.max_retries:
+                wait = 2 ** attempt
+                log.warning("%s: deneme %d başarısız (%s), %ds sonra tekrar", self.name, attempt, last, wait)
+                self._sleep(wait)
+        raise ProviderError(f"{self.max_retries} denemede başarısız ({last})")
+
+    def _json(self, resp: requests.Response) -> dict:
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise ProviderError("geçersiz JSON yanıtı") from exc
+
+    @abstractmethod
+    def lookup(self, target: Target) -> ProviderResult:
+        """Hedefi sorgular. Desteklenmeyen hedefte NotApplicable, hatada ProviderError."""
+
+
+def dedupe(items, limit: int = 50) -> list[str]:
+    seen, out = set(), []
+    for x in items:
+        if x and x not in seen:
+            seen.add(x)
+            out.append(x)
+            if len(out) >= limit:
+                break
+    return out

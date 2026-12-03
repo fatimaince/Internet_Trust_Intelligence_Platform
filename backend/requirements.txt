@@ -1,4 +1,4 @@
 requests>=2.31
-supabase>=2.4
+pydantic>=2.5
 python-dotenv>=1.0
 pytest>=8.0

@@ -1,0 +1,193 @@
+"""Kaynak (provider) testleri - gerçek API'ye gitmez, sahte yanıt kullanır."""
+import pytest
+from conftest import make_response, make_session
+
+from modules.reputation.providers import (AbuseIPDBProvider, NotApplicable,
+                                          OpenPhishProvider, OTXProvider,
+                                          ProviderError, URLhausProvider,
+                                          VirusTotalProvider)
+from modules.reputation.providers.virustotal import url_id
+from modules.reputation.targets import parse_target
+
+DOMAIN = parse_target("evil.example")
+IP = parse_target("185.220.101.4")
+URL = parse_target("http://evil.example/login")
+
+
+# --- ortak HTTP davranışı ------------------------------------------------
+
+def test_unauthorized_not_retried(no_sleep):
+    s = make_session(make_response(401))
+    with pytest.raises(ProviderError, match="yetkisiz"):
+        URLhausProvider("BAD", session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert s.request.call_count == 1
+
+
+def test_rate_limit_retried_then_fails(no_sleep):
+    s = make_session(*[make_response(429)] * 3)
+    with pytest.raises(ProviderError, match="3 denemede"):
+        URLhausProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert s.request.call_count == 3
+
+
+def test_rate_limit_then_success(no_sleep):
+    s = make_session(make_response(429), make_response(json_data={"query_status": "no_results"}))
+    r = URLhausProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert r.verdict == "unknown"
+
+
+def test_virustotal_waits_between_requests():
+    waits = []
+    s = make_session(make_response(404), make_response(404))
+    vt = VirusTotalProvider("K", session=s, sleep=waits.append)
+    vt.lookup(DOMAIN)
+    vt.lookup(IP)
+    assert waits and waits[0] > 10
+
+
+# --- URLhaus -------------------------------------------------------------
+
+def test_urlhaus_host_listed(no_sleep):
+    data = {
+        "query_status": "ok", "urlhaus_reference": "https://urlhaus.abuse.ch/host/evil.example/",
+        "blacklists": {"spamhaus_dbl": "abused_legit_malware", "surbl": "not listed"},
+        "urls": [{"url": "http://evil.example/a.exe", "url_status": "online", "threat": "malware_download"},
+                 {"url": "http://evil.example/b.exe", "url_status": "offline", "threat": "malware_download"}],
+    }
+    s = make_session(make_response(json_data=data))
+    r = URLhausProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert s.headers["Auth-Key"] == "K"
+    assert s.request.call_args.kwargs["data"] == {"host": "evil.example"}
+    assert r.verdict == "malicious"
+    assert r.threat_type == "malware_download"
+    assert r.blacklist_matches == ["urlhaus", "spamhaus_dbl"]
+    assert r.malware_indicators == ["http://evil.example/a.exe", "http://evil.example/b.exe"]
+
+
+def test_urlhaus_url_lookup_uses_url_endpoint(no_sleep):
+    s = make_session(make_response(json_data={"query_status": "no_results"}))
+    URLhausProvider("K", session=s, sleep=no_sleep).lookup(URL)
+    assert s.request.call_args.args[1].endswith("/url/")
+
+
+def test_urlhaus_bad_status(no_sleep):
+    s = make_session(make_response(json_data={"query_status": "unknown_auth_key"}))
+    with pytest.raises(ProviderError):
+        URLhausProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
+
+
+# --- VirusTotal ----------------------------------------------------------
+
+def test_virustotal_not_found_is_unknown(no_sleep):
+    s = make_session(make_response(404))
+    r = VirusTotalProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert r.verdict == "unknown"
+    assert r.reference == "https://www.virustotal.com/gui/domain/evil.example"
+
+
+def test_virustotal_phishing(no_sleep):
+    data = {"data": {"attributes": {
+        "last_analysis_stats": {"malicious": 5, "suspicious": 1, "harmless": 60},
+        "last_analysis_results": {
+            "A": {"category": "malicious", "result": "phishing"},
+            "B": {"category": "malicious", "result": "phishing"},
+            "C": {"category": "malicious", "result": "malware"},
+            "D": {"category": "harmless", "result": "clean"},
+        }}}}
+    s = make_session(make_response(json_data=data))
+    r = VirusTotalProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert (r.verdict, r.threat_type) == ("malicious", "phishing")
+    assert r.phishing_indicators == ["evil.example"]
+    assert r.malware_indicators == ["evil.example"]
+
+
+def test_virustotal_clean(no_sleep):
+    data = {"data": {"attributes": {"last_analysis_stats": {"malicious": 0, "suspicious": 0, "harmless": 70}}}}
+    s = make_session(make_response(json_data=data))
+    r = VirusTotalProvider("K", session=s, sleep=no_sleep).lookup(IP)
+    assert (r.verdict, r.threat_type) == ("harmless", None)
+    assert "/ip_addresses/185.220.101.4" in s.request.call_args.args[1]
+
+
+def test_virustotal_url_id():
+    assert url_id("http://evil.example/login") == "aHR0cDovL2V2aWwuZXhhbXBsZS9sb2dpbg"
+
+
+# --- AlienVault OTX ------------------------------------------------------
+
+def test_otx_pulses_phishing(no_sleep):
+    data = {"pulse_info": {"count": 2, "pulses": [
+        {"name": "Phishing campaign X", "tags": ["Phishing", "bank"], "malware_families": []},
+        {"name": "Botnet", "tags": [], "malware_families": [{"display_name": "Mirai"}]},
+    ]}, "validation": []}
+    s = make_session(make_response(json_data=data))
+    r = OTXProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert (r.verdict, r.threat_type) == ("suspicious", "phishing")
+    assert r.phishing_indicators == ["Phishing campaign X"]
+    assert r.malware_indicators == ["Mirai"]
+    assert s.headers["X-OTX-API-KEY"] == "K"
+
+
+def test_otx_whitelisted(no_sleep):
+    data = {"pulse_info": {"count": 0, "pulses": []}, "validation": [{"source": "majestic"}]}
+    s = make_session(make_response(json_data=data))
+    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN).verdict == "harmless"
+
+
+def test_otx_ip_endpoint(no_sleep):
+    s = make_session(make_response(json_data={"pulse_info": {"pulses": []}}))
+    OTXProvider("K", session=s, sleep=no_sleep).lookup(IP)
+    assert "/indicators/IPv4/185.220.101.4/general" in s.request.call_args.args[1]
+
+
+# --- AbuseIPDB -----------------------------------------------------------
+
+def test_abuseipdb_only_ip():
+    with pytest.raises(NotApplicable):
+        AbuseIPDBProvider("K", session=make_session()).lookup(DOMAIN)
+
+
+@pytest.mark.parametrize("payload,verdict,blacklisted", [
+    ({"abuseConfidenceScore": 100, "totalReports": 50}, "malicious", True),
+    ({"abuseConfidenceScore": 20, "totalReports": 2}, "suspicious", False),
+    ({"abuseConfidenceScore": 0, "totalReports": 0}, "unknown", False),
+    ({"abuseConfidenceScore": 0, "totalReports": 0, "isWhitelisted": True}, "harmless", False),
+])
+def test_abuseipdb_verdicts(no_sleep, payload, verdict, blacklisted):
+    s = make_session(make_response(json_data={"data": payload}))
+    r = AbuseIPDBProvider("K", session=s, sleep=no_sleep).lookup(IP)
+    assert r.verdict == verdict
+    assert (r.blacklist_matches == ["abuseipdb"]) is blacklisted
+
+
+def test_abuseipdb_api_error(no_sleep):
+    s = make_session(make_response(json_data={"errors": [{"detail": "Daily rate limit exceeded"}]}))
+    with pytest.raises(ProviderError):
+        AbuseIPDBProvider("K", session=s, sleep=no_sleep).lookup(IP)
+
+
+# --- OpenPhish -----------------------------------------------------------
+
+FEED = "https://evil.example/login\nhttps://other.example/x\nhttps://evil.example/verify\n"
+
+
+def test_openphish_host_match(no_sleep):
+    s = make_session(make_response(text=FEED))
+    r = OpenPhishProvider(session=s, sleep=no_sleep).lookup(DOMAIN)
+    assert (r.verdict, r.threat_type) == ("malicious", "phishing")
+    assert r.phishing_indicators == ["https://evil.example/login", "https://evil.example/verify"]
+    assert r.blacklist_matches == ["openphish"]
+
+
+def test_openphish_feed_cached(no_sleep):
+    s = make_session(make_response(text=FEED))
+    p = OpenPhishProvider(session=s, sleep=no_sleep)
+    p.lookup(DOMAIN)
+    p.lookup(parse_target("clean.example"))
+    assert s.request.call_count == 1
+
+
+def test_openphish_no_match(no_sleep):
+    s = make_session(make_response(text=FEED))
+    r = OpenPhishProvider(session=s, sleep=no_sleep).lookup(parse_target("clean.example"))
+    assert r.verdict == "unknown" and r.phishing_indicators == []
