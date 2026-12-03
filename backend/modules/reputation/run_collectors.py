@@ -61,7 +61,8 @@ def run(sources: list[str], store) -> dict[str, int | str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Reputation veri toplama")
-    parser.add_argument("sources", nargs="*", default=ALL_SOURCES, choices=ALL_SOURCES)
+    parser.add_argument("sources", nargs="*", choices=ALL_SOURCES,
+                        help="Boş bırakılırsa tüm kaynaklar çalışır")
     parser.add_argument("--dry-run", action="store_true", help="Supabase yerine data/*.jsonl dosyalarına yaz")
     args = parser.parse_args(argv)
 
@@ -76,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         store = SupabaseStore(url, key)
 
-    summary = run(args.sources, store)
+    summary = run(args.sources or ALL_SOURCES, store)
     print("\nÖzet:")
     for name, result in summary.items():
         print(f"  {name:10s} {result}")
