@@ -41,8 +41,9 @@ def test_virustotal_waits_between_requests():
     s = make_session(make_response(404), make_response(404))
     vt = VirusTotalProvider("K", session=s, sleep=waits.append)
     vt.lookup(DOMAIN)
+    assert waits == []                      # ilk istekte beklemez
     vt.lookup(IP)
-    assert waits and waits[0] > 10
+    assert len(waits) == 1 and 10 < waits[0] <= 15
 
 
 # --- URLhaus -------------------------------------------------------------

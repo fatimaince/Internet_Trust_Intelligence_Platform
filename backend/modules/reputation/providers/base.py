@@ -57,14 +57,15 @@ class BaseProvider(ABC):
         self.session = session or requests.Session()
         self.session.headers.setdefault("User-Agent", USER_AGENT)
         self._sleep = sleep
-        self._last_call = 0.0
+        self._last_call: Optional[float] = None    # henüz istek atılmadı
 
     @property
     def configured(self) -> bool:
         return bool(self.api_key) or not self.requires_key
 
     def _throttle(self) -> None:
-        if self.min_interval:
+        """İki istek arasında en az min_interval saniye bekler. İlk istekte beklemez."""
+        if self.min_interval and self._last_call is not None:
             wait = self.min_interval - (time.monotonic() - self._last_call)
             if wait > 0:
                 self._sleep(wait)
