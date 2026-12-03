@@ -152,3 +152,8 @@ def test_main_with_one_source(monkeypatch, tmp_path):
                         lambda sources, store: called.setdefault("sources", sources) and {s: 0 for s in sources})
     assert run_collectors.main(["urlhaus", "--dry-run"]) == 0
     assert called["sources"] == ["urlhaus"]
+
+
+def test_main_rejects_unknown_source():
+    with pytest.raises(SystemExit):
+        run_collectors.parse_args(["virustotal", "--dry-run"])

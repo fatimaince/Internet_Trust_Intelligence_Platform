@@ -59,12 +59,23 @@ def run(sources: list[str], store) -> dict[str, int | str]:
     return summary
 
 
-def main(argv: list[str] | None = None) -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Reputation veri toplama")
-    parser.add_argument("sources", nargs="*", choices=ALL_SOURCES,
-                        help="Boş bırakılırsa tüm kaynaklar çalışır")
+    # Not: choices=... burada bilerek kullanılmıyor. Python 3.11'de nargs="*" ile
+    # birlikte boş liste de geçersiz sayılıyor; kontrolü aşağıda kendimiz yapıyoruz.
+    parser.add_argument("sources", nargs="*", metavar="kaynak",
+                        help=f"{', '.join(ALL_SOURCES)} (boş bırakılırsa hepsi)")
     parser.add_argument("--dry-run", action="store_true", help="Supabase yerine data/*.jsonl dosyalarına yaz")
     args = parser.parse_args(argv)
+    unknown = [s for s in args.sources if s not in ALL_SOURCES]
+    if unknown:
+        parser.error(f"bilinmeyen kaynak: {', '.join(unknown)} (seçenekler: {', '.join(ALL_SOURCES)})")
+    args.sources = args.sources or list(ALL_SOURCES)
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -77,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         store = SupabaseStore(url, key)
 
-    summary = run(args.sources or ALL_SOURCES, store)
+    summary = run(args.sources, store)
     print("\nÖzet:")
     for name, result in summary.items():
         print(f"  {name:10s} {result}")
