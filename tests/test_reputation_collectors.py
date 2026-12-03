@@ -132,3 +132,23 @@ def test_run_continues_after_one_source_fails(tmp_path, monkeypatch):
     assert summary["openphish"] == 1
     assert str(summary["urlhaus"]).startswith("HATA")
     assert (tmp_path / "openphish.jsonl").read_text().count("\n") == 1
+
+
+# --- komut satırı -------------------------------------------------------
+
+def test_main_without_sources_runs_all(monkeypatch, tmp_path):
+    called = {}
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(run_collectors, "run",
+                        lambda sources, store: called.setdefault("sources", sources) and {s: 0 for s in sources})
+    assert run_collectors.main(["--dry-run"]) == 0
+    assert called["sources"] == run_collectors.ALL_SOURCES
+
+
+def test_main_with_one_source(monkeypatch, tmp_path):
+    called = {}
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(run_collectors, "run",
+                        lambda sources, store: called.setdefault("sources", sources) and {s: 0 for s in sources})
+    assert run_collectors.main(["urlhaus", "--dry-run"]) == 0
+    assert called["sources"] == ["urlhaus"]
