@@ -1,5 +1,7 @@
 # Internet Trust Intelligence Platform
 
+[![Testler](https://github.com/fatimaince/Internet_Trust_Intelligence_Platform/actions/workflows/tests.yml/badge.svg)](https://github.com/fatimaince/Internet_Trust_Intelligence_Platform/actions/workflows/tests.yml)
+
 Açıklanabilir Güven ve Risk Değerlendirme Platformu
 
 Bir domain, IP adresi ya da URL'nin güvenilirliğini; domain kayıtları, sunucu
@@ -23,6 +25,8 @@ değerlendiren, sonucunu kanıtlarıyla birlikte sunan bir platform.
 11. [Çalışma kuralları](#çalışma-kuralları)
 12. [Ekipte karar verilmesi gerekenler](#ekipte-karar-verilmesi-gerekenler)
 13. [Durum](#durum)
+
+> Ekip olarak nasıl çalışacağımız (branch, PR, ortak kod) için: **[CONTRIBUTING.md](CONTRIBUTING.md)**
 
 ---
 
@@ -81,15 +85,19 @@ ve performans testleri) iş yükü dağılımına göre paylaştırılmıştır.
 ```
 Internet_Trust_Intelligence_Platform/
 ├── README.md
+├── CONTRIBUTING.md                # Ekip çalışma rehberi
 ├── .gitignore
+├── .github/workflows/tests.yml    # Her PR'da testleri otomatik çalıştırır
 ├── backend/
 │   ├── .env.example               # API anahtarı şablonu (.env olarak kopyalanır)
 │   ├── requirements.txt
+│   ├── common/                    # Dört modülün ORTAK kodu
+│   │   └── envelope.py            # Ortak JSON standardı + 4 modülün raw_data şablonları
 │   └── modules/
 │       └── reputation/            # Reputation modülü
 │           ├── __main__.py        # Komut satırı: python -m modules.reputation
 │           ├── collector.py       # Kaynakları sorgular, ortak JSON'u üretir
-│           ├── envelope.py        # Ortak JSON standardı (Pydantic modelleri)
+│           ├── raw_data.py        # Reputation raw_data modeli
 │           ├── targets.py         # Hedef ayrıştırma + güvenlik kontrolü
 │           └── providers/         # Her tehdit istihbaratı kaynağı ayrı dosyada
 │               ├── base.py        # Ortak HTTP altyapısı (tekrar deneme, kota)
@@ -102,7 +110,8 @@ Internet_Trust_Intelligence_Platform/
 ```
 
 Diğer modüller kendi klasörlerini aynı düzende `backend/modules/<modül_adı>/`
-altına ekler.
+altına ekler ve ortak JSON standardını `backend/common/envelope.py` dosyasından
+import eder (kopyalamaz). Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -111,6 +120,20 @@ altına ekler.
 Dört modül de **aynı JSON yapısını** kullanır. Modüller arasında yalnızca
 `raw_data` alanının içeriği farklıdır. Bu yapı Supabase/PostgreSQL
 entegrasyonunda da esas alınacaktır.
+
+Standart kod olarak **`backend/common/envelope.py`** dosyasında tanımlıdır.
+Kurallara uymayan bir kayıt (eksik ya da fazla alan, yanlış durum değeri, UTC
+olmayan zaman ...) kaydedilmeden önce reddedilir:
+
+```python
+from common.envelope import CollectionEnvelope, empty_raw_data, save_record
+
+record = CollectionEnvelope(
+    assessment_id=assessment_id, module="domain", target="example.com",
+    sources=["rdap"], collection_status="success", raw_data=empty_raw_data("domain"),
+).model_dump()
+save_record(record)      # -> data/domain/<collection_id>.json
+```
 
 ```json
 {
@@ -368,11 +391,13 @@ pytest tests/
 ```
 
 Testler gerçek API'lere bağlanmaz; sahte yanıtlar kullanır. Bu yüzden internet
-ya da API anahtarı olmadan, saniyeler içinde çalışır.
+ya da API anahtarı olmadan, saniyeler içinde çalışır. Her pull request'te GitHub
+Actions testleri Python 3.11 ve 3.12'de otomatik çalıştırır.
 
 | Dosya | Neyi test eder? |
 |---|---|
-| `test_reputation_envelope.py` | Ortak JSON standardının 10 kuralı, fazladan alan eklenememesi |
+| `test_common_envelope.py` | Ortak JSON standardının 10 kuralı, 4 modülün raw_data şablonları, fazladan alan eklenememesi |
+| `test_reputation_raw_data.py` | Reputation raw_data modelinin ortak şablonla uyumu |
 | `test_reputation_targets.py` | Hedef türü tespiti, localhost/özel IP engelleme |
 | `test_reputation_providers.py` | Her kaynağın yanıtının doğru yorumlanması, tekrar deneme, kota beklemesi |
 | `test_reputation_collector.py` | `success` / `partial` / `failed` durumları, JSON dosyası, komut satırı |
@@ -386,13 +411,16 @@ ya da API anahtarı olmadan, saniyeler içinde çalışır.
 | `<kaynak>: API anahtarı tanımlı değil` | İlgili anahtar `.env` dosyasında yok ya da boş |
 | `yetkisiz (HTTP 401)` / `(HTTP 403)` | Anahtar yanlış kopyalanmış ya da iptal edilmiş |
 | `3 denemede başarısız (HTTP 429)` | Kaynağın kotası doldu; bir süre sonra tekrar deneyin |
-| `ModuleNotFoundError: No module named 'modules'` | Komutu `backend/` klasöründen çalıştırın |
+| `ModuleNotFoundError: No module named 'modules'` ya da `'common'` | Komutu `backend/` klasöründen çalıştırın |
 | `ModuleNotFoundError: No module named 'pydantic'` | `pip install -r requirements.txt` |
 
 ## Çalışma kuralları
 
-- Herkes kendi modülünde, kendi branch'inde çalışır (örn. `reputation-...`).
-  `main`'e pull request ile birleştirilir.
+Ayrıntılı rehber: **[CONTRIBUTING.md](CONTRIBUTING.md)**
+
+- `main` korumalıdır; doğrudan push yapılamaz. Herkes kendi branch'inde çalışır
+  (örn. `domain/rdap-collector`) ve pull request ile birleştirir.
+- Pull request'te testler otomatik çalışır; testler geçmeden birleştirilmez.
 - API anahtarları ve `.env` dosyası **asla** GitHub'a yüklenmez (repo public).
   Bir anahtar yanlışlıkla yüklenirse dosyayı silmek yetmez: anahtar hemen
   iptal edilip yenisi alınmalıdır.
@@ -422,7 +450,7 @@ konuşulması gereken konular:
 - [x] Ortak JSON standardına uygun veri toplama
 - [x] URLhaus, VirusTotal, AlienVault OTX, AbuseIPDB, OpenPhish kaynakları
 - [x] Hedef güvenlik kontrolü (SSRF önlemi)
-- [x] Unit testler
+- [x] Unit testler + GitHub Actions ile otomatik test
 - [ ] Gerçek veri testi (10 hedefle)
 - [ ] Supabase entegrasyonu (ortak şema belirlendikten sonra)
 - [ ] Feature engineering, analiz algoritması, anomali tespiti, risk skoru

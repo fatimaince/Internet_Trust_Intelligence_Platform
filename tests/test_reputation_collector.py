@@ -6,7 +6,7 @@ import pytest
 
 from modules.reputation import __main__ as cli
 from modules.reputation.collector import build_providers, collect, save_json
-from modules.reputation.envelope import CollectionEnvelope
+from common.envelope import CollectionEnvelope
 from modules.reputation.providers import (BaseProvider, NotApplicable,
                                           ProviderError, ProviderResult)
 

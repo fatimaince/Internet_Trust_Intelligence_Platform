@@ -5,20 +5,23 @@ Bu aşamada yalnızca veri toplanır: normalized_data ve analysis_result null ka
 """
 from __future__ import annotations
 
-import json
 import logging
 import os
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Union
 
-from .envelope import (MODULE_NAME, CollectionEnvelope, ReputationRawData,
-                       empty_reputation_raw_data, new_uuid)
+from common.envelope import (CollectionEnvelope, empty_raw_data, new_uuid,
+                             save_record)
+
 from .providers import (AbuseIPDBProvider, BaseProvider, NotApplicable,
                         OpenPhishProvider, OTXProvider, ProviderError,
                         ProviderResult, URLhausProvider, VirusTotalProvider)
+from .raw_data import ReputationRawData
 from .targets import InvalidTarget, parse_target
 
 log = logging.getLogger(__name__)
+
+MODULE_NAME = "reputation"
 
 # Kaynak adı -> (.env değişkeni, sınıf)
 PROVIDERS: dict[str, tuple[Optional[str], type[BaseProvider]]] = {
@@ -69,7 +72,7 @@ def collect(target_value: str, assessment_id: str, providers: list[BaseProvider]
         return CollectionEnvelope(
             assessment_id=assessment_id, module=MODULE_NAME,
             target=target_value.strip() or "(boş)", sources=[],
-            collection_status="failed", raw_data=empty_reputation_raw_data(),
+            collection_status="failed", raw_data=empty_raw_data(MODULE_NAME),
             error=f"geçersiz hedef: {exc}",
         ).model_dump()
 
@@ -109,12 +112,9 @@ def collect(target_value: str, assessment_id: str, providers: list[BaseProvider]
     ).model_dump()
 
 
-def save_json(record: dict, folder: str | Path = "data/reputation") -> Path:
-    folder = Path(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{record['collection_id']}.json"
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-    return path
+def save_json(record: dict, folder: Union[str, Path] = "data/reputation") -> Path:
+    """Kaydı ortak standarda göre doğrulayıp <folder>/<collection_id>.json olarak yazar."""
+    return save_record(record, folder)
 
 
 __all__ = ["PROVIDERS", "build_providers", "collect", "save_json", "new_uuid"]

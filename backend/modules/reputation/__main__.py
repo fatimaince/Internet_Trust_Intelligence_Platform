@@ -18,7 +18,7 @@ import uuid
 from pathlib import Path
 
 from .collector import PROVIDERS, build_providers, collect, save_json
-from .envelope import new_uuid
+from common.envelope import new_uuid
 
 try:
     from dotenv import load_dotenv
