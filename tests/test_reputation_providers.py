@@ -102,6 +102,36 @@ def test_virustotal_phishing(no_sleep):
     assert r.malware_indicators == ["evil.example"]
 
 
+def _vt_stats(malicious=0, suspicious=0, harmless=60, results=None):
+    return {"data": {"attributes": {
+        "last_analysis_stats": {"malicious": malicious, "suspicious": suspicious, "harmless": harmless},
+        "last_analysis_results": results or {},
+    }}}
+
+
+@pytest.mark.parametrize("malicious,suspicious,verdict", [
+    (10, 0, "malicious"),   # 183.195.135.222: 10/92 (AbuseIPDB %100)
+    (3, 0, "malicious"),    # eşik
+    (2, 3, "suspicious"),   # 72.205.170.41: 2/92 + 3 şüpheli
+    (2, 0, "suspicious"),   # 60.22.87.70: 2/92
+    (1, 0, "suspicious"),   # 8.8.8.8: 1/92 (yanlış alarm)
+    (0, 1, "suspicious"),
+    (0, 0, "harmless"),
+])
+def test_virustotal_engine_threshold(no_sleep, malicious, suspicious, verdict):
+    s = make_session(make_response(json_data=_vt_stats(malicious, suspicious)))
+    assert VirusTotalProvider("K", session=s, sleep=no_sleep).lookup(IP).verdict == verdict
+
+
+def test_virustotal_single_engine_not_listed_as_evidence(no_sleep):
+    """8.8.8.8 vakası: tek motorun işareti hedefi gösterge listelerine sokmamalı."""
+    data = _vt_stats(1, 0, 70, {"Synthient": {"category": "malicious", "result": "malicious"}})
+    s = make_session(make_response(json_data=data))
+    r = VirusTotalProvider("K", session=s, sleep=no_sleep).lookup(parse_target("8.8.8.8"))
+    assert r.verdict == "suspicious"
+    assert r.malware_indicators == [] and r.phishing_indicators == []
+
+
 def test_virustotal_clean(no_sleep):
     data = {"data": {"attributes": {"last_analysis_stats": {"malicious": 0, "suspicious": 0, "harmless": 70}}}}
     s = make_session(make_response(json_data=data))

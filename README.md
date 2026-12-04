@@ -288,7 +288,7 @@ Kaynak bazında nasıl belirlendiği:
 | Kaynak | `malicious` | `suspicious` | `harmless` |
 |---|---|---|---|
 | URLhaus | Aktif (online) zararlı URL var ya da URL listede | Yalnızca pasif (offline) kayıt var | — |
-| VirusTotal | En az 1 motor "malicious" demiş | En az 1 motor "suspicious" demiş | Motorlar "harmless" demiş |
+| VirusTotal | En az **3** motor "malicious" demiş | 1–2 motor "malicious" ya da en az 1 motor "suspicious" demiş | Motorlar "harmless" demiş |
 | OTX | — | Hedef en az bir pulse'ta geçiyor | Beyaz listede |
 | AbuseIPDB | Güven skoru ≥ 50 | Güven skoru 1–49 | Beyaz listede |
 | OpenPhish | Hedef listede | — | — |
@@ -440,8 +440,9 @@ konuşulması gereken konular:
    kayıt ile dünkü kaydın aynı ağırlıkta sayılmaması için.
 3. **`error` alanının tipi**: Şu an metin (`"virustotal: HTTP 429; otx: ..."`).
    Kaynak bazlı bir nesne (`{"virustotal": "HTTP 429"}`) daha kolay işlenebilir.
-4. **`verdict` eşikleri**: Örneğin VirusTotal'da tek bir motorun "malicious"
-   demesi `malicious` sayılmalı mı, yoksa en az 2–3 motor mu gerekmeli?
+4. **`verdict` eşikleri**: VirusTotal için gerçek veri testine göre 3 motor eşiği
+   seçildi (temiz `8.8.8.8`'i 92 motordan 1'i, %100 zararlı bir IP'yi 10'u işaretledi).
+   Diğer kaynakların eşikleri de gerekirse gözden geçirilebilir.
 
 ## Durum
 
@@ -451,7 +452,8 @@ konuşulması gereken konular:
 - [x] URLhaus, VirusTotal, AlienVault OTX, AbuseIPDB, OpenPhish kaynakları
 - [x] Hedef güvenlik kontrolü (SSRF önlemi)
 - [x] Unit testler + GitHub Actions ile otomatik test
-- [ ] Gerçek veri testi (10 hedefle)
+- [x] Gerçek veri testi: OpenPhish, AbuseIPDB, URLhaus, VirusTotal (temiz ve bilinen zararlı hedeflerle)
+- [ ] Gerçek veri testi: OTX zararlı hedeflerle (temiz hedefle denendi)
 - [ ] Supabase entegrasyonu (ortak şema belirlendikten sonra)
 - [ ] Feature engineering, analiz algoritması, anomali tespiti, risk skoru
 - [ ] Evidence üretimi, API, arayüz
