@@ -77,7 +77,7 @@ ve performans testleri) iş yükü dağılımına göre paylaştırılmıştır.
 | Veritabanı | Supabase (PostgreSQL) *(entegrasyon aşamasında)* |
 | Analiz | Pandas, NumPy, scikit-learn *(planlanan)* |
 | Test | Pytest |
-| Frontend | HTML, CSS, JavaScript *(planlanan)* |
+| Frontend | React + Vite *(planlanan)* |
 | Sürüm kontrolü | Git, GitHub |
 
 ## Proje yapısı
