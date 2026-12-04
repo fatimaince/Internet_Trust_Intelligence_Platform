@@ -17,6 +17,12 @@ GUI = "https://www.virustotal.com/gui"
 
 MALWARE_WORDS = ("malware", "malicious")
 
+# Kaç motor "malicious" derse hedef "malicious" sayılır. Gerçek veri testinde
+# (2026-12-04) 8.8.8.8 gibi temiz bir hedefi bile 92 motordan 1'i işaretledi;
+# gerçekten zararlı bir IP'yi (AbuseIPDB %100) ise 10 motor işaretledi.
+# Bu yüzden tek motorun kararı yerine motorların ortak görüşü esas alınır.
+MALICIOUS_MIN_ENGINES = 3
+
 
 def url_id(url: str) -> str:
     """VT URL kimliği: base64url, '=' dolgusu olmadan."""
@@ -52,9 +58,9 @@ class VirusTotalProvider(BaseProvider):
         malicious, suspicious = stats.get("malicious", 0), stats.get("suspicious", 0)
         harmless = stats.get("harmless", 0)
 
-        if malicious > 0:
+        if malicious >= MALICIOUS_MIN_ENGINES:
             result.verdict = "malicious"
-        elif suspicious > 0:
+        elif malicious > 0 or suspicious > 0:
             result.verdict = "suspicious"
         elif harmless > 0:
             result.verdict = "harmless"
@@ -73,6 +79,9 @@ class VirusTotalProvider(BaseProvider):
         )
         if kinds:
             result.threat_type = kinds.most_common(1)[0][0]
+        # Hedef, ancak motorların ortak kararı "malicious" ise gösterge listelerine
+        # eklenir; 1-2 motorun işareti kanıt olarak gösterilmez.
+        if result.verdict == "malicious":
             if kinds.get("phishing"):
                 result.phishing_indicators = [target.original]
             if kinds.get("malware"):
