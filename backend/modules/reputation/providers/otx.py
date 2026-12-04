@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 from urllib.parse import quote
 
 from ..targets import Target
@@ -11,6 +12,33 @@ from .base import BaseProvider, ProviderResult, dedupe
 
 API = "https://otx.alienvault.com/api/v1/indicators"
 GUI = "https://otx.alienvault.com/indicator"
+
+_WHITELISTED_DOMAIN = re.compile(r"whitelisted domain\s+(\S+)", re.IGNORECASE)
+
+
+def whitelist_covers_target(target: Target, validation: list) -> bool:
+    """OTX beyaz listesi hedefin KENDİSİNİ mi kapsıyor?
+
+    Gerçek veri testinde (2026-12-04) square.site üzerindeki bir phishing
+    sayfası için OTX "Whitelisted domain square.site" döndürdü. Beyaz listede
+    olan platformun kendisi; üzerindeki herhangi bir alt alan adı ya da sayfa
+    değil. Bu yüzden:
+      - IP: beyaz listedeyse kapsar (örn. 8.8.8.8)
+      - domain: yalnızca beyaz listedeki domain hedefle birebir aynıysa kapsar
+      - URL: hiçbir zaman (güvenilir bir domainde de zararlı sayfa olabilir)
+    """
+    if not validation:
+        return False
+    if target.type == "ip":
+        return True
+    if target.type == "url":
+        return False
+    for item in validation:
+        message = (item.get("message") or "") if isinstance(item, dict) else str(item)
+        match = _WHITELISTED_DOMAIN.search(message)
+        if match and match.group(1).rstrip(".").lower() == target.host:
+            return True
+    return False
 
 
 class OTXProvider(BaseProvider):
@@ -39,7 +67,7 @@ class OTXProvider(BaseProvider):
 
         data = self._json(resp)
         pulses = (data.get("pulse_info") or {}).get("pulses") or []
-        whitelisted = bool(data.get("validation"))       # OTX'in beyaz liste bilgisi
+        whitelisted = whitelist_covers_target(target, data.get("validation") or [])
 
         if pulses:
             result.verdict = "suspicious"   # pulse = raporlarda geçiyor; tek başına kesin kanıt değil

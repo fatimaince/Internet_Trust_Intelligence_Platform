@@ -289,7 +289,7 @@ Kaynak bazında nasıl belirlendiği:
 |---|---|---|---|
 | URLhaus | Aktif (online) zararlı URL var ya da URL listede | Yalnızca pasif (offline) kayıt var | — |
 | VirusTotal | En az **3** motor "malicious" demiş | 1–2 motor "malicious" ya da en az 1 motor "suspicious" demiş | Motorlar "harmless" demiş |
-| OTX | — | Hedef en az bir pulse'ta geçiyor | Beyaz listede |
+| OTX | — | Hedef en az bir pulse'ta geçiyor | Beyaz listede **ve** liste hedefin kendisini kapsıyor (IP, ya da birebir aynı domain). URL'ler ve beyaz listedeki bir platformun alt alan adları hiçbir zaman `harmless` olmaz |
 | AbuseIPDB | Güven skoru ≥ 50 | Güven skoru 1–49 | Beyaz listede |
 | OpenPhish | Hedef listede | — | — |
 
@@ -453,7 +453,7 @@ konuşulması gereken konular:
 - [x] Hedef güvenlik kontrolü (SSRF önlemi)
 - [x] Unit testler + GitHub Actions ile otomatik test
 - [x] Gerçek veri testi: OpenPhish, AbuseIPDB, URLhaus, VirusTotal (temiz ve bilinen zararlı hedeflerle)
-- [ ] Gerçek veri testi: OTX zararlı hedeflerle (temiz hedefle denendi)
+- [x] Gerçek veri testi: OTX (temiz ve bilinen zararlı hedeflerle)
 - [ ] Supabase entegrasyonu (ortak şema belirlendikten sonra)
 - [ ] Feature engineering, analiz algoritması, anomali tespiti, risk skoru
 - [ ] Evidence üretimi, API, arayüz

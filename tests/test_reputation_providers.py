@@ -159,10 +159,43 @@ def test_otx_pulses_phishing(no_sleep):
     assert s.headers["X-OTX-API-KEY"] == "K"
 
 
-def test_otx_whitelisted(no_sleep):
+def _otx_whitelist(domain):
+    return {"pulse_info": {"count": 0, "pulses": []},
+            "validation": [{"source": "majestic", "message": f"Whitelisted domain {domain}",
+                            "name": "Whitelisted domain"}]}
+
+
+def test_otx_whitelisted_exact_domain(no_sleep):
+    s = make_session(make_response(json_data=_otx_whitelist("evil.example")))
+    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN).verdict == "harmless"
+
+
+def test_otx_whitelisted_ip(no_sleep):
+    data = {"pulse_info": {"count": 0, "pulses": []}, "validation": [{"source": "akamai"}]}
+    s = make_session(make_response(json_data=data))
+    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(IP).verdict == "harmless"
+
+
+@pytest.mark.parametrize("target", [
+    # Gerçek vaka (2026-12-04): square.site üzerindeki phishing sayfası
+    "http://eng-upholld-en.square.site/",
+    "eng-upholld-en.square.site",
+])
+def test_otx_parent_platform_whitelist_is_not_harmless(no_sleep, target):
+    """Beyaz listedeki platform (square.site) üzerindeki sayfa/alt alan adı zararsız sayılmamalı."""
+    s = make_session(make_response(json_data=_otx_whitelist("square.site")))
+    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(parse_target(target)).verdict == "unknown"
+
+
+def test_otx_url_on_whitelisted_domain_is_not_harmless(no_sleep):
+    s = make_session(make_response(json_data=_otx_whitelist("evil.example")))
+    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(URL).verdict == "unknown"
+
+
+def test_otx_whitelist_without_message_is_not_harmless_for_domain(no_sleep):
     data = {"pulse_info": {"count": 0, "pulses": []}, "validation": [{"source": "majestic"}]}
     s = make_session(make_response(json_data=data))
-    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN).verdict == "harmless"
+    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN).verdict == "unknown"
 
 
 def test_otx_ip_endpoint(no_sleep):
