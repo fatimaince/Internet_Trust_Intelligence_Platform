@@ -1,7 +1,7 @@
 """Gerçek DNS + Team Cymru sorgusu (internet gerekir).
 Kullanım (backend klasöründe):
   python -m scripts.collect_domain example.com
-  python -m scripts.collect_domain example.com --save     # Supabase'e de yazar
+  python -m scripts.collect_domain example.com --save     # temizlenmiş sonucu Supabase'e de yazar
 """
 import argparse
 import dataclasses
@@ -9,6 +9,7 @@ import json
 import sys
 
 from app.core.config import get_settings
+from app.infrastructure.cleaners.pipeline import clean_collection
 from app.infrastructure.collectors.errors import InvalidDomainError
 from app.infrastructure.collectors.service import build_collector
 
@@ -23,7 +24,8 @@ def main() -> int:
     except InvalidDomainError as exc:
         print(f"Geçersiz domain: {exc}")
         return 2
-    print(json.dumps(dataclasses.asdict(result), indent=2, ensure_ascii=False, default=str))
+    cleaned = clean_collection(result)
+    print(json.dumps(dataclasses.asdict(cleaned), indent=2, ensure_ascii=False, default=str))
     if args.save:
         from app.database.client import get_supabase
         from app.database.collection_store import persist_collection
@@ -31,7 +33,7 @@ def main() -> int:
         client = get_supabase()
         analyses = AnalysisRepository(client)
         analysis = analyses.create(result.domain, requested_by="collect_domain script")
-        summary = persist_collection(client, analysis["id"], result)
+        summary = persist_collection(client, analysis["id"], cleaned)
         analyses.update(analysis["id"], status="completed" if result.dns_status != "error" else "failed")
         print(f"\nKaydedildi: analysis_id={analysis['id']} {summary}")
     return 0
