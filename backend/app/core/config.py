@@ -18,7 +18,10 @@ class Settings(BaseSettings):
 
     dns_timeout_seconds: float = 5.0
     http_timeout_seconds: float = 8.0
-    asn_lookup_base_url: str = ""
+    dns_nameservers: str = ""          # boş = sistem çözümleyicisi; "1.1.1.1,8.8.8.8" gibi
+    dns_retry_attempts: int = 3
+    cymru_min_interval_seconds: float = 0.05
+    max_ips_per_domain: int = 20
     cors_origins: str = "http://localhost:5173"
 
     @property

@@ -23,6 +23,10 @@ def main() -> int:
     if report["ok"]:
         codes = [s["code"] for s in EvidenceSourceRepository(client).list_all()]
         print(f"\nBağlantı ve şema TAMAM. Kayıtlı kaynaklar: {codes}")
+        missing = {"dns", "team_cymru_dns"} - set(codes)
+        if missing:
+            print(f"UYARI: Eksik kaynak(lar): {sorted(missing)} -> migration 006/008'i çalıştırın.")
+            return 1
         return 0
     print("\nŞema eksik: database/migrations dosyalarını sırayla çalıştırdığınızdan emin olun.")
     return 1

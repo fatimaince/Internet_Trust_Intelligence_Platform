@@ -185,3 +185,24 @@ revoke all on public.evidence                from anon, authenticated;
 insert into public.evidence_sources (code, name, description, requires_api_key)
 values ('dns', 'DNS Resolver', 'Domain için A/AAAA kayıtları (dnspython ile sistem/yapılandırılmış çözümleyici).', false)
 on conflict (code) do nothing;
+-- 007: Team Cymru verisi için ek alanlar (Aşama 3)
+alter table public.asn_records
+  add column if not exists origin_asns bigint[],
+  add column if not exists allocated_on date;
+
+comment on column public.asn_records.asn is
+  'Birincil origin ASN; birden fazla origin (MOAS/multihoming) varsa ilk eleman. Tümü origin_asns içindedir.';
+comment on column public.asn_records.country_code is
+  'Registry (RIR) kaydındaki ülke kodu. IP''nin fiziksel konumu DEĞİLDİR.';
+-- 008: ASN veri kaynağı kaydı (kullanım koşulları kontrol edildi: team-cymru.com/ip-asn-mapping)
+insert into public.evidence_sources (code, name, description, base_url, terms_url, requires_api_key, rate_limit_note)
+values (
+  'team_cymru_dns',
+  'Team Cymru IP-to-ASN (DNS)',
+  'IP -> BGP origin ASN/prefix/registry (origin.asn.cymru.com, origin6.asn.cymru.com) ve AS açıklaması (asn.cymru.com). Ülke kodu registry verisidir, geolocation değildir.',
+  'origin.asn.cymru.com',
+  'https://www.team-cymru.com/ip-asn-mapping',
+  false,
+  'Ücretsiz topluluk hizmeti; yoğun kullanımda DNS arayüzü, /24 ve /64 toplulaştırma önerilir. Veri 4 saatte bir yenilenir.'
+)
+on conflict (code) do nothing;

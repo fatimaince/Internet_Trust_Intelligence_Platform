@@ -18,4 +18,7 @@
 ## Durum
 - Aşama 1 (kurulum): tamamlandı.
 - Aşama 2 (veritabanı): migration'lar ve veri erişim katmanı yazıldı; gerçek Supabase üzerinde doğrulama kullanıcı tarafında yapılacak.
+- Aşama 3 (IP/ASN veri toplama): DNS A/AAAA + Team Cymru DNS ASN toplama, yeniden deneme/hız sınırı/önbellek, veritabanına kaydetme yazıldı ve sahte taşıyıcıyla birim testlerden geçti. Gerçek ağ üzerinde doğrulama kullanıcı tarafında (`scripts.collect_domain`).
 - Diğer aşamalar henüz uygulanmadı.
+
+Detay: `docs/data-sources.md`

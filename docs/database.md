@@ -21,6 +21,11 @@ evidence_sources 1─N (ip_addresses, asn_records, evidence)
 ```
 `analyses` silinirse bağlı tüm kayıtlar `on delete cascade` ile silinir.
 
+## Aşama 3 eklemeleri (migration 007–008)
+- `asn_records.origin_asns bigint[]`: tüm origin ASN'ler (MOAS); `asn` birincil (ilk) olandır.
+- `asn_records.allocated_on date`: registry tahsis tarihi.
+- `evidence_sources`: `team_cymru_dns` kaydı (kullanım şartları URL'si ve limit notu ile).
+
 ## Kararlar
 - **Erişim:** RLS tüm tablolarda açık, `anon`/`authenticated` için politika ve yetki yok. Veriye yalnızca backend (service_role) erişir; frontend doğrudan Supabase'e bağlanmaz.
 - **Skor:** Aralık ve risk seviyeleri Aşama 8'de belirlenecek; şimdilik kolonlarda aralık kısıtı yoktur.
@@ -29,4 +34,4 @@ evidence_sources 1─N (ip_addresses, asn_records, evidence)
 - **DNS değişimi (Aşama 7):** Aynı domain'in önceki analizlerindeki `ip_addresses` kayıtları `analyses.domain` üzerinden karşılaştırılır (indeksli).
 
 ## Migration sırası
-`database/migrations/001 … 006`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.
+`database/migrations/001 … 008`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.

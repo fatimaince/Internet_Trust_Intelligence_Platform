@@ -86,3 +86,31 @@ class AnalysisRepository:
         return self.update(analysis_id, status="completed", risk_score=risk_score, risk_level=risk_level,
                            confidence_score=confidence_score, score_model_version=score_model_version,
                            completed_at=_now())
+
+
+class _BulkRepository:
+    TABLE = ""
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def add_many(self, rows: list[dict]) -> list[dict]:
+        """Satırları toplu ekler; eklenen satırları EKLEME SIRASIYLA döndürür."""
+        if not rows:
+            return []
+        return self.client.table(self.TABLE).insert(rows).execute().data or []
+
+    def list_for_analysis(self, analysis_id: str) -> list[dict]:
+        return self.client.table(self.TABLE).select("*").eq("analysis_id", analysis_id).execute().data or []
+
+
+class IpAddressRepository(_BulkRepository):
+    TABLE = "ip_addresses"
+
+
+class AsnRecordRepository(_BulkRepository):
+    TABLE = "asn_records"
+
+
+class CollectionErrorRepository(_BulkRepository):
+    TABLE = "collection_errors"

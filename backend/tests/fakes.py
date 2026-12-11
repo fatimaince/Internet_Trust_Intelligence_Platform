@@ -37,8 +37,12 @@ class FakeQuery:
             raise RuntimeError(f"Could not find the table 'public.{self.table}'")
         rows = self.store[self.table]
         if self.op == "insert":
-            row = {"id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc).isoformat(), **self.payload}
-            rows.append(row); return FakeResult([row])
+            payloads = self.payload if isinstance(self.payload, list) else [self.payload]
+            out = []
+            for p in payloads:
+                row = {"id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc).isoformat(), **p}
+                rows.append(row); out.append(row)
+            return FakeResult(out)
         if self.op == "upsert":
             key = self.on_conflict
             for r in rows:

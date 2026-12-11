@@ -32,3 +32,11 @@ npm test
    pytest tests/live -v      # gerçek Supabase testi
    ```
    Backend çalışırken: http://localhost:8000/health/db
+
+## Aşama 3: gerçek veri toplama testi
+Supabase'de `007_asn_record_extensions.sql` ve `008_seed_team_cymru_source.sql` dosyalarını çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bu ikisi gerekir), sonra:
+```
+python -m scripts.check_db
+python -m scripts.collect_domain example.com            # sadece sorgular ve ekrana yazar
+python -m scripts.collect_domain example.com --save     # Supabase'e de yazar
+```
