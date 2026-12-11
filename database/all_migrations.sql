@@ -1,0 +1,187 @@
+-- 001: Ortak yardımcılar + Evidence Source Management (kaynak kayıt defteri)
+
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+-- Analizde kullanılan her veri kaynağı burada kayıtlıdır (izlenebilirlik).
+create table if not exists public.evidence_sources (
+  id                uuid primary key default gen_random_uuid(),
+  code              text not null unique,            -- ör. 'dns'
+  name              text not null,
+  description       text,
+  base_url          text,
+  terms_url         text,                            -- kullanım şartları sayfası
+  requires_api_key  boolean not null default false,
+  rate_limit_note   text,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now(),
+  constraint evidence_sources_code_format check (code ~ '^[a-z0-9_]+$')
+);
+
+drop trigger if exists trg_evidence_sources_updated_at on public.evidence_sources;
+create trigger trg_evidence_sources_updated_at
+  before update on public.evidence_sources
+  for each row execute function public.set_updated_at();
+-- 002: Analiz kayıtları (bir domain için bir analiz çalıştırması)
+-- NOT: Skor aralığı ve risk seviyeleri Aşama 8'de proje kararı olarak belirlenecek;
+-- bu yüzden şimdilik risk_level serbest metin, skorlar için aralık kısıtı konmadı.
+-- risk_score ve confidence_score bilinçli olarak AYRI kolonlardır.
+
+create table if not exists public.analyses (
+  id                  uuid primary key default gen_random_uuid(),
+  domain              text not null,
+  status              text not null default 'pending',
+  risk_score          numeric(6,2),
+  risk_level          text,
+  confidence_score    numeric(6,2),
+  score_model_version text,
+  requested_by        text,
+  error_message       text,
+  started_at          timestamptz,
+  completed_at        timestamptz,
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now(),
+  constraint analyses_status_valid check (status in ('pending','running','completed','failed')),
+  constraint analyses_domain_normalized check (domain = lower(domain) and char_length(domain) between 1 and 253)
+);
+
+create index if not exists idx_analyses_domain_created on public.analyses (domain, created_at desc);
+create index if not exists idx_analyses_status on public.analyses (status);
+create index if not exists idx_analyses_created on public.analyses (created_at desc);
+
+drop trigger if exists trg_analyses_updated_at on public.analyses;
+create trigger trg_analyses_updated_at
+  before update on public.analyses
+  for each row execute function public.set_updated_at();
+-- 003: IP, ASN, feature ve hata kayıtları
+
+-- DNS'ten alınan IP adresleri (A -> IPv4, AAAA -> IPv6)
+create table if not exists public.ip_addresses (
+  id            uuid primary key default gen_random_uuid(),
+  analysis_id   uuid not null references public.analyses(id) on delete cascade,
+  ip_address    inet not null,
+  ip_version    smallint not null,
+  record_type   text not null,
+  ttl           integer,
+  source_id     uuid references public.evidence_sources(id),
+  collected_at  timestamptz not null default now(),
+  constraint ip_addresses_version_valid check (ip_version in (4, 6)),
+  constraint ip_addresses_record_type_valid check (record_type in ('A', 'AAAA')),
+  constraint ip_addresses_ttl_valid check (ttl is null or ttl >= 0),
+  constraint ip_addresses_unique_per_analysis unique (analysis_id, ip_address)
+);
+create index if not exists idx_ip_addresses_analysis on public.ip_addresses (analysis_id);
+create index if not exists idx_ip_addresses_ip on public.ip_addresses (ip_address);
+
+-- IP'ye ilişkin ASN bilgisi. Sorgu başarısız olduysa kayıt 'error', bulunamadıysa 'not_found' olur;
+-- eksik veri güvenli ya da riskli sayılmaz.
+create table if not exists public.asn_records (
+  id              uuid primary key default gen_random_uuid(),
+  analysis_id     uuid not null references public.analyses(id) on delete cascade,
+  ip_address_id   uuid not null references public.ip_addresses(id) on delete cascade,
+  asn             bigint,
+  as_name         text,
+  org_name        text,
+  bgp_prefix      cidr,
+  registry        text,
+  country_code    char(2),      -- kayıt (registry) ülkesi; IP'nin fiziksel konumu DEĞİLDİR
+  lookup_status   text not null default 'ok',
+  error_message   text,
+  source_id       uuid references public.evidence_sources(id),
+  collected_at    timestamptz not null default now(),
+  constraint asn_records_asn_range check (asn is null or (asn >= 0 and asn <= 4294967295)),
+  constraint asn_records_status_valid check (lookup_status in ('ok', 'not_found', 'error')),
+  constraint asn_records_unique_per_ip_source unique (ip_address_id, source_id)
+);
+create index if not exists idx_asn_records_analysis on public.asn_records (analysis_id);
+create index if not exists idx_asn_records_asn on public.asn_records (asn);
+
+-- Standart feature seti (Aşama 5), şema sürümüyle birlikte
+create table if not exists public.infrastructure_features (
+  analysis_id     uuid primary key references public.analyses(id) on delete cascade,
+  schema_version  text not null,
+  features        jsonb not null,
+  created_at      timestamptz not null default now()
+);
+
+-- Pipeline aşamalarında oluşan hatalar (Aşama 4: hata durumlarının kaydedilmesi)
+create table if not exists public.collection_errors (
+  id           bigint generated always as identity primary key,
+  analysis_id  uuid not null references public.analyses(id) on delete cascade,
+  stage        text not null,
+  entity       text,
+  error_type   text not null,
+  message      text,
+  created_at   timestamptz not null default now(),
+  constraint collection_errors_stage_valid check (
+    stage in ('collection','cleaning','feature','analysis','anomaly','scoring','evidence')
+  )
+);
+create index if not exists idx_collection_errors_analysis on public.collection_errors (analysis_id);
+-- 004: Bulgular (findings) ve kanıtlar (evidence)
+
+create table if not exists public.findings (
+  id           uuid primary key default gen_random_uuid(),
+  analysis_id  uuid not null references public.analyses(id) on delete cascade,
+  code         text not null,          -- ör. 'IP_ASN_MISMATCH'
+  title        text not null,
+  rationale    text not null,          -- her bulgu için gerekçe
+  severity     text not null default 'info',
+  is_anomaly   boolean not null default false,
+  entity       text,                   -- ilgili IP/ASN/domain
+  created_at   timestamptz not null default now(),
+  constraint findings_severity_valid check (severity in ('info','low','medium','high','critical'))
+);
+create index if not exists idx_findings_analysis on public.findings (analysis_id);
+create index if not exists idx_findings_anomaly on public.findings (analysis_id) where is_anomaly;
+
+-- Evidence: hangi kaynaktan, ne zaman, hangi varlık için elde edildi?
+create table if not exists public.evidence (
+  id            uuid primary key default gen_random_uuid(),
+  analysis_id   uuid not null references public.analyses(id) on delete cascade,
+  finding_id    uuid references public.findings(id) on delete cascade,
+  source_id     uuid not null references public.evidence_sources(id),
+  entity        text not null,
+  observed_at   timestamptz not null,
+  collected_at  timestamptz not null default now(),
+  description   text not null,
+  severity      text not null default 'info',
+  raw           jsonb,
+  constraint evidence_severity_valid check (severity in ('info','low','medium','high','critical'))
+);
+create index if not exists idx_evidence_analysis on public.evidence (analysis_id);
+create index if not exists idx_evidence_finding on public.evidence (finding_id);
+create index if not exists idx_evidence_source on public.evidence (source_id);
+-- 005: Erişim politikaları
+-- Karar: Tüm veri erişimi FastAPI backend üzerinden yapılır. Backend service_role anahtarını kullanır
+-- (RLS'i atlar). Tarayıcıdan doğrudan Supabase erişimi KAPALIDIR: RLS açık, anon/authenticated için
+-- politika yok => varsayılan olarak reddedilir. İleride kullanıcı bazlı erişim gerekirse politika eklenir.
+
+alter table public.evidence_sources        enable row level security;
+alter table public.analyses                enable row level security;
+alter table public.ip_addresses            enable row level security;
+alter table public.asn_records             enable row level security;
+alter table public.infrastructure_features enable row level security;
+alter table public.collection_errors       enable row level security;
+alter table public.findings                enable row level security;
+alter table public.evidence                enable row level security;
+
+revoke all on public.evidence_sources        from anon, authenticated;
+revoke all on public.analyses                from anon, authenticated;
+revoke all on public.ip_addresses            from anon, authenticated;
+revoke all on public.asn_records             from anon, authenticated;
+revoke all on public.infrastructure_features from anon, authenticated;
+revoke all on public.collection_errors       from anon, authenticated;
+revoke all on public.findings                from anon, authenticated;
+revoke all on public.evidence                from anon, authenticated;
+-- 006: Başlangıç kaynakları. ASN kaynağı Aşama 3'te, kullanım şartları kontrol edildikten sonra eklenecek.
+insert into public.evidence_sources (code, name, description, requires_api_key)
+values ('dns', 'DNS Resolver', 'Domain için A/AAAA kayıtları (dnspython ile sistem/yapılandırılmış çözümleyici).', false)
+on conflict (code) do nothing;

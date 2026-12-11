@@ -1,0 +1,88 @@
+"""Veri erişim katmanı. Supabase istemcisini sarar; iş mantığı burada değildir.
+
+İstemci 'duck-typed' kabul edilir (table().select/insert/update/upsert...execute()),
+böylece testlerde sahte istemci kullanılabilir.
+"""
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+ANALYSIS_STATUSES = ("pending", "running", "completed", "failed")
+_ANALYSIS_UPDATABLE = {
+    "status", "risk_score", "risk_level", "confidence_score",
+    "score_model_version", "error_message", "started_at", "completed_at",
+}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _first(result) -> Optional[dict]:
+    data = result.data or []
+    return data[0] if data else None
+
+
+class EvidenceSourceRepository:
+    TABLE = "evidence_sources"
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def list_all(self) -> list[dict]:
+        return self.client.table(self.TABLE).select("*").order("code").execute().data or []
+
+    def get_by_code(self, code: str) -> Optional[dict]:
+        return _first(self.client.table(self.TABLE).select("*").eq("code", code).limit(1).execute())
+
+    def register(self, code: str, name: str, *, description: str | None = None,
+                 base_url: str | None = None, terms_url: str | None = None,
+                 requires_api_key: bool = False, rate_limit_note: str | None = None) -> dict:
+        """Kaynağı ekler veya (code'a göre) günceller."""
+        row = {
+            "code": code, "name": name, "description": description, "base_url": base_url,
+            "terms_url": terms_url, "requires_api_key": requires_api_key,
+            "rate_limit_note": rate_limit_note,
+        }
+        result = self.client.table(self.TABLE).upsert(row, on_conflict="code").execute()
+        return _first(result)  # type: ignore[return-value]
+
+
+class AnalysisRepository:
+    TABLE = "analyses"
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def create(self, domain: str, requested_by: str | None = None) -> dict:
+        row = {"domain": domain, "status": "pending", "requested_by": requested_by}
+        return _first(self.client.table(self.TABLE).insert(row).execute())  # type: ignore[return-value]
+
+    def get(self, analysis_id: str) -> Optional[dict]:
+        return _first(self.client.table(self.TABLE).select("*").eq("id", analysis_id).limit(1).execute())
+
+    def list_recent(self, limit: int = 20, domain: str | None = None) -> list[dict]:
+        q = self.client.table(self.TABLE).select("*")
+        if domain:
+            q = q.eq("domain", domain)
+        return q.order("created_at", desc=True).limit(limit).execute().data or []
+
+    def update(self, analysis_id: str, **fields: Any) -> Optional[dict]:
+        unknown = set(fields) - _ANALYSIS_UPDATABLE
+        if unknown:
+            raise ValueError(f"Güncellenemeyen alanlar: {sorted(unknown)}")
+        if "status" in fields and fields["status"] not in ANALYSIS_STATUSES:
+            raise ValueError(f"Geçersiz status: {fields['status']}")
+        return _first(self.client.table(self.TABLE).update(fields).eq("id", analysis_id).execute())
+
+    def mark_running(self, analysis_id: str) -> Optional[dict]:
+        return self.update(analysis_id, status="running", started_at=_now())
+
+    def mark_failed(self, analysis_id: str, error_message: str) -> Optional[dict]:
+        return self.update(analysis_id, status="failed", error_message=error_message[:1000],
+                           completed_at=_now())
+
+    def mark_completed(self, analysis_id: str, *, risk_score: float | None, risk_level: str | None,
+                       confidence_score: float | None, score_model_version: str | None = None) -> Optional[dict]:
+        return self.update(analysis_id, status="completed", risk_score=risk_score, risk_level=risk_level,
+                           confidence_score=confidence_score, score_model_version=score_model_version,
+                           completed_at=_now())

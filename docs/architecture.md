@@ -16,4 +16,6 @@
 - Authentication: Aşama 10'da API anahtarı ile başlanacak; Supabase Auth gerekirse eklenecek.
 
 ## Durum
-Aşama 1 (kurulum) tamamlandı. Diğer aşamalar henüz uygulanmadı.
+- Aşama 1 (kurulum): tamamlandı.
+- Aşama 2 (veritabanı): migration'lar ve veri erişim katmanı yazıldı; gerçek Supabase üzerinde doğrulama kullanıcı tarafında yapılacak.
+- Diğer aşamalar henüz uygulanmadı.

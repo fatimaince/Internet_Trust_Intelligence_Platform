@@ -1,0 +1,32 @@
+# Veritabanı Şeması (Supabase / PostgreSQL)
+
+| Tablo | Amaç |
+|---|---|
+| `evidence_sources` | Kaynak kayıt defteri (Source Management): kod, ad, kullanım şartları URL'si, API anahtarı gerekliliği |
+| `analyses` | Bir domain için analiz çalıştırması; `status`, `risk_score`, `confidence_score` (ayrı kolonlar) |
+| `ip_addresses` | DNS'ten gelen IP'ler (A→IPv4, AAAA→IPv6), TTL, kaynak, toplama zamanı |
+| `asn_records` | IP başına ASN/AS adı/prefix/registry; `lookup_status` = ok / not_found / error |
+| `infrastructure_features` | Analiz başına standart feature JSON'u + şema sürümü |
+| `collection_errors` | Pipeline aşamalarındaki hatalar |
+| `findings` | Bulgular: kod, başlık, gerekçe, severity, anomali bayrağı |
+| `evidence` | Kanıtlar: kaynak, varlık, gözlem zamanı, açıklama, severity, ham veri (jsonb) |
+
+## İlişkiler
+```
+analyses 1─N ip_addresses 1─N asn_records
+analyses 1─1 infrastructure_features
+analyses 1─N collection_errors
+analyses 1─N findings 1─N evidence
+evidence_sources 1─N (ip_addresses, asn_records, evidence)
+```
+`analyses` silinirse bağlı tüm kayıtlar `on delete cascade` ile silinir.
+
+## Kararlar
+- **Erişim:** RLS tüm tablolarda açık, `anon`/`authenticated` için politika ve yetki yok. Veriye yalnızca backend (service_role) erişir; frontend doğrudan Supabase'e bağlanmaz.
+- **Skor:** Aralık ve risk seviyeleri Aşama 8'de belirlenecek; şimdilik kolonlarda aralık kısıtı yoktur.
+- **Eksik veri:** `asn_records.lookup_status` ile açıkça işaretlenir; güvenli/riskli sayılmaz.
+- **Ülke kodu:** Registry kaynaklıdır, fiziksel konum olarak sunulmaz.
+- **DNS değişimi (Aşama 7):** Aynı domain'in önceki analizlerindeki `ip_addresses` kayıtları `analyses.domain` üzerinden karşılaştırılır (indeksli).
+
+## Migration sırası
+`database/migrations/001 … 006`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.
