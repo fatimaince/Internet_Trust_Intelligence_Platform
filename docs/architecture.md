@@ -20,6 +20,7 @@
 - Aşama 2 (veritabanı): migration'lar ve veri erişim katmanı yazıldı; gerçek Supabase üzerinde doğrulama kullanıcı tarafında yapılacak.
 - Aşama 3 (IP/ASN veri toplama): DNS A/AAAA + Team Cymru DNS ASN toplama, yeniden deneme/hız sınırı/önbellek, veritabanına kaydetme yazıldı ve sahte taşıyıcıyla birim testlerden geçti. Gerçek ağ üzerinde doğrulama kullanıcı tarafında (`scripts.collect_domain`).
 - Aşama 4 (veri temizleme): IP/ASN doğrulama, normalizasyon, yinelenen temizleme, eksik veri yönetimi, hata kaydı ve veri kalitesi özeti yazıldı; birim testlerden geçti. Detay: `docs/cleaning.md`.
+- Aşama 5 (feature engineering): sürümlü (1.0) standart feature şeması; IP, ASN, ağ ve veri tutarlılığı özellikleri çıkarılıyor, `infrastructure_features` tablosuna yazılıyor. Detay: `docs/features.md` (şemadan üretilir).
 - Diğer aşamalar henüz uygulanmadı.
 
 Detay: `docs/data-sources.md`

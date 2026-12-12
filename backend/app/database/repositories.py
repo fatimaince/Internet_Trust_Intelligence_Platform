@@ -114,3 +114,17 @@ class AsnRecordRepository(_BulkRepository):
 
 class CollectionErrorRepository(_BulkRepository):
     TABLE = "collection_errors"
+
+
+class FeatureRepository:
+    TABLE = "infrastructure_features"
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def upsert(self, analysis_id: str, schema_version: str, features: dict) -> dict:
+        row = {"analysis_id": analysis_id, "schema_version": schema_version, "features": features}
+        return _first(self.client.table(self.TABLE).upsert(row, on_conflict="analysis_id").execute())  # type: ignore[return-value]
+
+    def get(self, analysis_id: str) -> Optional[dict]:
+        return _first(self.client.table(self.TABLE).select("*").eq("analysis_id", analysis_id).limit(1).execute())

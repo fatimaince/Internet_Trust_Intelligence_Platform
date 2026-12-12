@@ -40,3 +40,7 @@ python -m scripts.check_db
 python -m scripts.collect_domain example.com            # sadece sorgular ve ekrana yazar
 python -m scripts.collect_domain example.com --save     # Supabase'e de yazar
 ```
+
+## Aşama 5: feature'lar
+`python -m scripts.collect_domain example.com` çıktısı artık `cleaned` ve `features` bölümlerini içerir; `--save` ile feature'lar `infrastructure_features` tablosuna da yazılır (yeni migration gerekmez).
+Şema değişirse: `python -m scripts.generate_feature_docs` ile `docs/features.md` yeniden üretilir.
