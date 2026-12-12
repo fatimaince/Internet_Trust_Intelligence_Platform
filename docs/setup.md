@@ -48,3 +48,14 @@ python -m scripts.collect_domain example.com --save     # Supabase'e de yazar
 ## Aşama 6: analiz
 `python -m scripts.collect_domain example.com` çıktısına `analysis` (bulgular) eklenir; `--save` bulguları `findings` tablosuna da yazar (migration 010 gerekir).
 Kural tablosunu yenilemek için: `python -m scripts.generate_rule_docs`.
+
+## Aşama 7: anomali tespiti
+Yeni migration gerekmez (migration 010'daki `findings.category` zaten `anomaly` değerini kabul eder).
+Supabase yapılandırılmışsa `collect_domain` aynı domain'in önceki analizlerini otomatik okur; okunamazsa uyarı verip anomali adımını atlar. Karşılaştırmayı kapatmak için `--no-history`.
+Denemek için aynı domain'i zaman içinde birkaç kez kaydedin:
+```
+python -m scripts.collect_domain github.com --save
+# bir süre sonra tekrar:
+python -m scripts.collect_domain github.com --save
+```
+İlk çalıştırmada `NO_BASELINE` (info) görmeniz beklenir; bu bir hata değildir.

@@ -200,7 +200,7 @@ def test_save_findings_rows():
     arow = AnalysisRepository(c).create("example.com")
     a = run(coll([ip("10.0.0.5", "private")], [CleanAsn("10.0.0.5", "not_found", AT, missing_fields=["asn"])]))
     rows = save_findings(c, arow["id"], a)
-    assert len(rows) == len(a.findings) and all(r["analysis_id"] == arow["id"] and r["rule_version"] == "1.0" for r in rows)
+    assert len(rows) == len(a.findings) and all(r["analysis_id"] == arow["id"] and r["rule_version"] == "1.1" for r in rows)
     r = next(r for r in rows if r["code"] == "NON_GLOBAL_IP_IN_PUBLIC_DNS")
     assert r["severity"] == "low" and r["is_anomaly"] is False and r["details"]["affected"] == ["10.0.0.5"]
     assert r["details"]["basis"]

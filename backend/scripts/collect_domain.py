@@ -20,6 +20,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("domain")
     ap.add_argument("--save", action="store_true", help="Sonucu Supabase'e kaydet")
+    ap.add_argument("--no-history", action="store_true", help="Geçmiş analizlerle karşılaştırmayı (anomali) atla")
     args = ap.parse_args()
     try:
         result = build_collector(get_settings()).collect(args.domain)
@@ -29,7 +30,17 @@ def main() -> int:
 
     cleaned = clean_collection(result)
     features = extract_features(cleaned)
-    analysis = analyze(cleaned, features)
+    settings = get_settings()
+    history = None                                   # None: anomali adımı yok
+    if settings.supabase_configured and not args.no_history:
+        try:
+            from app.database.client import get_supabase
+            from app.infrastructure.analyzers.config import AnalyzerConfig
+            from app.infrastructure.anomaly.history import load_history
+            history = load_history(get_supabase(), cleaned.domain, limit=AnalyzerConfig().history_limit)
+        except Exception as exc:  # noqa: BLE001 - geçmiş okunamazsa anomali adımı atlanır
+            print(f"UYARI: Geçmiş analizler okunamadı, anomali adımı atlandı: {type(exc).__name__}: {exc}", file=sys.stderr)
+    analysis = analyze(cleaned, features, history=history)
     out = {"cleaned": dataclasses.asdict(cleaned), "features": features.to_dict(),
            "analysis": dataclasses.asdict(analysis)}
     print(json.dumps(out, indent=2, ensure_ascii=False, default=str))

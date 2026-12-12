@@ -22,6 +22,7 @@
 - Aşama 4 (veri temizleme): IP/ASN doğrulama, normalizasyon, yinelenen temizleme, eksik veri yönetimi, hata kaydı ve veri kalitesi özeti yazıldı; birim testlerden geçti. Detay: `docs/cleaning.md`.
 - Aşama 5 (feature engineering): sürümlü (1.0) standart feature şeması; IP, ASN, ağ ve veri tutarlılığı özellikleri çıkarılıyor, `infrastructure_features` tablosuna yazılıyor. Detay: `docs/features.md` (şemadan üretilir).
 - Aşama 6 (analiz algoritması): 19 açıklanabilir kural (sürüm 1.0), kural motoru, yapılandırılabilir eşik/severity; bulgular `findings` tablosuna yazılıyor. Detay: `docs/rules.md` (koddan üretilir). Anomali tespiti (geçmişle karşılaştırma, DNS değişimi) Aşama 7'dir.
+- Aşama 7 (anomali tespiti): aynı domain'in önceki analiziyle (baseline) karşılaştırma; 10 anomali kuralı + `NO_BASELINE`, kurallar sürümü 1.1. Anomali bulguları yalnızca info/low, `category='anomaly'`, `is_anomaly=true`. Detay: `docs/rules.md`.
 - Diğer aşamalar henüz uygulanmadı.
 
 Detay: `docs/data-sources.md`

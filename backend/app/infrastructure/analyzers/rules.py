@@ -17,7 +17,7 @@ from app.infrastructure.models import CleanedCollection
 
 from .config import AnalyzerConfig
 
-RULES_VERSION = "1.0"
+RULES_VERSION = "1.1"   # 1.1: anomali kuralları (geçmiş karşılaştırması) eklendi
 
 
 @dataclass
@@ -217,6 +217,9 @@ def r_transition(c: RuleContext):
 # ---------------------------------------------------------------- göstergeler (açık tutarsızlıklar)
 _NON_ROUTABLE = ("private", "loopback", "link_local", "multicast", "carrier_grade_nat", "documentation",
                  "benchmarking", "unspecified", "reserved")
+
+
+NON_ROUTABLE_CATEGORIES = _NON_ROUTABLE
 
 
 def r_non_global(c: RuleContext):

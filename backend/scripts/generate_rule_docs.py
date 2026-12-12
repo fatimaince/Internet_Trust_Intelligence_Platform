@@ -3,6 +3,7 @@ from pathlib import Path
 
 from app.infrastructure.analyzers.findings import SEVERITIES
 from app.infrastructure.analyzers.rules import RULES, RULES_VERSION
+from app.infrastructure.anomaly.detector import ANOMALY_RULES
 
 HEAD = f"""# Infrastructure Analiz Kuralları (sürüm {RULES_VERSION})
 
@@ -26,9 +27,27 @@ HEAD = f"""# Infrastructure Analiz Kuralları (sürüm {RULES_VERSION})
 """
 
 
+ANOMALY_HEAD = """
+## Anomali kuralları (geçmiş karşılaştırması)
+Aynı domain'in önceki, tamamlanmış ve DNS'i çözülmüş analiziyle (baseline) karşılaştırır. İlkeler:
+- Her değişim saldırı değildir (CDN/hosting geçişi, yük dengeleme, DNS yönetimi, çözümleyici farkı yaygındır); anomali bulguları
+  yalnızca info/low düzeydedir ve gerekçelerinde meşru açıklamalar yer alır.
+- Baseline yoksa veya `max_baseline_age_days` (90 gün) sınırından eskiyse anomali iddia edilmez; yalnızca `NO_BASELINE` (info) üretilir.
+- Mevcut analizde veri yoksa (DNS hatası) yapay "her şey kayboldu" değişimi üretilmez; DNS hatası olan analizler baseline olarak kullanılmaz.
+- Her bulgu baseline analiz kimliğini, gözlem zamanını ve iki gözlem arasındaki süreyi (`elapsed_hours`) taşır.
+- Eşikler (`flux_*`, `ip_count_change_*`, `ttl_drop_*`) `AnalyzerConfig` ile ayarlanır.
+
+| Kod | Kategori | Varsayılan severity | Anomali mi | Koşul | Başlık |
+|---|---|---|---|---|---|
+| `NO_BASELINE` | data_quality | info | hayır | Kullanılabilir önceki analiz yok/çok eski | Karşılaştırma için baseline yok |
+"""
+
+
 def build() -> str:
     rows = [f"| `{r.code}` | {r.category} | {r.severity} | {r.description} | {r.title} |" for r in RULES]
-    return HEAD + "\n".join(rows) + "\n"
+    arows = [f"| `{r.code}` | {r.category} | {r.severity} | {'evet' if r.is_anomaly else 'hayır'} | {r.description} | {r.title} |"
+             for r in ANOMALY_RULES]
+    return HEAD + "\n".join(rows) + "\n" + ANOMALY_HEAD + "\n".join(arows) + "\n"
 
 
 if __name__ == "__main__":
