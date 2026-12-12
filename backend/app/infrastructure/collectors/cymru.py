@@ -189,6 +189,13 @@ class CymruAsnClient:
             return AsnInfo(str(ip), status, at, query_name=qname, error_message=error)
 
         prefix, asns, rec = select_origin(records)
+        if ip not in ipaddress.ip_network(prefix):
+            # Önbellekteki prefix bu IP'yi kapsamıyor (komşu IP'nin daha spesifik rotası): toplulaştırma
+            # varsayımı geçersiz, bu IP için doğrudan sorgula ve önbelleği değiştirme.
+            status, records, error, _ttl, qname, at = self._query_origin(ip)
+            if status != "ok":
+                return AsnInfo(str(ip), status, at, query_name=qname, error_message=error)
+            prefix, asns, rec = select_origin(records)
         info = AsnInfo(str(ip), "ok", at, query_name=qname, asn=asns[0], origin_asns=asns,
                        bgp_prefix=prefix, country_code=rec.country_code, registry=rec.registry,
                        allocated_on=rec.allocated)

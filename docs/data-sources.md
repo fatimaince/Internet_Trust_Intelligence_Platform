@@ -19,3 +19,5 @@ Kaynak sayfa: https://www.team-cymru.com/ip-asn-mapping (koşullar 2026-12-11 ta
 
 Sorgu biçimleri: `d.c.b.a.origin.asn.cymru.com` (IPv4), 32 nibble ters sıralı `…origin6.asn.cymru.com` (IPv6), `AS<n>.asn.cymru.com` (AS açıklaması).
 Ek koruma: sorgular arası minimum aralık (`CYMRU_MIN_INTERVAL_SECONDS`), zaman aşımı/SERVFAIL için üstel geri çekilmeli yeniden deneme, domain başına en fazla `MAX_IPS_PER_DOMAIN` IP.
+
+**Önbellek notu (Aşama 6 düzeltmesi):** /24-/64 toplulaştırma önbelleği, önbellekteki prefix komşu IP'yi kapsamıyorsa (daha spesifik rota) kullanılmaz; o IP doğrudan sorgulanır.

@@ -31,6 +31,9 @@ evidence_sources 1─N (ip_addresses, asn_records, evidence)
 - `asn_records.asn_class`, `asn_records.flags`, `asn_records.missing_fields`
 - `analyses.data_quality` (jsonb): ham veri kalitesi sayaçları (Confidence Score değildir)
 
+## Aşama 6 eklemeleri (migration 010)
+- `findings.category` (data_quality | characteristic | indicator | anomaly), `findings.details` (jsonb: etkilenen IP/ASN, dayanak feature'lar), `findings.rule_version`.
+
 ## Kararlar
 - **Erişim:** RLS tüm tablolarda açık, `anon`/`authenticated` için politika ve yetki yok. Veriye yalnızca backend (service_role) erişir; frontend doğrudan Supabase'e bağlanmaz.
 - **Skor:** Aralık ve risk seviyeleri Aşama 8'de belirlenecek; şimdilik kolonlarda aralık kısıtı yoktur.
@@ -39,4 +42,4 @@ evidence_sources 1─N (ip_addresses, asn_records, evidence)
 - **DNS değişimi (Aşama 7):** Aynı domain'in önceki analizlerindeki `ip_addresses` kayıtları `analyses.domain` üzerinden karşılaştırılır (indeksli).
 
 ## Migration sırası
-`database/migrations/001 … 009`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.
+`database/migrations/001 … 010`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.

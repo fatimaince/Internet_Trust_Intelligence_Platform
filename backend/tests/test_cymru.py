@@ -132,3 +132,16 @@ def test_moas_warning():
     i = c.lookup("1.1.1.1")
     assert i.origin_asns == [13335, 64501] and i.asn == 13335
     assert any("Birden fazla origin" in w for w in i.warnings)
+
+
+def test_cache_not_reused_when_ip_outside_cached_prefix():
+    """/24 önbelleği, daha spesifik (/25) prefix'li komşu IP'ye yanlış prefix taşımamalı."""
+    t, c = _client({
+        ("20.0.8.8.origin.asn.cymru.com", "TXT"): TxtAnswer(['"64500 | 8.8.0.0/25 | US | arin | 2000-01-01"'], 60),
+        ("200.0.8.8.origin.asn.cymru.com", "TXT"): TxtAnswer(['"64501 | 8.8.0.128/25 | US | arin | 2000-01-01"'], 60),
+        ("AS64500.asn.cymru.com", "TXT"): TxtAnswer(['"64500 | US | arin | 2000-01-01 | A - A"'], 60),
+        ("AS64501.asn.cymru.com", "TXT"): TxtAnswer(['"64501 | US | arin | 2000-01-01 | B - B"'], 60)})
+    a = c.lookup("8.8.0.20")
+    b = c.lookup("8.8.0.200")
+    assert (a.asn, a.bgp_prefix) == (64500, "8.8.0.0/25")
+    assert (b.asn, b.bgp_prefix) == (64501, "8.8.0.128/25")     # önbellekten yanlış taşınmadı

@@ -128,3 +128,7 @@ class FeatureRepository:
 
     def get(self, analysis_id: str) -> Optional[dict]:
         return _first(self.client.table(self.TABLE).select("*").eq("analysis_id", analysis_id).limit(1).execute())
+
+
+class FindingRepository(_BulkRepository):
+    TABLE = "findings"

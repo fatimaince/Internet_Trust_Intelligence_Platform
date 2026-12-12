@@ -34,7 +34,7 @@ npm test
    Backend çalışırken: http://localhost:8000/health/db
 
 ## Aşama 3: gerçek veri toplama testi
-Supabase'de `007, 008 ve 009 numaralı migration dosyalarını sırayla çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bunlar gerekir), sonra:
+Supabase'de `007, 008, 009 ve 010 numaralı migration dosyalarını sırayla çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bunlar gerekir), sonra:
 ```
 python -m scripts.check_db
 python -m scripts.collect_domain example.com            # sadece sorgular ve ekrana yazar
@@ -44,3 +44,7 @@ python -m scripts.collect_domain example.com --save     # Supabase'e de yazar
 ## Aşama 5: feature'lar
 `python -m scripts.collect_domain example.com` çıktısı artık `cleaned` ve `features` bölümlerini içerir; `--save` ile feature'lar `infrastructure_features` tablosuna da yazılır (yeni migration gerekmez).
 Şema değişirse: `python -m scripts.generate_feature_docs` ile `docs/features.md` yeniden üretilir.
+
+## Aşama 6: analiz
+`python -m scripts.collect_domain example.com` çıktısına `analysis` (bulgular) eklenir; `--save` bulguları `findings` tablosuna da yazar (migration 010 gerekir).
+Kural tablosunu yenilemek için: `python -m scripts.generate_rule_docs`.
