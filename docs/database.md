@@ -34,12 +34,16 @@ evidence_sources 1─N (ip_addresses, asn_records, evidence)
 ## Aşama 6 eklemeleri (migration 010)
 - `findings.category` (data_quality | characteristic | indicator | anomaly), `findings.details` (jsonb: etkilenen IP/ASN, dayanak feature'lar), `findings.rule_version`.
 
+## Aşama 8 eklemeleri (migration 011)
+- `analyses.confidence_level`, `analyses.assessment_status` (assessed | partial | not_assessable), `analyses.score_breakdown` (jsonb: risk katkıları + confidence bileşenleri).
+- 0–100 aralık kısıtları ve `assessment_status` kısıtı.
+
 ## Kararlar
 - **Erişim:** RLS tüm tablolarda açık, `anon`/`authenticated` için politika ve yetki yok. Veriye yalnızca backend (service_role) erişir; frontend doğrudan Supabase'e bağlanmaz.
-- **Skor:** Aralık ve risk seviyeleri Aşama 8'de belirlenecek; şimdilik kolonlarda aralık kısıtı yoktur.
+- **Skor:** `risk_score` ve `confidence_score` 0–100 aralığındadır (migration 011 kısıtları). `risk_score` NULL = değerlendirilemedi.
 - **Eksik veri:** `asn_records.lookup_status` ile açıkça işaretlenir; güvenli/riskli sayılmaz.
 - **Ülke kodu:** Registry kaynaklıdır, fiziksel konum olarak sunulmaz.
 - **DNS değişimi (Aşama 7):** Aynı domain'in önceki analizlerindeki `ip_addresses` kayıtları `analyses.domain` üzerinden karşılaştırılır (indeksli).
 
 ## Migration sırası
-`database/migrations/001 … 010`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.
+`database/migrations/001 … 011`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.

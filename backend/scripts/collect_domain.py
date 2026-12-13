@@ -14,6 +14,7 @@ from app.infrastructure.cleaners.pipeline import clean_collection
 from app.infrastructure.collectors.errors import InvalidDomainError
 from app.infrastructure.collectors.service import build_collector
 from app.infrastructure.features.extractor import extract_features
+from app.infrastructure.scoring.engine import score_infrastructure
 
 
 def main() -> int:
@@ -41,15 +42,18 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 - geçmiş okunamazsa anomali adımı atlanır
             print(f"UYARI: Geçmiş analizler okunamadı, anomali adımı atlandı: {type(exc).__name__}: {exc}", file=sys.stderr)
     analysis = analyze(cleaned, features, history=history)
+    scores = score_infrastructure(cleaned, features, analysis)
     out = {"cleaned": dataclasses.asdict(cleaned), "features": features.to_dict(),
-           "analysis": dataclasses.asdict(analysis)}
+           "analysis": dataclasses.asdict(analysis), "scores": scores.to_dict()}
     print(json.dumps(out, indent=2, ensure_ascii=False, default=str))
+    print("\n" + scores.summary)
 
     if args.save:
         from app.database.client import get_supabase
         from app.database.collection_store import persist_collection
         from app.database.feature_store import save_features
         from app.database.finding_store import save_findings
+        from app.database.score_store import save_scores
         from app.database.repositories import AnalysisRepository
 
         client = get_supabase()
@@ -58,6 +62,7 @@ def main() -> int:
         summary = persist_collection(client, row["id"], cleaned)
         save_features(client, row["id"], features)
         saved = save_findings(client, row["id"], analysis)
+        save_scores(client, row["id"], scores)
         analyses.update(row["id"], status="failed" if cleaned.dns_status == "error" else "completed")
         print(f"\nKaydedildi: analysis_id={row['id']} {summary} findings={len(saved)}")
     return 0

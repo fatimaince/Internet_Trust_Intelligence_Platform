@@ -1,4 +1,7 @@
-"""Modüller arası entegrasyon sözleşmesi (TASLAK - Aşama 8'de skor aralığı kesinleşecek).
+"""Modüller arası entegrasyon sözleşmesi (TASLAK).
+
+Skor ölçeği (Aşama 8 kararı): risk_score ve confidence_score 0-100 aralığındadır; risk_score yüksek = daha riskli,
+confidence_score yüksek = sonuç daha güvenilir. Diğer modüllerin ölçeği farklıysa entegrasyonda dönüştürülür.
 
 Risk Score ile Confidence Score bilinçli olarak ayrı alanlardır:
 - risk_score: İncelenen altyapının risk düzeyi.

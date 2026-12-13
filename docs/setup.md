@@ -34,7 +34,7 @@ npm test
    Backend çalışırken: http://localhost:8000/health/db
 
 ## Aşama 3: gerçek veri toplama testi
-Supabase'de `007, 008, 009 ve 010 numaralı migration dosyalarını sırayla çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bunlar gerekir), sonra:
+Supabase'de `007, 008, 009, 010 ve 011 numaralı migration dosyalarını sırayla çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bunlar gerekir), sonra:
 ```
 python -m scripts.check_db
 python -m scripts.collect_domain example.com            # sadece sorgular ve ekrana yazar
@@ -59,3 +59,7 @@ python -m scripts.collect_domain github.com --save
 python -m scripts.collect_domain github.com --save
 ```
 İlk çalıştırmada `NO_BASELINE` (info) görmeniz beklenir; bu bir hata değildir.
+
+## Aşama 8: skorlar
+`collect_domain` çıktısına `scores` eklenir ve son satırda özet yazılır; `--save` skorları `analyses` tablosuna (ayrı risk/confidence kolonları + `score_breakdown`) yazar. Migration 011 gerekir.
+Skor dokümanını yenilemek için: `python -m scripts.generate_scoring_docs`.

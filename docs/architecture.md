@@ -12,7 +12,7 @@
 - Her bulgu en az bir `EvidenceItem` ile ilişkilidir (kaynak, varlık, gözlem zamanı).
 - Diğer modüllerle entegrasyon `backend/app/schemas/integration.py` içindeki `ModuleResult` sözleşmesiyle yapılır (taslak).
 - DNS çözümleme yalnızca veri toplama bağımlılığıdır; Domain Analysis sorumlulukları üstlenilmez.
-- Skor aralığı ve eşikleri Aşama 8'de proje kararı olarak belgelenecektir (şimdilik belirlenmedi).
+- Skor aralığı ve eşikleri proje kararı olarak `docs/scoring.md` içinde belgelidir: Risk ve Confidence 0–100, birbirinden bağımsız.
 - Authentication: Aşama 10'da API anahtarı ile başlanacak; Supabase Auth gerekirse eklenecek.
 
 ## Durum
@@ -23,6 +23,7 @@
 - Aşama 5 (feature engineering): sürümlü (1.0) standart feature şeması; IP, ASN, ağ ve veri tutarlılığı özellikleri çıkarılıyor, `infrastructure_features` tablosuna yazılıyor. Detay: `docs/features.md` (şemadan üretilir).
 - Aşama 6 (analiz algoritması): 19 açıklanabilir kural (sürüm 1.0), kural motoru, yapılandırılabilir eşik/severity; bulgular `findings` tablosuna yazılıyor. Detay: `docs/rules.md` (koddan üretilir). Anomali tespiti (geçmişle karşılaştırma, DNS değişimi) Aşama 7'dir.
 - Aşama 7 (anomali tespiti): aynı domain'in önceki analiziyle (baseline) karşılaştırma; 10 anomali kuralı + `NO_BASELINE`, kurallar sürümü 1.1. Anomali bulguları yalnızca info/low, `category='anomaly'`, `is_anomaly=true`. Detay: `docs/rules.md`.
+- Aşama 8 (skorlama): Risk Score (açıklanabilir katkılar, korelasyon grupları, azalan getirili birleşim) ve bağımsız Confidence Score (6 bileşen, tavanlar); skor modeli sürümü 1.0. Detay: `docs/scoring.md` (koddan üretilir).
 - Diğer aşamalar henüz uygulanmadı.
 
 Detay: `docs/data-sources.md`

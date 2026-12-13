@@ -6,10 +6,11 @@ Stack: FastAPI · Supabase (PostgreSQL) · React + TypeScript · Pytest.
 
 Kurulum: `docs/setup.md` · Mimari: `docs/architecture.md` · API: `docs/api.md`
 
-**Durum:** Aşama 1–7 yazıldı (iskelet, veritabanı, veri toplama, temizleme, feature engineering, analiz kuralları, anomali tespiti). Gerçek Supabase ve gerçek ağ doğrulaması kullanıcı tarafında bekleniyor. Veri toplama, analiz, skor, API ve frontend sonraki aşamalardır.
+**Durum:** Aşama 1–8 yazıldı (iskelet, veritabanı, veri toplama, temizleme, feature engineering, analiz kuralları, anomali tespiti, skorlama). Gerçek Supabase ve gerçek ağ doğrulaması kullanıcı tarafında bekleniyor. Veri toplama, analiz, skor, API ve frontend sonraki aşamalardır.
 
 Veritabanı şeması: `docs/database.md`
 Veri kaynakları ve kullanım koşulları: `docs/data-sources.md`
 Temizleme kuralları: `docs/cleaning.md`
 Feature şeması: `docs/features.md`
 Analiz kuralları ve severity felsefesi: `docs/rules.md`
+Skor modeli (Risk ve Confidence): `docs/scoring.md`

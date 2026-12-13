@@ -10,6 +10,7 @@ ANALYSIS_STATUSES = ("pending", "running", "completed", "failed")
 _ANALYSIS_UPDATABLE = {
     "status", "risk_score", "risk_level", "confidence_score",
     "score_model_version", "error_message", "started_at", "completed_at", "data_quality",
+    "confidence_level", "assessment_status", "score_breakdown",
 }
 
 
