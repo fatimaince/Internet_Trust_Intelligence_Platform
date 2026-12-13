@@ -15,3 +15,4 @@ Feature şeması: `docs/features.md`
 Analiz kuralları ve severity felsefesi: `docs/rules.md`
 Skor modeli (Risk ve Confidence): `docs/scoring.md`
 Evidence ve kaynak yönetimi: `docs/evidence.md`
+Kurulum ve doğrulama (Aşama 0): `docs/verification.md` — `python -m scripts.verify_setup`

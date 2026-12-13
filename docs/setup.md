@@ -1,3 +1,5 @@
+> **Hızlı başlangıç ve doğrulama için önce `docs/verification.md` (Aşama 0) dosyasına bakın.**
+
 # Kurulum (Windows / VS Code)
 
 ## Backend
