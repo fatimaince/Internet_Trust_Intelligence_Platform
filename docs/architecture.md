@@ -24,6 +24,7 @@
 - Aşama 6 (analiz algoritması): 19 açıklanabilir kural (sürüm 1.0), kural motoru, yapılandırılabilir eşik/severity; bulgular `findings` tablosuna yazılıyor. Detay: `docs/rules.md` (koddan üretilir). Anomali tespiti (geçmişle karşılaştırma, DNS değişimi) Aşama 7'dir.
 - Aşama 7 (anomali tespiti): aynı domain'in önceki analiziyle (baseline) karşılaştırma; 10 anomali kuralı + `NO_BASELINE`, kurallar sürümü 1.1. Anomali bulguları yalnızca info/low, `category='anomaly'`, `is_anomaly=true`. Detay: `docs/rules.md`.
 - Aşama 8 (skorlama): Risk Score (açıklanabilir katkılar, korelasyon grupları, azalan getirili birleşim) ve bağımsız Confidence Score (6 bileşen, tavanlar); skor modeli sürümü 1.0. Detay: `docs/scoring.md` (koddan üretilir).
+- Aşama 9 (evidence): her bulgu için izlenebilir kanıt (kaynak, varlık, gözlem/toplama zamanı, minimum ham veri); kaynak kayıt defteri (`dns`, `team_cymru_dns`, `analysis_history`) ve kaynak kullanım özeti. Detay: `docs/evidence.md` (koddan üretilir).
 - Diğer aşamalar henüz uygulanmadı.
 
 Detay: `docs/data-sources.md`

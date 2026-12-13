@@ -38,6 +38,8 @@ class AsnInfo:
     org_name: str | None = None
     error_message: str | None = None
     warnings: list[str] = field(default_factory=list)
+    raw_origin: list[str] = field(default_factory=list)   # kanıt için ham Cymru origin TXT satırları
+    raw_asn: str | None = None                            # kanıt için ham AS açıklama TXT satırı
 
 
 @dataclass
@@ -79,6 +81,9 @@ class CleanAsn:
     error_message: str | None = None
     missing_fields: list[str] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)
+    query_name: str | None = None
+    raw_origin: list[str] = field(default_factory=list)
+    raw_asn: str | None = None
 
 
 @dataclass

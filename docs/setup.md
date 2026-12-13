@@ -34,7 +34,7 @@ npm test
    Backend çalışırken: http://localhost:8000/health/db
 
 ## Aşama 3: gerçek veri toplama testi
-Supabase'de `007, 008, 009, 010 ve 011 numaralı migration dosyalarını sırayla çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bunlar gerekir), sonra:
+Supabase'de `007, 008, 009, 010, 011 ve 012 numaralı migration dosyalarını sırayla çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bunlar gerekir), sonra:
 ```
 python -m scripts.check_db
 python -m scripts.collect_domain example.com            # sadece sorgular ve ekrana yazar
@@ -63,3 +63,7 @@ python -m scripts.collect_domain github.com --save
 ## Aşama 8: skorlar
 `collect_domain` çıktısına `scores` eklenir ve son satırda özet yazılır; `--save` skorları `analyses` tablosuna (ayrı risk/confidence kolonları + `score_breakdown`) yazar. Migration 011 gerekir.
 Skor dokümanını yenilemek için: `python -m scripts.generate_scoring_docs`.
+
+## Aşama 9: kanıtlar
+`collect_domain` çıktısına `evidence` ve `source_summary` eklenir; `--save` kanıtları `evidence` tablosuna bulgu ve kaynak bağlantılarıyla yazar (kaynak kayıt defterini otomatik garanti eder).
+Doküman yenilemek için: `python -m scripts.generate_evidence_docs`.

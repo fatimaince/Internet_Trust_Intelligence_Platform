@@ -39,6 +39,7 @@ class OriginRecord:
     country_code: str | None
     registry: str | None
     allocated: str | None
+    raw: str = ""            # kanıt için ham TXT satırı (kırpılmış)
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class AsDescription:
     allocated: str | None
     as_name: str | None
     org_name: str | None
+    raw: str = ""
 
 
 def origin_query_name(ip) -> str:
@@ -66,6 +68,10 @@ def _fields(txt: str, minimum: int, maxsplit: int = -1) -> list[str]:
     if len(parts) < minimum:
         raise CymruParseError(f"Beklenen alan sayısı {minimum}, gelen {len(parts)}: {txt!r}")
     return parts
+
+
+def _raw(txt: str) -> str:
+    return txt.strip().strip('"')[:300]
 
 
 def _asn(value: str) -> int:
@@ -92,7 +98,7 @@ def parse_origin_txt(txt: str) -> OriginRecord:
         prefix = str(ipaddress.ip_network(f[1], strict=False))
     except ValueError as exc:
         raise CymruParseError(f"Geçersiz prefix: {f[1]!r}") from exc
-    return OriginRecord(asns, prefix, _cc(f[2]), f[3].lower() or None, f[4] or None)
+    return OriginRecord(asns, prefix, _cc(f[2]), f[3].lower() or None, f[4] or None, _raw(txt))
 
 
 def parse_asn_txt(txt: str) -> AsDescription:
@@ -102,7 +108,7 @@ def parse_asn_txt(txt: str) -> AsDescription:
         name, org = (s.strip() or None for s in desc.split(" - ", 1))
     else:
         name, org = (desc or None), None
-    return AsDescription(_asn(f[0]), _cc(f[1]), f[2].lower() or None, f[3] or None, name, org)
+    return AsDescription(_asn(f[0]), _cc(f[1]), f[2].lower() or None, f[3] or None, name, org, _raw(txt))
 
 
 def select_origin(records: list[OriginRecord]) -> tuple[str, list[int], OriginRecord]:
@@ -198,10 +204,10 @@ class CymruAsnClient:
             prefix, asns, rec = select_origin(records)
         info = AsnInfo(str(ip), "ok", at, query_name=qname, asn=asns[0], origin_asns=asns,
                        bgp_prefix=prefix, country_code=rec.country_code, registry=rec.registry,
-                       allocated_on=rec.allocated)
+                       allocated_on=rec.allocated, raw_origin=[r.raw for r in records][:10])
         desc, warn = self._describe(asns[0])
         if desc:
-            info.as_name, info.org_name = desc.as_name, desc.org_name
+            info.as_name, info.org_name, info.raw_asn = desc.as_name, desc.org_name, desc.raw or None
         if warn:
             info.warnings.append(warn)
         if len(asns) > 1:

@@ -13,6 +13,8 @@ from app.infrastructure.analyzers.engine import analyze
 from app.infrastructure.cleaners.pipeline import clean_collection
 from app.infrastructure.collectors.errors import InvalidDomainError
 from app.infrastructure.collectors.service import build_collector
+from app.infrastructure.evidence.builder import build_evidence
+from app.infrastructure.evidence.sources import summarize_sources
 from app.infrastructure.features.extractor import extract_features
 from app.infrastructure.scoring.engine import score_infrastructure
 
@@ -43,8 +45,11 @@ def main() -> int:
             print(f"UYARI: Geçmiş analizler okunamadı, anomali adımı atlandı: {type(exc).__name__}: {exc}", file=sys.stderr)
     analysis = analyze(cleaned, features, history=history)
     scores = score_infrastructure(cleaned, features, analysis)
+    evidence = build_evidence(cleaned, analysis)
+    rows = [e.to_row() for e in evidence]
     out = {"cleaned": dataclasses.asdict(cleaned), "features": features.to_dict(),
-           "analysis": dataclasses.asdict(analysis), "scores": scores.to_dict()}
+           "analysis": dataclasses.asdict(analysis), "scores": scores.to_dict(),
+           "evidence": rows, "source_summary": summarize_sources(rows)}
     print(json.dumps(out, indent=2, ensure_ascii=False, default=str))
     print("\n" + scores.summary)
 
@@ -52,19 +57,23 @@ def main() -> int:
         from app.database.client import get_supabase
         from app.database.collection_store import persist_collection
         from app.database.feature_store import save_features
+        from app.database.evidence_store import save_evidence
         from app.database.finding_store import save_findings
         from app.database.score_store import save_scores
         from app.database.repositories import AnalysisRepository
+        from app.infrastructure.evidence.sources import ensure_sources
 
         client = get_supabase()
+        ensure_sources(client)                       # kaynak kayıt defterini garanti altına al
         analyses = AnalysisRepository(client)
         row = analyses.create(cleaned.domain, requested_by="collect_domain script")
         summary = persist_collection(client, row["id"], cleaned)
         save_features(client, row["id"], features)
         saved = save_findings(client, row["id"], analysis)
+        n_evidence = save_evidence(client, row["id"], evidence, saved)
         save_scores(client, row["id"], scores)
         analyses.update(row["id"], status="failed" if cleaned.dns_status == "error" else "completed")
-        print(f"\nKaydedildi: analysis_id={row['id']} {summary} findings={len(saved)}")
+        print(f"\nKaydedildi: analysis_id={row['id']} {summary} findings={len(saved)} evidence={n_evidence}")
     return 0
 
 

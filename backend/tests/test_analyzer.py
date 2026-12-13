@@ -204,3 +204,12 @@ def test_save_findings_rows():
     r = next(r for r in rows if r["code"] == "NON_GLOBAL_IP_IN_PUBLIC_DNS")
     assert r["severity"] == "low" and r["is_anomaly"] is False and r["details"]["affected"] == ["10.0.0.5"]
     assert r["details"]["basis"]
+
+
+def test_asn_count_and_listed_asns_are_consistent_with_multi_origin():
+    c = coll([ip("1.1.1.1")], [ok("1.1.1.1", prefix="1.1.1.0/24", origin_asns=[13335, 64501])])
+    by = {f.code: f for f in run(c).findings}
+    for code in ("MULTIPLE_ASNS", "INFRA_PROFILE"):
+        assert by[code].affected == ["AS13335", "AS64501"], code
+        assert "AS13335" in by[code].rationale and "AS64501" in by[code].rationale
+    assert "2 farklı origin ASN" in by["MULTIPLE_ASNS"].rationale

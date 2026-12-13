@@ -133,3 +133,10 @@ class FeatureRepository:
 
 class FindingRepository(_BulkRepository):
     TABLE = "findings"
+
+
+class EvidenceRepository(_BulkRepository):
+    TABLE = "evidence"
+
+    def list_for_finding(self, finding_id: str) -> list[dict]:
+        return self.client.table(self.TABLE).select("*").eq("finding_id", finding_id).execute().data or []

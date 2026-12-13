@@ -129,6 +129,8 @@ def _clean_one(info: AsnInfo, cip: CleanIP, today: date, issues: list[Collection
         as_name=_text(info.as_name) if status == "ok" else None,
         org_name=_text(info.org_name) if status == "ok" else None,
         error_message=error_message if status != "ok" else None, flags=flags,
+        query_name=_text(info.query_name), raw_origin=[_text(r, 300) for r in (info.raw_origin or [])[:10] if _text(r, 300)],
+        raw_asn=_text(info.raw_asn, 300),
     )
     clean.missing_fields = (["asn"] if status != "ok"
                             else [f for f in _EXPECTED_OK_FIELDS if getattr(clean, f) is None])

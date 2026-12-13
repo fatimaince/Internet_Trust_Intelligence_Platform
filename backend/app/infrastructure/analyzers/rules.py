@@ -54,6 +54,10 @@ class Rule:
     evaluate: Callable[[RuleContext], Optional[Outcome]]
 
 
+def _origin_asns(c: RuleContext) -> list[int]:
+    return sorted({n for a in c.cleaned.asns if a.lookup_status == "ok" for n in a.origin_asns})
+
+
 def _join(items, limit=5):
     items = list(items)
     s = ", ".join(str(i) for i in items[:limit])
@@ -144,12 +148,13 @@ def r_profile(c: RuleContext):
     a, i = c.features.asn, c.features.ip
     if a.lookup_ok_count == 0:
         return None
-    names = a.as_names or [f"AS{n}" for n in a.asn_ip_counts]
+    origin = _origin_asns(c)
+    names = f"; adlar: {_join(a.as_names)}" if a.as_names else ""
     return Outcome(
-        f"{i.count_total} IP (IPv4: {i.count_v4}, IPv6: {i.count_v6}); {a.unique_asn_count} origin ASN ({_join(names)}), "
+        f"{i.count_total} IP (IPv4: {i.count_v4}, IPv6: {i.count_v6}); {a.unique_asn_count} origin ASN ({_join('AS' + str(n) for n in origin)}{names}), "
         f"{a.unique_prefix_count} BGP prefix, registry: {_join(a.registries) or 'bilinmiyor'}. Registry ülke kodları "
         "kayıt bilgisidir, fiziksel konum değildir. Barındırma/CDN kullanımı tek başına risk kanıtı değildir.",
-        affected=[f"AS{n}" for n in a.asn_ip_counts],
+        affected=[f"AS{n}" for n in origin],
         details={"asn_ip_counts": a.asn_ip_counts, "registries": a.registries, "registry_country_codes": a.registry_country_codes},
         basis=c.basis("ip.count_total", "asn.unique_asn_count", "asn.unique_prefix_count", "asn.primary_asn", "asn.registries"))
 
@@ -170,10 +175,11 @@ def r_multiple_asns(c: RuleContext):
     a = c.features.asn
     if a.unique_asn_count < c.config.multiple_asn_threshold:
         return None
-    return Outcome(f"Alan adı {a.unique_asn_count} farklı origin ASN'e dağılmış ({_join('AS' + k for k in a.asn_ip_counts)}). "
+    origin = _origin_asns(c)
+    return Outcome(f"Alan adı {a.unique_asn_count} farklı origin ASN'e dağılmış ({_join('AS' + str(n) for n in origin)}). "
                    "Çoklu sağlayıcı/CDN, yedeklilik veya geçiş dönemi yaygın nedenlerdir; tek başına risk göstergesi değildir. "
                    "Zaman içindeki değişim ayrıca (Aşama 7) bağlamıyla değerlendirilir.",
-                   affected=[f"AS{k}" for k in a.asn_ip_counts], details={"asn_ip_counts": a.asn_ip_counts},
+                   affected=[f"AS{n}" for n in origin], details={"asn_ip_counts": a.asn_ip_counts, "origin_asns": origin},
                    basis=c.basis("asn.unique_asn_count", "asn.asn_ip_counts"))
 
 

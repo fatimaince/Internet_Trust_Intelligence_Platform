@@ -64,6 +64,8 @@ def test_lookup_ok_ipv4():
     assert (i.bgp_prefix, i.country_code, i.registry, i.allocated_on) == ("216.90.108.0/24", "US", "arin", "1998-09-25")
     assert (i.as_name, i.org_name) == ("TEAM-CYMRU", "Team Cymru Inc., US")
     assert i.collected_at == FIXED and i.warnings == []
+    assert i.raw_origin == [ORIGIN_TXT.strip('"')] and i.raw_asn == ASN_TXT.strip('"')       # kanıt için ham satırlar
+    assert i.query_name == "31.108.90.216.origin.asn.cymru.com"
 
 
 def test_lookup_ok_ipv6():
