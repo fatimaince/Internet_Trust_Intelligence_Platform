@@ -4,8 +4,8 @@ from copy import deepcopy
 
 import pytest
 
-from backend.modules.domain.cleaner import clean_domain_raw_data
-from backend.modules.domain.raw_data import (
+from modules.domain.cleaner import clean_domain_raw_data
+from modules.domain.raw_data import (
     DomainRawDataError,
     create_domain_raw_data,
 )
