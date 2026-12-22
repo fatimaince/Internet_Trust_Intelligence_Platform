@@ -1,7 +1,7 @@
 """Toplayıcı: kaynak sonuçlarını ortak JSON zarfına doğru yerleştiriyor mu?"""
 import json
 import uuid
-
+from modules.reputation.providers import AbuseIPDBProvider
 import pytest
 
 from modules.reputation import __main__ as cli
@@ -147,3 +147,33 @@ def test_cli_end_to_end(tmp_path, monkeypatch):
     assert {r["collection_status"] for r in records} == {"success", "failed"}
     assert records[0]["assessment_id"] != records[1]["assessment_id"]   # hedef başına ayrı
     assert code == 2                                                     # biri failed
+
+
+@pytest.mark.parametrize("target", [
+    "example.com",
+    "https://example.com"
+])
+def test_abuseipdb_missing_key_is_skipped(target):
+    providers = [
+        ok("openphish", verdict="unknown"),
+        AbuseIPDBProvider(api_key="")
+    ]
+
+    result = collect(target, AID, providers)
+
+    assert result["collection_status"] == "success"
+    assert result["error"] is None
+    assert result["sources"] == ["openphish"]
+
+
+def test_abuseipdb_missing_key_for_ip_is_error():
+    providers = [
+        ok("openphish", verdict="unknown"),
+        AbuseIPDBProvider(api_key="")
+    ]
+
+    result = collect("8.8.8.8", AID, providers)
+
+    assert result["collection_status"] == "partial"
+    assert "abuseipdb" in result["error"]
+    assert result["sources"] == ["openphish"]

@@ -22,8 +22,11 @@ class AbuseIPDBProvider(BaseProvider):
             self.session.headers.update({"Key": api_key, "Accept": "application/json"})
         self.max_age_days = max_age_days
 
+    def supports(self, target: Target) -> bool:
+        """AbuseIPDB yalnızca IP adreslerini destekler."""
+        return target.type == "ip"
     def lookup(self, target: Target) -> ProviderResult:
-        if target.type != "ip":
+        if not self.supports(target):
             raise NotApplicable("AbuseIPDB yalnızca IP adreslerini sorgular")
 
         data = self._json(self._request(

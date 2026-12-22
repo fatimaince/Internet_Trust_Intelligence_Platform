@@ -79,6 +79,9 @@ def collect(target_value: str, assessment_id: str, providers: list[BaseProvider]
     results: list[ProviderResult] = []
     errors: list[str] = []
     for p in providers:
+        if not p.supports(target):
+            continue
+
         if not p.configured:
             errors.append(f"{p.name}: API anahtarı tanımlı değil")
             continue
