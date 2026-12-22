@@ -63,6 +63,12 @@ class BaseProvider(ABC):
     def configured(self) -> bool:
         return bool(self.api_key) or not self.requires_key
 
+    def supports(self, target: Target) -> bool:
+        """Kaynağın belirtilen hedef türünü destekleyip desteklemediğini döndürür."""
+        return True
+
+    
+
     def _throttle(self) -> None:
         """İki istek arasında en az min_interval saniye bekler. İlk istekte beklemez."""
         if self.min_interval and self._last_call is not None:
