@@ -13,7 +13,7 @@
 - Diğer modüllerle entegrasyon `backend/app/schemas/integration.py` içindeki `ModuleResult` sözleşmesiyle yapılır (taslak).
 - DNS çözümleme yalnızca veri toplama bağımlılığıdır; Domain Analysis sorumlulukları üstlenilmez.
 - Skor aralığı ve eşikleri proje kararı olarak `docs/scoring.md` içinde belgelidir: Risk ve Confidence 0–100, birbirinden bağımsız.
-- Authentication: Aşama 10'da API anahtarı ile başlanacak; Supabase Auth gerekirse eklenecek.
+- Authentication: `X-API-Key` (sabit zamanlı karşılaştırma, başarısız-kapalı). Ortak sistem JWT'ye geçerse yalnızca `require_api_key` bağımlılığı değişir.
 
 ## Durum
 - Aşama 1 (kurulum): tamamlandı.
@@ -25,6 +25,7 @@
 - Aşama 7 (anomali tespiti): aynı domain'in önceki analiziyle (baseline) karşılaştırma; 10 anomali kuralı + `NO_BASELINE`, kurallar sürümü 1.1. Anomali bulguları yalnızca info/low, `category='anomaly'`, `is_anomaly=true`. Detay: `docs/rules.md`.
 - Aşama 8 (skorlama): Risk Score (açıklanabilir katkılar, korelasyon grupları, azalan getirili birleşim) ve bağımsız Confidence Score (6 bileşen, tavanlar); skor modeli sürümü 1.0. Detay: `docs/scoring.md` (koddan üretilir).
 - Aşama 9 (evidence): her bulgu için izlenebilir kanıt (kaynak, varlık, gözlem/toplama zamanı, minimum ham veri); kaynak kayıt defteri (`dns`, `team_cymru_dns`, `analysis_history`) ve kaynak kullanım özeti. Detay: `docs/evidence.md` (koddan üretilir).
-- Diğer aşamalar henüz uygulanmadı.
+- Aşama 10 (API): asenkron `POST /analyze` (202), durum yoklama, findings/evidence/network/module-result, tutarlı hata zarfı, kapasite ve yeniden kullanım koruması. İş mantığı framework'ten bağımsız servis katmanındadır (`analysis_service`, `read_service`). Detay: `docs/api.md`.
+- Diğer aşamalar (frontend, ortak entegrasyon/performans testleri, son dokümantasyon) henüz uygulanmadı.
 
 Detay: `docs/data-sources.md`

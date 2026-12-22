@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     dns_retry_attempts: int = 3
     cymru_min_interval_seconds: float = 0.05
     max_ips_per_domain: int = 20
+
+    # API (Aşama 10)
+    max_concurrent_analyses: int = 5          # bu kadar aktif (pending/running) analiz varsa yeni istek 429
+    inflight_reuse_minutes: int = 5           # aynı domain için bu süre içindeki aktif analiz yeniden kullanılır
+    analysis_stale_minutes: int = 15          # bu süreden eski pending/running kayıtlar 'aktif' sayılmaz (çökmüş olabilir)
     cors_origins: str = "http://localhost:5173"
 
     @property

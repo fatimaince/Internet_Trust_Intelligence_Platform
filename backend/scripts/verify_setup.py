@@ -65,7 +65,12 @@ def check_env():
         return None
     report(OK if s.supabase_url else FAIL, "SUPABASE_URL", "tanımlı" if s.supabase_url else "boş")
     report(OK if s.supabase_service_role_key else FAIL, "SUPABASE_SERVICE_ROLE_KEY", "tanımlı" if s.supabase_service_role_key else "boş")
-    report(OK if s.api_key else WARN, "API_KEY", "tanımlı" if s.api_key else "boş (Aşama 10'da gerekecek)")
+    if not s.api_key:
+        report(FAIL, "API_KEY", "boş: API tüm istekleri reddeder (fail-closed) → python -c \"import secrets; print(secrets.token_urlsafe(32))\"")
+    elif len(s.api_key) < 16:
+        report(WARN, "API_KEY", "tanımlı ama çok kısa (en az 16 karakter önerilir)")
+    else:
+        report(OK, "API_KEY", "tanımlı")
     if s.supabase_url and not s.supabase_url.startswith("https://"):
         report(WARN, "SUPABASE_URL biçimi", "https:// ile başlamıyor")
     return s

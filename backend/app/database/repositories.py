@@ -18,6 +18,14 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def parse_ts(value) -> Optional[datetime]:
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
 def _first(result) -> Optional[dict]:
     data = result.data or []
     return data[0] if data else None
@@ -66,6 +74,18 @@ class AnalysisRepository:
         if domain:
             q = q.eq("domain", domain)
         return q.order("created_at", desc=True).limit(limit).execute().data or []
+
+    def list_active(self, *, domain: str | None = None, since: datetime | None = None) -> list[dict]:
+        """pending/running analizler (en yeni önce). `since`'den eski kayıtlar çökmüş sayılıp dışlanır."""
+        rows: list[dict] = []
+        for status in ("pending", "running"):
+            q = self.client.table(self.TABLE).select("*").eq("status", status)
+            if domain:
+                q = q.eq("domain", domain)
+            rows += q.execute().data or []
+        if since is not None:
+            rows = [r for r in rows if (parse_ts(r.get("created_at")) or since) >= since]
+        return sorted(rows, key=lambda r: r.get("created_at") or "", reverse=True)
 
     def update(self, analysis_id: str, **fields: Any) -> Optional[dict]:
         unknown = set(fields) - _ANALYSIS_UPDATABLE

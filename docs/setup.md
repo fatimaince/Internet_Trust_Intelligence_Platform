@@ -69,3 +69,11 @@ Skor dokümanını yenilemek için: `python -m scripts.generate_scoring_docs`.
 ## Aşama 9: kanıtlar
 `collect_domain` çıktısına `evidence` ve `source_summary` eklenir; `--save` kanıtları `evidence` tablosuna bulgu ve kaynak bağlantılarıyla yazar (kaynak kayıt defterini otomatik garanti eder).
 Doküman yenilemek için: `python -m scripts.generate_evidence_docs`.
+
+## Aşama 10: API
+Yeni migration gerekmez. `.env` içinde `API_KEY` tanımlayın (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), sonra:
+```
+uvicorn app.main:app --reload --port 8000
+python -m scripts.api_smoke --domain github.com      # başka terminalde
+pytest tests/test_api.py
+```

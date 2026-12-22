@@ -43,3 +43,10 @@ python -m scripts.collect_domain github.com --save
 python -m scripts.collect_domain github.com --save      # bir süre sonra tekrar: geçmiş karşılaştırması (anomali) çalışır
 pytest tests/live -v                                    # gerçek Supabase testi (test verisini siler)
 ```
+
+## 5. API doğrulaması (Aşama 10)
+```powershell
+uvicorn app.main:app --port 8000                    # 1. terminal
+python -m scripts.api_smoke --domain github.com     # 2. terminal
+pytest tests/test_api.py -v
+```
