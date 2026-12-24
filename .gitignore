@@ -21,3 +21,6 @@ dist/
 
 # Backup files
 *.bak
+
+# Generated analysis data
+backend/data/

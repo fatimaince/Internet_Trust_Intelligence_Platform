@@ -3,6 +3,8 @@ FastAPI'den bağımsızdır; API katmanı yalnızca bunları çağırır (test e
 from __future__ import annotations
 
 import logging
+from modules.infrastructure.envelope_adapter import build_envelopes
+from common.envelope import save_record
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -86,6 +88,8 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
         evidence = build_evidence(cleaned, analysis)
 
         persist_collection(client, analysis_id, cleaned)
+        for envelope in build_envelopes(cleaned, analysis_id):
+          save_record(envelope)
         save_features(client, analysis_id, features)
         finding_rows = save_findings(client, analysis_id, analysis)
         save_evidence(client, analysis_id, evidence, finding_rows)
