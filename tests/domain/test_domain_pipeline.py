@@ -1,4 +1,4 @@
-
+from modules.domain.targets import parse_target
 from uuid import uuid4
 
 from modules.domain.collector import DomainCollector
@@ -63,19 +63,24 @@ def test_domain_collection_cleaning_and_feature_pipeline():
     raw_data = collection_result["envelope"]["raw_data"]
     cleaned_data = clean_domain_raw_data(raw_data)
 
-    features = engineer_domain_features(
-        cleaned_data,
+    feature_result = engineer_domain_features(
+        cleaned_data=cleaned_data,
+        target=parse_target("example.com"),
+        collection_result=collection_result,
         reference_time=__import__("datetime").datetime.fromisoformat(
             "2026-01-01T00:00:00+00:00"
         ),
     )
+
+    features = feature_result["features"]
+    evidence = feature_result["evidence"]
 
     assert cleaned_data["rdap"]["registrar"] == "Example Registrar"
     assert cleaned_data["tls"]["issuer"] == "Example CA"
     assert cleaned_data["dns"]["A"] == ["93.184.216.34"]
 
     assert features["domain_age_days"] == 2192
-    assert features["domain_age_category"] == "old"
+    assert evidence["domain_age_category"] == "old"
     assert features["dns_record_count"] == 3
     assert features["has_mx_record"] is True
     assert features["has_ns_record"] is True
