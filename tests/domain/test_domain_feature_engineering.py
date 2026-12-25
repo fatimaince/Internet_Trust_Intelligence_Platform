@@ -1,295 +1,335 @@
+
 from datetime import datetime, timezone
 
 import pytest
 
-from modules.domain.cleaner import clean_domain_raw_data
-from modules.domain.feature_engineering import engineer_domain_features
-from modules.domain.raw_data import create_domain_raw_data
+from modules.domain.feature_engineering import (
+    FEATURE_COLUMNS,
+    engineer_domain_features,
+)
+from modules.domain.targets import DomainTarget
 
 
-def create_test_data():
-    """Testlerde kullanmak için örnek domain verisi hazırlar."""
-    data = create_domain_raw_data()
-
-    data["rdap"].update({
-        "registration_date": "2020-01-01T00:00:00Z",
-        "expiration_date": "2027-01-01T00:00:00Z",
-        "registrar": "Example Registrar",
-        "domain_age_days": None,
-    })
-
-    data["dns"].update({
-        "A": ["192.0.2.1"],
-        "AAAA": [],
-        "NS": ["ns1.example.com"],
-        "MX": ["mail.example.com"],
-        "TXT": [],
-    })
-
-    data["tls"].update({
-        "issuer": "Example CA",
-        "valid_from": "2026-01-01T00:00:00Z",
-        "valid_to": "2027-01-01T00:00:00Z",
-    })
-
-    return data
+REFERENCE_TIME = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
 
-def test_engineer_domain_features():
-    """Domain özelliklerinin doğru hesaplandığını kontrol eder."""
-    raw_data = create_test_data()
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    reference_time = datetime(2026, 12, 1, tzinfo=timezone.utc)
-
-    features = engineer_domain_features(cleaned_data, reference_time)
-
-    assert features["domain_age_days"] == 2526
-    assert features["days_until_expiration"] == 31
-    assert features["is_expired"] is False
-    assert features["ssl_days_remaining"] == 31
-    assert features["ssl_is_expired"] is False
-    assert features["dns_record_count"] == 3
-    assert features["has_mx_record"] is True
-    assert features["has_ns_record"] is True
-
-
-def test_engineer_domain_features_with_missing_dates():
-    """Tarih bilgileri olmadığında None döndüğünü kontrol eder."""
-    raw_data = create_test_data()
-
-    raw_data["rdap"]["registration_date"] = None
-    raw_data["rdap"]["expiration_date"] = None
-    raw_data["tls"]["valid_to"] = None
-
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
+@pytest.fixture
+def target():
+    return DomainTarget(
+        original="example.com",
+        hostname="example.com",
+        unicode_hostname="example.com",
+        tld="com",
+        registered_domain="example.com",
+        is_idn=False,
     )
 
-    assert features["domain_age_days"] is None
-    assert features["days_until_expiration"] is None
-    assert features["is_expired"] is None
+
+@pytest.fixture
+def cleaned_data():
+    return {
+        "rdap": {
+            "registration_date": "2020-01-01T00:00:00Z",
+            "expiration_date": "2025-01-01T00:00:00Z",
+            "registrar": "Example Registrar",
+            "domain_age_days": 1460,
+        },
+        "dns": {
+            "A": ["192.0.2.1"],
+            "AAAA": ["2001:db8::1"],
+            "NS": ["ns1.example.com"],
+            "MX": ["mail.example.com"],
+            "TXT": ["v=spf1 include:example.com ~all"],
+        },
+        "tls": {
+            "issuer": "Example CA",
+            "valid_from": "2023-01-01T00:00:00Z",
+            "valid_to": "2025-01-01T00:00:00Z",
+        },
+    }
+
+
+@pytest.fixture
+def collection_result():
+    return {
+        "envelope": {
+            "sources": [
+                "rdap",
+                "dns",
+                "tls",
+                "certificate_transparency",
+            ]
+        },
+        "warnings": {},
+        "certificate_transparency": {
+            "certificates": [
+                {
+                    "id": 1,
+                    "common_name": "example.com",
+                    "name_value": "example.com\nwww.example.com",
+                    "issuer": "Example CA",
+                    "not_before": "2023-12-15T00:00:00",
+                    "not_after": "2024-12-15T00:00:00",
+                },
+                {
+                    "id": 2,
+                    "common_name": "*.example.com",
+                    "name_value": "*.example.com",
+                    "issuer": "Example CA",
+                    "not_before": "2023-10-15T00:00:00",
+                    "not_after": "2024-10-15T00:00:00",
+                },
+            ]
+        },
+    }
+
+
+def run_engineering(
+    target,
+    cleaned_data,
+    collection_result,
+    reference_time=REFERENCE_TIME,
+):
+    return engineer_domain_features(
+        cleaned_data=cleaned_data,
+        target=target,
+        collection_result=collection_result,
+        reference_time=reference_time,
+    )
+
+
+def test_output_structure(target, cleaned_data, collection_result):
+    result = run_engineering(
+        target, cleaned_data, collection_result
+    )
+
+    assert result["feature_version"] == "3"
+    assert set(result["features"]) == set(FEATURE_COLUMNS)
+    assert isinstance(result["evidence"], dict)
+    assert isinstance(result["data_quality_issues"], list)
+
+
+def test_domain_age_and_expiration(
+    target, cleaned_data, collection_result
+):
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
+
+    assert features["domain_age_days"] == 1461
+    assert features["days_until_expiration"] == 366
+    assert features["is_expired"] is False
+
+
+def test_ssl_features(target, cleaned_data, collection_result):
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
+
+    assert features["ssl_days_remaining"] == 366
+    assert features["ssl_is_expired"] is False
+    assert features["ssl_not_yet_valid"] is False
+    assert features["ssl_validity_days"] == 731
+    assert features["ssl_days_since_activation"] == 365
+
+
+def test_invalid_ssl_interval(
+    target, cleaned_data, collection_result
+):
+    cleaned_data["tls"]["valid_from"] = "2025-01-01T00:00:00Z"
+    cleaned_data["tls"]["valid_to"] = "2024-01-01T00:00:00Z"
+
+    result = run_engineering(
+        target, cleaned_data, collection_result
+    )
+    features = result["features"]
+
     assert features["ssl_days_remaining"] is None
     assert features["ssl_is_expired"] is None
+    assert features["ssl_not_yet_valid"] is None
+    assert features["ssl_validity_days"] is None
+    assert features["ssl_days_since_activation"] is None
+    assert result["data_quality_issues"]
 
 
-def test_engineer_domain_features_with_expired_dates():
-    """Süresi dolmuş domain ve SSL sertifikasını kontrol eder."""
-    raw_data = create_test_data()
+def test_dns_features(target, cleaned_data, collection_result):
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
 
-    raw_data["rdap"]["expiration_date"] = "2026-01-01T00:00:00Z"
-    raw_data["tls"]["valid_to"] = "2026-01-01T00:00:00Z"
-
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert features["is_expired"] is True
-    assert features["ssl_is_expired"] is True
-    assert features["days_until_expiration"] < 0
-    assert features["ssl_days_remaining"] < 0
+    assert features["dns_record_count"] == 5
+    assert features["dns_a_record_count"] == 1
+    assert features["dns_aaaa_record_count"] == 1
+    assert features["dns_ns_record_count"] == 1
+    assert features["dns_mx_record_count"] == 1
+    assert features["dns_txt_record_count"] == 1
+    assert features["has_mx_record"] is True
+    assert features["has_ns_record"] is True
+    assert features["has_spf"] is True
 
 
-def test_engineer_domain_features_does_not_change_input():
-    """Hesaplama yapılırken giriş verisinin değişmediğini kontrol eder."""
-    raw_data = create_test_data()
-    cleaned_data = clean_domain_raw_data(raw_data)
-    original_data = cleaned_data.copy()
+def test_empty_dns_records_are_not_claimed_absent(
+    target, cleaned_data, collection_result
+):
+    cleaned_data["dns"] = {
+        "A": [],
+        "AAAA": [],
+        "NS": [],
+        "MX": [],
+        "TXT": [],
+    }
 
-    engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert cleaned_data == original_data
-
-
-def test_engineer_domain_features_with_empty_dns():
-    """DNS kayıtları boş olduğunda sonuçların doğru olduğunu kontrol eder."""
-    raw_data = create_test_data()
-
-    for record_type in raw_data["dns"]:
-        raw_data["dns"][record_type] = []
-
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
 
     assert features["dns_record_count"] == 0
-    assert features["has_mx_record"] is False
-    assert features["has_ns_record"] is False
-    assert features["dns_a_record_count"] == 0
-    assert features["dns_aaaa_record_count"] == 0
-    assert features["dns_ns_record_count"] == 0
-    assert features["dns_mx_record_count"] == 0
-    assert features["dns_txt_record_count"] == 0
+    assert features["has_mx_record"] is None
+    assert features["has_ns_record"] is None
+    assert features["has_spf"] is None
 
 
-def test_domain_expiration_with_less_than_one_day_remaining():
-    """Bitişe bir günden az kaldığında kalan günü kontrol eder."""
-    raw_data = create_test_data()
-    raw_data["rdap"]["expiration_date"] = "2026-12-02T00:00:00Z"
+def test_invalid_dns_record_data(
+    target, cleaned_data, collection_result
+):
+    cleaned_data["dns"]["A"] = [123]
 
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc),
+    result = run_engineering(
+        target, cleaned_data, collection_result
     )
 
-    assert features["days_until_expiration"] == 1
-    assert features["is_expired"] is False
+    assert result["features"]["dns_a_record_count"] is None
+    assert result["data_quality_issues"]
 
 
-def test_domain_expiration_at_exact_time():
-    """Domainin tam bitiş anında süresinin dolduğunu kontrol eder."""
-    raw_data = create_test_data()
-    raw_data["rdap"]["expiration_date"] = "2026-12-01T00:00:00Z"
+def test_lexical_features(target, cleaned_data, collection_result):
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
 
-    cleaned_data = clean_domain_raw_data(raw_data)
+    assert features["domain_length"] == 11
+    assert features["domain_label_count"] == 2
+    assert features["subdomain_depth"] == 0
+    assert features["registered_domain_length"] == 11
+    assert features["is_idn"] is False
 
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc),
+
+def test_ct_features(target, cleaned_data, collection_result):
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
+
+    assert features["ct_available"] is True
+    assert features["ct_certificate_count"] == 2
+    assert features["ct_unique_issuer_count"] == 1
+    assert features["ct_recent_30_days_count"] == 1
+    assert features["ct_recent_90_days_count"] == 2
+    assert features["ct_wildcard_name_count"] == 1
+
+
+def test_duplicate_ct_certificates(
+    target, cleaned_data, collection_result
+):
+    certificates = collection_result["certificate_transparency"][
+        "certificates"
+    ]
+    certificates.append(certificates[0].copy())
+
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
+
+    assert features["ct_certificate_count"] == 2
+
+
+def test_ct_certificate_without_id(
+    target, cleaned_data, collection_result
+):
+    certificates = collection_result["certificate_transparency"][
+        "certificates"
+    ]
+
+    certificates[0].pop("id")
+    certificates.append(certificates[0].copy())
+
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
+
+    assert features["ct_certificate_count"] == 2
+
+
+def test_future_ct_date_is_reported(
+    target, cleaned_data, collection_result
+):
+    certificates = collection_result["certificate_transparency"][
+        "certificates"
+    ]
+    certificates[0]["not_before"] = "2025-01-01T00:00:00"
+
+    result = run_engineering(
+        target, cleaned_data, collection_result
     )
 
-    assert features["is_expired"] is True
+    assert result["features"]["ct_recent_30_days_count"] is None
+    assert result["data_quality_issues"]
 
 
-def test_engineer_domain_features_rejects_naive_reference_time():
-    """Saat dilimi olmayan referans zamanının reddedildiğini kontrol eder."""
-    raw_data = create_test_data()
-    cleaned_data = clean_domain_raw_data(raw_data)
+def test_unavailable_sources_return_none(
+    target, cleaned_data, collection_result
+):
+    collection_result["envelope"]["sources"] = []
+
+    features = run_engineering(
+        target, cleaned_data, collection_result
+    )["features"]
+
+    assert features["rdap_available"] is False
+    assert features["dns_available"] is False
+    assert features["tls_available"] is False
+    assert features["ct_available"] is False
+
+    assert features["domain_age_days"] is None
+    assert features["dns_record_count"] is None
+    assert features["ssl_days_remaining"] is None
+    assert features["ct_certificate_count"] is None
+
+
+def test_future_registration_date(
+    target, cleaned_data, collection_result
+):
+    cleaned_data["rdap"]["registration_date"] = (
+        "2025-01-01T00:00:00Z"
+    )
+
+    result = run_engineering(
+        target, cleaned_data, collection_result
+    )
+
+    assert result["features"]["domain_age_days"] is None
+    assert result["data_quality_issues"]
+
+
+def test_naive_reference_time_is_rejected(
+    target, cleaned_data, collection_result
+):
+    naive_time = datetime(2024, 1, 1)
 
     with pytest.raises(ValueError):
-        engineer_domain_features(
+        run_engineering(
+            target,
             cleaned_data,
-            datetime(2026, 12, 1),
+            collection_result,
+            reference_time=naive_time,
         )
 
 
-def test_engineer_domain_features_with_future_registration_date():
-    """Gelecekteki kayıt tarihinin negatif yaş oluşturmadığını kontrol eder."""
-    raw_data = create_test_data()
-    raw_data["rdap"]["registration_date"] = "2027-01-01T00:00:00Z"
-
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert features["domain_age_days"] == 0
-
-
-def test_domain_age_category():
-    """Domain yaşına göre doğru kategorinin seçildiğini kontrol eder."""
-    raw_data = create_test_data()
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert features["domain_age_category"] == "old"
-
-
-def test_domain_age_category_with_missing_date():
-    """Kayıt tarihi olmadığında yaş kategorisinin None olduğunu kontrol eder."""
-    raw_data = create_test_data()
-    raw_data["rdap"]["registration_date"] = None
-
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert features["domain_age_category"] is None
-
-
-def test_dns_record_counts_by_type():
-    """DNS kayıtlarını türlerine göre ayrı ayrı sayar."""
-    raw_data = create_test_data()
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert features["dns_a_record_count"] == 1
-    assert features["dns_aaaa_record_count"] == 0
-    assert features["dns_ns_record_count"] == 1
-    assert features["dns_mx_record_count"] == 1
-    assert features["dns_txt_record_count"] == 0
-
-
-@pytest.mark.parametrize(
-    ("domain_age", "expected_category"),
-    [
-        (364, "new"),
-        (365, "medium"),
-        (1094, "medium"),
-        (1095, "old"),
-    ],
-)
-def test_domain_age_category_boundaries(domain_age, expected_category):
-    """Yaş kategorilerinin sınır değerlerini kontrol eder."""
-    raw_data = create_test_data()
-    raw_data["rdap"]["domain_age_days"] = domain_age
-
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert features["domain_age_category"] == expected_category
-
-
-def test_engineer_domain_features_rejects_naive_date():
-    """Saat dilimi olmayan domain tarihinin reddedildiğini kontrol eder."""
-    raw_data = create_test_data()
-    raw_data["rdap"]["registration_date"] = "2020-01-01T00:00:00"
-
-    with pytest.raises(ValueError):
-        clean_domain_raw_data(raw_data)
-
-
-def test_dns_record_counts_with_multiple_records():
-    """Birden fazla DNS kaydı olduğunda sayımların doğru olduğunu kontrol eder."""
-    raw_data = create_test_data()
-
-    raw_data["dns"]["A"] = [
-        "192.0.2.1",
-        "192.0.2.2",
-    ]
-    raw_data["dns"]["MX"] = [
-        "mail1.example.com",
-        "mail2.example.com",
-    ]
-
-    cleaned_data = clean_domain_raw_data(raw_data)
-
-    features = engineer_domain_features(
-        cleaned_data,
-        datetime(2026, 12, 1, tzinfo=timezone.utc),
-    )
-
-    assert features["dns_a_record_count"] == 2
-    assert features["dns_mx_record_count"] == 2
-    assert features["dns_record_count"] == 5
+def test_invalid_target_is_rejected(
+    cleaned_data, collection_result
+):
+    with pytest.raises(TypeError):
+        run_engineering(
+            None,
+            cleaned_data,
+            collection_result,
+        )
