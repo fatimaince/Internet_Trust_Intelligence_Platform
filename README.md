@@ -1,460 +1,675 @@
 # Internet Trust Intelligence Platform
 
-[![Testler](https://github.com/fatimaince/Internet_Trust_Intelligence_Platform/actions/workflows/tests.yml/badge.svg)](https://github.com/fatimaince/Internet_Trust_Intelligence_Platform/actions/workflows/tests.yml)
+[![Tests](https://github.com/fatimaince/Internet_Trust_Intelligence_Platform/actions/workflows/tests.yml/badge.svg)](https://github.com/fatimaince/Internet_Trust_Intelligence_Platform/actions/workflows/tests.yml)
 
-Açıklanabilir Güven ve Risk Değerlendirme Platformu
+**Açıklanabilir Güven ve Risk Değerlendirme Platformu**
 
-Bir domain, IP adresi ya da URL'nin güvenilirliğini; domain kayıtları, sunucu
-altyapısı, web davranışı ve tehdit istihbaratı verilerinden yararlanarak
-değerlendiren, sonucunu kanıtlarıyla birlikte sunan bir platform.
+Internet Trust Intelligence Platform, alan adlarının (domain),
+IP adreslerinin ve URL'lerin güvenilirliğini farklı veri kaynaklarından
+elde edilen bilgiler aracılığıyla değerlendirmeyi amaçlayan modüler
+bir yazılım projesidir.
+
+Platform; domain kayıtları, ağ altyapısı, web davranışları ve tehdit
+istihbaratı verilerini bir araya getirerek açıklanabilir ve kanıt
+destekli bir risk değerlendirmesi sunmayı hedeflemektedir.
+
+> Proje aktif geliştirme aşamasındadır. Veri toplama, temizleme
+> ve özellik çıkarma çalışmaları modül bazında devam etmektedir.
 
 ---
 
 ## İçindekiler
 
-1. [Genel bakış](#genel-bakış)
-2. [Modüller ve sorumlular](#modüller-ve-sorumlular)
-3. [Teknolojiler](#teknolojiler)
-4. [Proje yapısı](#proje-yapısı)
-5. [Ortak veri standardı (v1.0)](#ortak-veri-standardı-v10)
-6. [Reputation modülü](#reputation-modülü)
-7. [Kurulum](#kurulum)
-8. [Kullanım](#kullanım)
-9. [Testler](#testler)
-10. [Sık karşılaşılan sorunlar](#sık-karşılaşılan-sorunlar)
-11. [Çalışma kuralları](#çalışma-kuralları)
-12. [Ekipte karar verilmesi gerekenler](#ekipte-karar-verilmesi-gerekenler)
-13. [Durum](#durum)
-
-> Ekip olarak nasıl çalışacağımız (branch, PR, ortak kod) için: **[CONTRIBUTING.md](CONTRIBUTING.md)**
+- [Projenin Amacı](#projenin-amacı)
+- [Sistem Mimarisi](#sistem-mimarisi)
+- [Modüller](#modüller)
+- [Kullanılan Teknolojiler](#kullanılan-teknolojiler)
+- [Proje Yapısı](#proje-yapısı)
+- [Ortak Veri Standardı](#ortak-veri-standardı)
+- [Veri İşleme Süreci](#veri-işleme-süreci)
+- [Kurulum](#kurulum)
+- [Kullanım](#kullanım)
+- [Testler](#testler)
+- [Geliştirme Durumu](#geliştirme-durumu)
+- [Güvenlik ve Etik](#güvenlik-ve-etik)
+- [Katkıda Bulunma](#katkıda-bulunma)
 
 ---
 
-## Genel bakış
+## Projenin Amacı
 
-```
-Kullanıcı bir hedef girer (domain / IP / URL)
-                 │
-   ┌─────────────┼─────────────┬─────────────┐
-   ▼             ▼             ▼             ▼
- Domain    Infrastructure   Behavior    Reputation      ← her modül kendi verisini toplar
-   └─────────────┴──────┬──────┴─────────────┘
-                        ▼
-          Ortak JSON (schema_version 1.0)               ← aynı assessment_id ile ilişkilendirilir
-                        ▼
-                 Supabase / PostgreSQL
-                        ▼
-     Normalizasyon → Feature engineering → Analiz
-                        ▼
-              Trust Engine → Risk skoru
-                        ▼
-              Kanıt destekli sonuç (API + arayüz)
-```
+İnternet kaynaklarının güvenilirliğini değerlendirirken tek bir
+veri kaynağına bağlı kalmak, eksik veya yanıltıcı sonuçlara yol
+açabilir. Bu proje, farklı kaynaklardan elde edilen bulguları
+birlikte değerlendirerek daha kapsamlı bir analiz sunmayı amaçlar.
 
-Veri toplama **pasif** yapılır: herkese açık API'ler, DNS/RDAP sorguları ve
-tehdit istihbaratı kaynakları kullanılır. İzinsiz port taraması yapılmaz,
-CAPTCHA ya da bot korumaları aşılmaya çalışılmaz.
+Temel hedefler:
 
-## Modüller ve sorumlular
-
-| Modül | Sorumlu | Ne toplar? | Kaynaklar |
-|---|---|---|---|
-| Domain | Aynur | Kayıt bilgileri, domain yaşı, DNS kayıtları, TLS sertifikası | RDAP, DNS, Certificate Transparency |
-| Infrastructure | Sümeyye | IP, ASN, kuruluş, ülke, ağ, hosting sağlayıcısı | RIPEstat, BGPView, IPinfo |
-| Behavior | Delal | HTTP durum kodu, yanıt süresi, yönlendirmeler, güvenlik başlıkları | HTTPX / Requests, BeautifulSoup |
-| Reputation | Fatma | Kara liste, phishing ve zararlı yazılım kayıtları | URLhaus, VirusTotal, AlienVault OTX, AbuseIPDB, OpenPhish |
-
-Ortak işler (Trust Engine, evidence sistemi, ortak API, ortak arayüz, entegrasyon
-ve performans testleri) iş yükü dağılımına göre paylaştırılmıştır.
-
-## Teknolojiler
-
-| Alan | Teknoloji |
-|---|---|
-| Dil | Python 3.11+ |
-| Backend / API | FastAPI *(planlanan)* |
-| Veri doğrulama | Pydantic |
-| Veritabanı | Supabase (PostgreSQL) *(entegrasyon aşamasında)* |
-| Analiz | Pandas, NumPy, scikit-learn *(planlanan)* |
-| Test | Pytest |
-| Frontend | React + Vite *(planlanan)* |
-| Sürüm kontrolü | Git, GitHub |
-
-## Proje yapısı
-
-```
-Internet_Trust_Intelligence_Platform/
-├── README.md
-├── CONTRIBUTING.md                # Ekip çalışma rehberi
-├── .gitignore
-├── .github/workflows/tests.yml    # Her PR'da testleri otomatik çalıştırır
-├── backend/
-│   ├── .env.example               # API anahtarı şablonu (.env olarak kopyalanır)
-│   ├── requirements.txt
-│   ├── common/                    # Dört modülün ORTAK kodu
-│   │   └── envelope.py            # Ortak JSON standardı + 4 modülün raw_data şablonları
-│   └── modules/
-│       └── reputation/            # Reputation modülü
-│           ├── __main__.py        # Komut satırı: python -m modules.reputation
-│           ├── collector.py       # Kaynakları sorgular, ortak JSON'u üretir
-│           ├── raw_data.py        # Reputation raw_data modeli
-│           ├── targets.py         # Hedef ayrıştırma + güvenlik kontrolü
-│           └── providers/         # Her tehdit istihbaratı kaynağı ayrı dosyada
-│               ├── base.py        # Ortak HTTP altyapısı (tekrar deneme, kota)
-│               ├── urlhaus.py
-│               ├── virustotal.py
-│               ├── otx.py
-│               ├── abuseipdb.py
-│               └── openphish.py
-└── tests/                         # Pytest testleri (gerçek API'ye gitmez)
-```
-
-Diğer modüller kendi klasörlerini aynı düzende `backend/modules/<modül_adı>/`
-altına ekler ve ortak JSON standardını `backend/common/envelope.py` dosyasından
-import eder (kopyalamaz). Ayrıntılar: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Farklı kaynaklardan güven ve risk göstergeleri toplamak.
+- Toplanan verileri ortak bir veri standardında temsil etmek.
+- Veri kalitesini artırmak ve tutarsızlıkları azaltmak.
+- Analiz için anlamlı özellikler çıkarmak.
+- Şüpheli durumları ve anomalileri belirlemek.
+- Modül bazlı risk değerlendirmeleri gerçekleştirmek.
+- Ortak bir risk skoru oluşturmak.
+- Değerlendirme sonuçlarını dayandıkları kanıtlarla açıklamak.
 
 ---
 
-## Ortak veri standardı (v1.0)
+## Sistem Mimarisi
 
-Dört modül de **aynı JSON yapısını** kullanır. Modüller arasında yalnızca
-`raw_data` alanının içeriği farklıdır. Bu yapı Supabase/PostgreSQL
-entegrasyonunda da esas alınacaktır.
+Proje modüler bir mimari üzerine kurulmaktadır. Her modül kendi
+veri kaynaklarını ve işleme yöntemlerini kullanarak ortak
+değerlendirme sürecine katkıda bulunur.
 
-Standart kod olarak **`backend/common/envelope.py`** dosyasında tanımlıdır.
-Kurallara uymayan bir kayıt (eksik ya da fazla alan, yanlış durum değeri, UTC
-olmayan zaman ...) kaydedilmeden önce reddedilir:
+### Hedeflenen mimari
 
-```python
-from common.envelope import CollectionEnvelope, empty_raw_data, save_record
+```mermaid
+flowchart TD
+    A[Domain / IP / URL] --> B[Domain]
+    A --> C[Infrastructure]
+    A --> D[Behavior]
+    A --> E[Reputation]
 
-record = CollectionEnvelope(
-    assessment_id=assessment_id, module="domain", target="example.com",
-    sources=["rdap"], collection_status="success", raw_data=empty_raw_data("domain"),
-).model_dump()
-save_record(record)      # -> data/domain/<collection_id>.json
+    B --> F[Common JSON Schema]
+    C --> F
+    D --> F
+    E --> F
+
+    F --> G[Data Cleaning]
+    G --> H[Data Normalization]
+    H --> I[Feature Engineering]
+    I --> J[Risk Analysis]
+    J --> K[Trust Engine]
+    K --> L[Risk Score & Evidence]
+
+    F --> M[(Supabase / PostgreSQL)]
+    L --> M
+    L --> N[FastAPI]
+    N --> O[React Frontend]
 ```
 
-```json
-{
-  "schema_version": "1.0",
-  "collection_id": null,
-  "assessment_id": null,
-  "module": null,
-  "target": null,
-  "sources": [],
-  "collected_at": null,
-  "collection_status": null,
-  "raw_data": {},
-  "normalized_data": null,
-  "analysis_result": null,
-  "error": null
-}
-```
+Bu diyagram projenin hedef mimarisini göstermektedir.
+Mevcut geliştirme durumu ilgili bölümde belirtilmiştir.
 
-### Kurallar
+---
 
-| # | Alan | Kural |
+## Modüller
+
+| Modül | Sorumlu | Temel görev |
 |---|---|---|
-| 1 | `schema_version` | Herkes için `"1.0"` |
-| 2 | `collection_id` | Her kayıt için benzersiz UUID |
-| 3 | `module` | `domain`, `infrastructure`, `behavior` ya da `reputation` |
-| 4 | `target` | Analiz edilen URL, domain ya da IP |
-| 5 | `sources` | Veri toplanan servisler ve araçlar |
-| 6 | `collected_at` | UTC, ISO 8601 (`YYYY-MM-DDTHH:MM:SSZ`) |
-| 7 | `collection_status` | Yalnızca `success`, `partial` ya da `failed` |
-| 8 | `raw_data` | Modülün topladığı veri (şablonlar aşağıda) |
-| 9 | `normalized_data`, `analysis_result` | Veri toplama aşamasında `null` |
-| 10 | `error` | Hata yoksa `null` |
+| Domain | Aynur | Domain kayıtları ve sertifika analizi |
+| Infrastructure | Sümeyye | Ağ ve hosting altyapısı analizi |
+| Behavior | Delal | Web davranışlarının analizi |
+| Reputation | Fatıma | Tehdit istihbaratı ve itibar analizi |
 
-**`assessment_id`**: Aynı analizdeki dört modülün sonuçlarını ilişkilendirir.
-Ortak backend aşamasında **tek merkezden** üretilecektir. O aşamaya kadar her
-modül kendi denemelerinde yerel bir UUID kullanabilir.
+### Domain
 
-### Modüllere göre `raw_data` şablonları
+Alan adının kayıt geçmişini, DNS yapılandırmasını ve sertifika
+bilgilerini inceler.
 
-- Kaynaktan alınamayan bilgi için `null` ya da boş liste kullanılır.
-- Gerçek veri toplanmadan örnek değer yazılmaz.
-- Ortak alanlar hiçbir modülde değiştirilmez; yeni alan eklemeden önce ekipçe karar verilir.
+**Veri kaynakları**
 
-<details>
-<summary><b>Domain</b> (Aynur)</summary>
+- RDAP
+- DNS
+- TLS
+- Certificate Transparency
 
-```json
-{
-  "rdap": { "registration_date": null, "expiration_date": null, "registrar": null, "domain_age_days": null },
-  "dns": { "A": [], "AAAA": [], "NS": [], "MX": [], "TXT": [] },
-  "tls": { "issuer": null, "valid_from": null, "valid_to": null }
-}
-```
-</details>
+**İncelenen özellikler**
 
-<details>
-<summary><b>Infrastructure</b> (Sümeyye)</summary>
+- Domain kayıt ve son kullanma tarihleri
+- Domain yaşı
+- DNS kayıt türleri ve sayıları
+- Sertifika bilgileri
+- Sertifika geçerlilik süresi
+- MX ve NS kayıtlarının varlığı
 
-```json
-{
-  "ip_address": null,
-  "asn": null,
-  "organization": null,
-  "country": null,
-  "network": null,
-  "hosting_provider": null
-}
-```
-</details>
+**Mevcut bileşenler**
 
-<details>
-<summary><b>Behavior</b> (Delal)</summary>
+- [Data Collection](backend/modules/domain/collector.py)
+- [Data Cleaning](backend/modules/domain/cleaner.py)
+- [Feature Engineering](backend/modules/domain/feature_engineering.py)
 
-```json
-{
-  "status_code": null,
-  "response_time_seconds": null,
-  "https_enabled": null,
-  "redirect_count": 0,
-  "redirect_chain": [],
-  "content_type": null,
-  "page_title": null,
-  "security_headers": { "hsts": null, "csp": null }
-}
-```
-</details>
+### Infrastructure
 
-<details open>
-<summary><b>Reputation</b> (Fatma)</summary>
+Hedefin bağlı olduğu ağ altyapısının ve barındırma hizmetlerinin
+incelenmesi amaçlanmaktadır.
 
-```json
-{
-  "indicators": [
-    { "provider": null, "verdict": null, "threat_type": null, "reference": null }
-  ],
-  "blacklist_matches": [],
-  "phishing_indicators": [],
-  "malware_indicators": []
-}
-```
-</details>
+**Planlanan veri kaynakları**
+
+- RIPEstat
+- BGPView
+- IPinfo
+
+**İncelenmesi planlanan özellikler**
+
+- IP adresi
+- Autonomous System Number (ASN)
+- Organizasyon bilgileri
+- Ülke bilgisi
+- Ağ bilgileri
+- Hosting sağlayıcısı
+
+[Infrastructure Module](backend/modules/infrastructure/)
+
+### Behavior
+
+Web sitelerinin HTTP yanıtlarını, yönlendirmelerini ve güvenlik
+başlıklarını inceleyerek davranışsal göstergeler toplar.
+
+**İncelenen özellikler**
+
+- HTTP durum kodu
+- Yanıt süresi
+- HTTPS kullanımı
+- Yönlendirme sayısı ve zinciri
+- İçerik türü
+- Sayfa başlığı
+- HSTS ve CSP güvenlik başlıkları
+
+HTTPX ve BeautifulSoup kullanılarak veri toplama ve içerik
+ayrıştırma işlemleri gerçekleştirilmektedir.
+
+[Behavior Module](backend/modules/behavior/)
+
+### Reputation
+
+Hedefin tehdit istihbaratı kaynaklarındaki kayıtlarını,
+kara liste eşleşmelerini ve güvenlik değerlendirmelerini inceler.
+
+#### Veri kaynakları
+
+| Kaynak | Desteklenen hedef | API anahtarı |
+|---|---|---|
+| [URLhaus](https://urlhaus.abuse.ch/) | URL, Domain, IP | Gerekli |
+| [VirusTotal](https://www.virustotal.com/) | URL, Domain, IP | Gerekli |
+| [AlienVault OTX](https://otx.alienvault.com/) | URL, Domain, IP | Gerekli |
+| [AbuseIPDB](https://www.abuseipdb.com/) | IP | Gerekli |
+| [OpenPhish](https://openphish.com/) | URL, Domain, IP | Gerekmez |
+
+#### Temel özellikler
+
+- Hedef türünün belirlenmesi ve doğrulanması
+- Kaynak uyumluluğunun kontrol edilmesi
+- API anahtarı ve kota yönetimi
+- Geçici hatalarda yeniden deneme
+- OpenPhish önbellek yönetimi
+- Farklı kaynaklardan gelen sonuçların birleştirilmesi
+- Ham verilerin doğrulanması ve temizlenmesi
+- Tekrarlanan kayıtların kaldırılması
+- Orijinal verilerin korunması
+
+Kaynaklar yalnızca destekledikleri hedef türleri için çalıştırılır.
+Örneğin AbuseIPDB, domain ve URL sorgularında otomatik olarak
+atlanır.
+
+#### Değerlendirme sonuçları
+
+| Verdict | Açıklama |
+|---|---|
+| `malicious` | Zararlı olarak işaretlenmiş |
+| `suspicious` | Şüpheli bulgular mevcut |
+| `harmless` | Kaynak tarafından zararsız olarak değerlendirilmiş |
+| `unknown` | Değerlendirme için yeterli bilgi bulunmuyor |
+
+> `unknown` sonucu hedefin güvenli olduğu anlamına gelmez.
+> Kaynak kararları nihai platform risk skorunu temsil etmez.
+
+#### Kaynak bazlı değerlendirme kuralları
+
+| Kaynak | Mevcut değerlendirme yaklaşımı |
+|---|---|
+| URLhaus | Aktif ve pasif zararlı kayıtların değerlendirilmesi |
+| VirusTotal | En az 3 zararlı motor kararı için malicious sınıflandırması |
+| AlienVault OTX | Pulse kayıtları ve beyaz liste kapsamının değerlendirilmesi |
+| AbuseIPDB | Kötüye kullanım skoru, raporlar ve beyaz liste kontrolü |
+| OpenPhish | Phishing listesi ile eşleşme kontrolü |
+
+**Mevcut bileşenler**
+
+- [Data Collection](backend/modules/reputation/collector.py)
+- [Data Cleaning](backend/modules/reputation/cleaner.py)
+- [Data Validation](backend/modules/reputation/raw_data.py)
+- [Target Validation](backend/modules/reputation/targets.py)
+- [Providers](backend/modules/reputation/providers/)
 
 ---
 
-## Reputation modülü
+## Kullanılan Teknolojiler
 
-Bir hedefin tehdit istihbaratı kaynaklarında **kötü olarak kaydı olup
-olmadığını** toplar. Her kaynak hedefi ayrı ayrı sorgular; sonuçlar ortak
-JSON'un `raw_data` alanında birleştirilir.
+### Mevcut teknolojiler
 
-### Kaynaklar
+| Kategori | Teknoloji |
+|---|---|
+| Programlama dili | Python 3.11+ |
+| HTTP iletişimi | Requests, HTTPX |
+| HTML ayrıştırma | BeautifulSoup4 |
+| Veri doğrulama | Pydantic |
+| DNS işlemleri | dnspython |
+| Domain ayrıştırma | tldextract |
+| Ortam değişkenleri | python-dotenv |
+| Test | Pytest |
+| Sürüm kontrolü | Git, GitHub |
+| Sürekli entegrasyon | GitHub Actions |
 
-| Kaynak | Desteklenen hedef | API anahtarı | Ne söyler? |
-|---|---|---|---|
-| [URLhaus](https://urlhaus.abuse.ch/) | URL, domain, IP | Ücretsiz ([auth.abuse.ch](https://auth.abuse.ch/)) | Zararlı yazılım dağıtan URL'ler |
-| [VirusTotal](https://www.virustotal.com/) | URL, domain, IP | Ücretsiz | 70+ güvenlik motorunun değerlendirmesi |
-| [AlienVault OTX](https://otx.alienvault.com/) | URL, domain, IP | Ücretsiz | Topluluk tehdit raporları (pulse) |
-| [AbuseIPDB](https://www.abuseipdb.com/) | Yalnızca IP | Ücretsiz | Kötüye kullanım raporları |
-| [OpenPhish](https://openphish.com/) | URL, domain, IP | Gerekmez | Güncel phishing URL listesi |
+### Planlanan teknolojiler
 
-- **VirusTotal** ücretsiz API'sinin kotası düşüktür ve ticari kullanıma izin
-  vermez. Kod, istekler arasında 15 saniye bekler; çok sayıda hedef sorgulamak
-  zaman alır.
-- **OpenPhish** listesi bir kez indirilir ve 1 saat önbellekte tutulur.
-- **AbuseIPDB** domain ya da URL hedeflerde atlanır (hata sayılmaz).
-- API anahtarı tanımlı olmayan kaynak atlanır ve `error` alanında belirtilir.
+| Kategori | Teknoloji |
+|---|---|
+| Backend API | FastAPI |
+| Veritabanı | Supabase, PostgreSQL |
+| Veri analizi | Pandas, NumPy |
+| Makine öğrenmesi | Scikit-learn |
+| Frontend | React, Vite |
 
-### `raw_data` alanlarının anlamı
+---
+
+## Proje Yapısı
+
+```text
+Internet_Trust_Intelligence_Platform/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+│
+├── backend/
+│   ├── common/
+│   │   └── envelope.py
+│   │
+│   ├── modules/
+│   │   ├── domain/
+│   │   │   ├── providers/
+│   │   │   ├── collector.py
+│   │   │   ├── cleaner.py
+│   │   │   ├── feature_engineering.py
+│   │   │   ├── raw_data.py
+│   │   │   └── targets.py
+│   │   │
+│   │   ├── infrastructure/
+│   │   │   └── __init__.py
+│   │   │
+│   │   ├── behavior/
+│   │   │   ├── collector.py
+│   │   │   ├── cleaner.py
+│   │   │   ├── raw_data.py
+│   │   │   └── targets.py
+│   │   └── reputation/
+│   │       ├── providers/
+│   │       ├── __main__.py
+│   │       ├── collector.py
+│   │       ├── cleaner.py
+│   │       ├── raw_data.py
+│   │       └── targets.py
+│   │
+│   ├── .env.example
+│   └── requirements.txt
+│
+├── tests/
+│   ├── domain/
+│   ├── conftest.py
+│   ├── test_common_envelope.py
+│   ├── test_behavior_*.py
+│   └── test_reputation_*.py
+│
+├── .gitignore
+├── CONTRIBUTING.md
+└── README.md
+```
+
+Yukarıdaki yapı temel bileşenleri göstermektedir.
+
+| Dizin | Açıklama |
+|---|---|
+| `backend/common/` | Ortak veri modelleri ve yardımcı fonksiyonlar |
+| `backend/modules/` | Bağımsız analiz modülleri |
+| `providers/` | Harici veri kaynaklarına ait sınıflar |
+| `tests/` | Otomatik testler |
+| `.github/workflows/` | Sürekli entegrasyon yapılandırmaları |
+
+---
+
+## Ortak Veri Standardı
+
+### Common JSON Schema v1.0
+
+Modüller arasındaki veri bütünlüğünü sağlamak amacıyla ortak
+bir veri modeli oluşturulmuştur.
+
+Ortak kayıt standardı Pydantic kullanılarak tanımlanmıştır.
+
+[CollectionEnvelope Model](backend/common/envelope.py)
+
+### Örnek JSON kaydı
+
+Aşağıdaki kayıt temsili bir Reputation çıktısıdır.
+
+```json
+{
+    "schema_version": "1.0",
+    "collection_id": "31d08459-9d87-4ded-88ee-1793be96c050",
+    "assessment_id": "5aafabb0-22e1-43b7-b07f-45726a05132c",
+    "module": "reputation",
+    "target": "example.com",
+    "sources": [
+        "openphish"
+    ],
+    "collected_at": "2026-12-25T09:00:00Z",
+    "collection_status": "success",
+    "raw_data": {
+        "indicators": [
+            {
+                "provider": "openphish",
+                "verdict": "unknown",
+                "threat_type": null,
+                "reference": "https://openphish.com/feed.txt"
+            }
+        ],
+        "blacklist_matches": [],
+        "phishing_indicators": [],
+        "malware_indicators": []
+    },
+    "normalized_data": null,
+    "analysis_result": null,
+    "error": null
+}
+```
+
+### Alan açıklamaları
 
 | Alan | Açıklama |
 |---|---|
-| `indicators` | Sorgulanan her kaynak için bir kayıt |
-| `indicators[].provider` | Kaynağın adı (`urlhaus`, `virustotal`, `alienvault_otx`, `abuseipdb`, `openphish`) |
-| `indicators[].verdict` | Kaynağın hükmü (aşağıdaki tablo) |
-| `indicators[].threat_type` | Tehdit türü (`phishing`, `malware`, `malware_download`, `abuse`) ya da `null` |
-| `indicators[].reference` | Kaynaktaki rapor sayfasının linki (kanıt için) |
-| `blacklist_matches` | Hedefin geçtiği kara listeler (`urlhaus`, `openphish`, `abuseipdb`, `spamhaus_dbl` ...) |
-| `phishing_indicators` | Hedefle ilişkili phishing URL'leri ya da raporları |
-| `malware_indicators` | Hedefle ilişkili zararlı URL'ler ya da zararlı yazılım aileleri |
+| `schema_version` | Ortak veri standardının sürümü |
+| `collection_id` | Her kayıt için benzersiz UUID |
+| `assessment_id` | Aynı değerlendirmeye ait sonuçları ilişkilendiren UUID |
+| `module` | Veriyi oluşturan modül |
+| `target` | Analiz edilen hedef |
+| `sources` | Veri alınan kaynaklar |
+| `collected_at` | UTC formatında veri toplama zamanı |
+| `collection_status` | Veri toplama durumu |
+| `raw_data` | Modüle özgü ham veriler |
+| `normalized_data` | Normalizasyon sonuçları için ayrılan alan |
+| `analysis_result` | Analiz sonuçları için ayrılan alan |
+| `error` | Hata açıklaması |
 
-### `verdict` değerleri
+Mevcut veri toplama şemasında `normalized_data` ve
+`analysis_result` alanları `null` olarak tutulmaktadır.
 
-| Değer | Anlamı |
+### Veri toplama durumları
+
+| Durum | Açıklama |
 |---|---|
-| `malicious` | Kaynak hedefi zararlı olarak işaretlemiş |
-| `suspicious` | Kaynakta şüpheli kayıt var, ama kesin değil |
-| `harmless` | Kaynak hedefi açıkça zararsız olarak değerlendirmiş |
-| `unknown` | Kaynakta kayıt yok. **Bu, hedefin temiz olduğu anlamına gelmez.** |
+| `success` | Veri toplama başarıyla tamamlandı |
+| `partial` | Verilerin yalnızca bir kısmı elde edildi |
+| `failed` | Veri toplama başarısız oldu |
 
-Kaynak bazında nasıl belirlendiği:
+Veri toplama durumunun başarılı olması, hedefin güvenli olduğu
+anlamına gelmez.
 
-| Kaynak | `malicious` | `suspicious` | `harmless` |
-|---|---|---|---|
-| URLhaus | Aktif (online) zararlı URL var ya da URL listede | Yalnızca pasif (offline) kayıt var | — |
-| VirusTotal | En az **3** motor "malicious" demiş | 1–2 motor "malicious" ya da en az 1 motor "suspicious" demiş | Motorlar "harmless" demiş |
-| OTX | — | Hedef en az bir pulse'ta geçiyor | Beyaz listede **ve** liste hedefin kendisini kapsıyor (IP, ya da birebir aynı domain). URL'ler ve beyaz listedeki bir platformun alt alan adları hiçbir zaman `harmless` olmaz |
-| AbuseIPDB | Güven skoru ≥ 50 | Güven skoru 1–49 | Beyaz listede |
-| OpenPhish | Hedef listede | — | — |
+---
 
-### `collection_status` nasıl belirlenir?
+## Veri İşleme Süreci
 
-| Durum | Ne zaman? |
+| Aşama | Açıklama |
 |---|---|
-| `success` | Uygulanabilir tüm kaynaklar sorunsuz yanıt verdi |
-| `partial` | En az bir kaynak yanıt verdi, en az biri hata verdi ya da anahtarı yok |
-| `failed` | Hiçbir kaynaktan veri alınamadı ya da hedef geçersiz |
+| Data Collection | Farklı kaynaklardan ham verilerin toplanması |
+| Data Validation | Veri türlerinin ve şema uyumluluğunun kontrol edilmesi |
+| Data Cleaning | Boş, tekrarlanan ve tutarsız kayıtların düzenlenmesi |
+| Data Normalization | Verilerin karşılaştırılabilir biçime dönüştürülmesi |
+| Feature Engineering | Analizde kullanılacak özelliklerin çıkarılması |
+| Risk Analysis | Güven ve risk göstergelerinin değerlendirilmesi |
+| Anomaly Detection | Anormal durumların belirlenmesi |
+| Risk Scoring | Risk göstergelerinin sayısal olarak değerlendirilmesi |
+| Evidence Generation | Sonuçların dayandığı kanıtların oluşturulması |
+| Trust Engine | Modül sonuçlarının ortak değerlendirmede birleştirilmesi |
 
-### Güvenlik
-
-Backend'in iç ağdaki sistemlere istek atmak için kötüye kullanılmasını (SSRF)
-önlemek amacıyla şu hedefler **analiz edilmez** ve kayıt `failed` döner:
-
-- `localhost` ve `.local`, `.internal`, `.lan` gibi iç ağ adları
-- Özel ve rezerve IP'ler: `10.x`, `172.16–31.x`, `192.168.x`, `127.x`, `169.254.x` ...
-- `http` ve `https` dışındaki şemalar (`ftp://`, `file://` ...)
-
-API anahtarları yalnızca `backend/.env` dosyasında tutulur ve bu dosya
-`.gitignore` sayesinde GitHub'a yüklenmez.
+Veri temizleme ve özellik çıkarma işlemleri sırasında orijinal
+ham verilerin korunması esas alınmaktadır.
 
 ---
 
 ## Kurulum
 
-Gereksinimler: **Python 3.11+** ve **Git**.
+### Gereksinimler
+
+- Python 3.11 veya üzeri
+- Git
+
+### Repository'yi klonlama
+
+```bash
+git clone https://github.com/fatimaince/Internet_Trust_Intelligence_Platform.git
+cd Internet_Trust_Intelligence_Platform
+cd backend
+```
+
+### Sanal ortam oluşturma
+
+```bash
+python -m venv .venv
+```
+
+### Sanal ortamı etkinleştirme
+
+Windows PowerShell:
 
 ```powershell
-git clone https://github.com/fatimaince/Internet_Trust_Intelligence_Platform.git
-cd Internet_Trust_Intelligence_Platform\backend
-
-python -m venv .venv
-.venv\Scripts\activate                 # Mac/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-
-copy .env.example .env                 # Mac/Linux: cp .env.example .env
-notepad .env                           # anahtarları doldurun
+.\.venv\Scripts\Activate.ps1
 ```
 
-`.env` dosyasında her satır `ISIM=deger` biçiminde olmalıdır: `=` etrafında
-boşluk, tırnak ve satır kırılması olmamalıdır.
+Linux / macOS:
 
-```
-URLHAUS_AUTH_KEY=...
-VIRUSTOTAL_API_KEY=...
-OTX_API_KEY=...
-ABUSEIPDB_API_KEY=...
+```bash
+source .venv/bin/activate
 ```
 
-| Anahtar | Nereden alınır? |
+### Bağımlılıkları yükleme
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### API anahtarları
+
+İlk kurulumda `backend/.env.example` dosyasını `.env` adıyla
+kopyalayın. Mevcut bir `.env` dosyanız varsa üzerine yazmayın.
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Linux / macOS:
+
+```bash
+cp .env.example .env
+```
+
+Gerekli ortam değişkenleri:
+
+```dotenv
+URLHAUS_AUTH_KEY=
+VIRUSTOTAL_API_KEY=
+OTX_API_KEY=
+ABUSEIPDB_API_KEY=
+```
+
+| API anahtarı | Servis |
 |---|---|
-| `URLHAUS_AUTH_KEY` | [auth.abuse.ch](https://auth.abuse.ch/) → giriş yap → Auth-Key oluştur |
-| `VIRUSTOTAL_API_KEY` | [virustotal.com](https://www.virustotal.com/) → kayıt ol → profil → API Key |
-| `OTX_API_KEY` | [otx.alienvault.com](https://otx.alienvault.com/) → kayıt ol → Settings → OTX Key |
-| `ABUSEIPDB_API_KEY` | [abuseipdb.com](https://www.abuseipdb.com/) → kayıt ol → Account → API → Create Key |
+| URLHAUS_AUTH_KEY | [abuse.ch](https://auth.abuse.ch/) |
+| VIRUSTOTAL_API_KEY | [VirusTotal](https://www.virustotal.com/) |
+| OTX_API_KEY | [AlienVault OTX](https://otx.alienvault.com/) |
+| ABUSEIPDB_API_KEY | [AbuseIPDB](https://www.abuseipdb.com/) |
+
+OpenPhish API anahtarı gerektirmez.
+
+---
 
 ## Kullanım
 
-Komutlar `backend/` klasöründen, sanal ortam açıkken (`(.venv)`) çalıştırılır.
+### Reputation modülü
 
-```powershell
-# Tek hedef
+Aşağıdaki komutlar sanal ortam etkin durumdayken
+`backend/` klasöründen çalıştırılmalıdır.
+
+#### Tek hedef
+
+```bash
 python -m modules.reputation example.com
+```
 
-# Birden fazla hedef (domain, IP, URL karışık olabilir)
-python -m modules.reputation example.com 8.8.8.8 https://site.com/login
+#### Birden fazla hedef
 
-# Dosyadan hedef okuma (her satırda bir hedef, # ile başlayan satırlar yorum)
+```bash
+python -m modules.reputation example.com 8.8.8.8 https://example.com/login
+```
+
+#### Dosyadan hedef okuma
+
+```bash
 python -m modules.reputation --file hedefler.txt
+```
 
-# Yalnızca belirli kaynaklar
+Dosyada her satıra bir hedef yazılmalıdır.
+
+#### Belirli kaynakları kullanma
+
+```bash
 python -m modules.reputation example.com --only openphish,urlhaus
+```
 
-# Ortak backend'in verdiği assessment_id ile (tek hedef)
-python -m modules.reputation example.com --assessment-id 3f6c1c2e-...
+#### API anahtarı olmadan çalıştırma
 
-# Yardım
+```bash
+python -m modules.reputation example.com --only openphish
+```
+
+#### Assessment ID ile çalıştırma
+
+```bash
+python -m modules.reputation example.com --assessment-id 5aafabb0-22e1-43b7-b07f-45726a05132c
+```
+
+#### Yardım
+
+```bash
 python -m modules.reputation --help
 ```
 
-### Çıktı
+### Çıktılar
 
-Her hedef için `backend/data/reputation/<collection_id>.json` dosyası oluşur.
-Ekranda her hedef için durum, kaynakların hükümleri, varsa hatalar ve dosya
-yolu gösterilir.
+Reputation modülünün ürettiği ham veri kayıtları varsayılan
+olarak aşağıdaki dizinde saklanır.
 
-Toplanan veriler (`backend/data/`) GitHub'a yüklenmez.
+```text
+backend/data/reputation/<collection_id>.json
+```
+
+Veri temizleme işlemi bağımsız bir fonksiyon olarak
+sunulmaktadır. Komut satırı uygulaması ham veriyi kaydeder.
 
 ---
 
 ## Testler
 
-Proje kök klasöründen:
+Projede otomatik testler için Pytest kullanılmaktadır.
 
-```powershell
-pytest tests/
+Test komutları proje kök klasöründen çalıştırılmalıdır.
+
+### Tüm testler
+
+```bash
+python -m pytest tests/ -q
 ```
 
-Testler gerçek API'lere bağlanmaz; sahte yanıtlar kullanır. Bu yüzden internet
-ya da API anahtarı olmadan, saniyeler içinde çalışır. Her pull request'te GitHub
-Actions testleri Python 3.11 ve 3.12'de otomatik çalıştırır.
+### Modül bazlı testler
 
-| Dosya | Neyi test eder? |
-|---|---|
-| `test_common_envelope.py` | Ortak JSON standardının 10 kuralı, 4 modülün raw_data şablonları, fazladan alan eklenememesi |
-| `test_reputation_raw_data.py` | Reputation raw_data modelinin ortak şablonla uyumu |
-| `test_reputation_targets.py` | Hedef türü tespiti, localhost/özel IP engelleme |
-| `test_reputation_providers.py` | Her kaynağın yanıtının doğru yorumlanması, tekrar deneme, kota beklemesi |
-| `test_reputation_collector.py` | `success` / `partial` / `failed` durumları, JSON dosyası, komut satırı |
+```bash
+python -m pytest tests/domain/ -v
+python -m pytest tests/ -k behavior -v
+python -m pytest tests/ -k reputation -v
+```
 
-## Sık karşılaşılan sorunlar
+### Ortak veri standardı testleri
 
-| Hata | Çözüm |
-|---|---|
-| `running scripts is disabled on this system` (activate sırasında) | PowerShell'de bir kez: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| `python-dotenv could not parse statement starting at line N` | `.env` dosyasının N. satırı `ISIM=deger` biçiminde değil: boşluk, tırnak ya da kırılmış satır var |
-| `<kaynak>: API anahtarı tanımlı değil` | İlgili anahtar `.env` dosyasında yok ya da boş |
-| `yetkisiz (HTTP 401)` / `(HTTP 403)` | Anahtar yanlış kopyalanmış ya da iptal edilmiş |
-| `3 denemede başarısız (HTTP 429)` | Kaynağın kotası doldu; bir süre sonra tekrar deneyin |
-| `ModuleNotFoundError: No module named 'modules'` ya da `'common'` | Komutu `backend/` klasöründen çalıştırın |
-| `ModuleNotFoundError: No module named 'pydantic'` | `pip install -r requirements.txt` |
+```bash
+python -m pytest tests/test_common_envelope.py -v
+```
 
-## Çalışma kuralları
+### Test kapsamı
 
-Ayrıntılı rehber: **[CONTRIBUTING.md](CONTRIBUTING.md)**
+- Ortak JSON şeması
+- Veri doğrulama
+- Hedef ayrıştırma
+- API yanıtlarının işlenmesi
+- Hata yönetimi
+- Veri temizleme
+- Feature engineering
+- Regression testleri
+- Veri işleme akışı
 
-- `main` korumalıdır; doğrudan push yapılamaz. Herkes kendi branch'inde çalışır
-  (örn. `domain/rdap-collector`) ve pull request ile birleştirir.
-- Pull request'te testler otomatik çalışır; testler geçmeden birleştirilmez.
-- API anahtarları ve `.env` dosyası **asla** GitHub'a yüklenmez (repo public).
-  Bir anahtar yanlışlıkla yüklenirse dosyayı silmek yetmez: anahtar hemen
-  iptal edilip yenisi alınmalıdır.
-- Ortak JSON standardındaki alanlar değiştirilmez. Yeni alan gerekiyorsa önce
-  ekipçe karar verilir.
-- Her modül kendi testlerini `tests/test_<modül>_*.py` olarak yazar.
+GitHub Actions üzerinden Python 3.11 ve 3.12 ortamlarında
+otomatik testler çalıştırılmaktadır.
 
-## Ekipte karar verilmesi gerekenler
+[GitHub Actions sonuçlarını görüntüle](https://github.com/fatimaince/Internet_Trust_Intelligence_Platform/actions)
 
-Standart gereği yeni alan eklenmedi. Analiz aşamasında işe yarayabilecek,
-konuşulması gereken konular:
+---
 
-1. **Kaynakların sayısal değerleri**: VirusTotal'da kaç motorun "zararlı"
-   dediği, AbuseIPDB'nin 0–100 güven skoru. Şu an yalnızca `verdict` olarak
-   özetleniyor; risk skoru için ham sayılar daha değerli olabilir.
-2. **Zaman bilgisi**: `indicators` içinde `first_seen` / `last_seen`. Eski bir
-   kayıt ile dünkü kaydın aynı ağırlıkta sayılmaması için.
-3. **`error` alanının tipi**: Şu an metin (`"virustotal: HTTP 429; otx: ..."`).
-   Kaynak bazlı bir nesne (`{"virustotal": "HTTP 429"}`) daha kolay işlenebilir.
-4. **`verdict` eşikleri**: VirusTotal için gerçek veri testine göre 3 motor eşiği
-   seçildi (temiz `8.8.8.8`'i 92 motordan 1'i, %100 zararlı bir IP'yi 10'u işaretledi).
-   Diğer kaynakların eşikleri de gerekirse gözden geçirilebilir.
+## Geliştirme Durumu
 
-## Durum
+| Aşama | Domain | Infrastructure | Behavior | Reputation |
+|---|:---:|:---:|:---:|:---:|
+| Module Structure | ✅ | ✅ | ✅ | ✅ |
+| Data Collection | ✅ | ⬜ | ✅ | ✅ |
+| Data Validation | ✅ | ⬜ | ✅ | ✅ |
+| Data Cleaning | ✅ | ⬜ | ✅ | ✅ |
+| Unit Testing | ✅ | ⬜ | ✅ | ✅ |
+| Feature Engineering | ✅ | ⬜ | 🟡 | ⬜ |
+| Data Normalization | ⬜ | ⬜ | ⬜ | ⬜ |
+| Risk Analysis | ⬜ | ⬜ | ⬜ | ⬜ |
+| Anomaly Detection | ⬜ | ⬜ | ⬜ | ⬜ |
+| Risk Scoring | ⬜ | ⬜ | ⬜ | ⬜ |
+| Evidence Generation | ⬜ | ⬜ | ⬜ | ⬜ |
 
-**Reputation modülü**
+- ✅ Ana dalda mevcut
+- 🟡 Geliştirme veya inceleme aşamasında
+- ⬜ Planlanıyor
 
-- [x] Ortak JSON standardına uygun veri toplama
-- [x] URLhaus, VirusTotal, AlienVault OTX, AbuseIPDB, OpenPhish kaynakları
-- [x] Hedef güvenlik kontrolü (SSRF önlemi)
-- [x] Unit testler + GitHub Actions ile otomatik test
-- [x] Gerçek veri testi: OpenPhish, AbuseIPDB, URLhaus, VirusTotal (temiz ve bilinen zararlı hedeflerle)
-- [x] Gerçek veri testi: OTX (temiz ve bilinen zararlı hedeflerle)
-- [ ] Supabase entegrasyonu (ortak şema belirlendikten sonra)
-- [ ] Feature engineering, analiz algoritması, anomali tespiti, risk skoru
-- [ ] Evidence üretimi, API, arayüz
-- [ ] Teknik dokümantasyon
+### Proje yol haritası
+
+- [x] Modüler proje yapısının oluşturulması
+- [x] Ortak JSON standardının belirlenmesi
+- [x] Otomatik test altyapısının kurulması
+- [x] GitHub Actions entegrasyonu
+- [ ] Tüm modüllerin veri toplama süreçlerinin tamamlanması
+- [ ] Veri normalizasyonu
+- [ ] Tüm modüllerin feature engineering çalışmalarının tamamlanması
+- [ ] Supabase entegrasyonu
+- [ ] Risk değerlendirme algoritmalarının geliştirilmesi
+- [ ] Trust Engine geliştirilmesi
+- [ ] Evidence sistemi
+- [ ] FastAPI entegrasyonu
+- [ ] React kullanıcı arayüzü
+- [ ] Entegrasyon ve performans testleri
+
+---
+
+## Güvenlik ve Etik
+
+Proje, internet kaynaklarının güvenilirliğini değerlendirmek
+ve güvenlik farkındalığını artırmak amacıyla geliştirilmektedir.
+
+- Yalnızca analiz edilmesine izin verilen hedefler kullanılmalıdır.
+- API anahtarları kaynak kod içerisinde saklanmamalıdır.
+- Hassas bilgiler içeren URL'ler üçüncü taraflarla paylaşılmamalıdır.
+- Harici servislerin kullanım koşullarına uyulmalıdır.
+- İzinsiz port taraması gerçekleştirilmemelidir.
+- CAPTCHA ve erişim korumaları aşılmamalıdır.
+
+---
+
+## Katkıda Bulunma
+
+Geliştirme ortamı, ekip çalışma kuralları ve projeye katkıda
+bulunma süreci hakkında ayrıntılı bilgi için
+[CONTRIBUTING.md](CONTRIBUTING.md) dosyasını inceleyebilirsiniz.
