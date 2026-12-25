@@ -290,9 +290,9 @@ Internet_Trust_Intelligence_Platform/
 │   │   │
 │   │   ├── behavior/
 │   │   │   ├── collector.py
+│   │   │   ├── cleaner.py
 │   │   │   ├── raw_data.py
 │   │   │   └── targets.py
-│   │   │
 │   │   └── reputation/
 │   │       ├── providers/
 │   │       ├── __main__.py
@@ -622,9 +622,9 @@ otomatik testler çalıştırılmaktadır.
 | Module Structure | ✅ | ✅ | ✅ | ✅ |
 | Data Collection | ✅ | ⬜ | ✅ | ✅ |
 | Data Validation | ✅ | ⬜ | ✅ | ✅ |
-| Data Cleaning | ✅ | ⬜ | 🟡 | ✅ |
+| Data Cleaning | ✅ | ⬜ | ✅ | ✅ |
 | Unit Testing | ✅ | ⬜ | ✅ | ✅ |
-| Feature Engineering | ✅ | ⬜ | ⬜ | ⬜ |
+| Feature Engineering | ✅ | ⬜ | 🟡 | ⬜ |
 | Data Normalization | ⬜ | ⬜ | ⬜ | ⬜ |
 | Risk Analysis | ⬜ | ⬜ | ⬜ | ⬜ |
 | Anomaly Detection | ⬜ | ⬜ | ⬜ | ⬜ |
