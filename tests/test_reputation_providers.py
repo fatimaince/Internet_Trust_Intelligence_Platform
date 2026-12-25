@@ -1,6 +1,6 @@
-"""Kaynak (provider) testleri - gerçek API'ye gitmez, sahte yanıt kullanır."""
+﻿"""Kaynak (provider) testleri - gerÃ§ek API'ye gitmez, sahte yanÄ±t kullanÄ±r."""
 import pytest
-from conftest import make_response, make_session
+from tests.conftest import make_response, make_session
 
 from modules.reputation.providers import (AbuseIPDBProvider, NotApplicable,
                                           OpenPhishProvider, OTXProvider,
@@ -14,7 +14,7 @@ IP = parse_target("185.220.101.4")
 URL = parse_target("http://evil.example/login")
 
 
-# --- ortak HTTP davranışı ------------------------------------------------
+# --- ortak HTTP davranÄ±ÅŸÄ± ------------------------------------------------
 
 def test_unauthorized_not_retried(no_sleep):
     s = make_session(make_response(401))
@@ -111,10 +111,10 @@ def _vt_stats(malicious=0, suspicious=0, harmless=60, results=None):
 
 @pytest.mark.parametrize("malicious,suspicious,verdict", [
     (10, 0, "malicious"),   # 183.195.135.222: 10/92 (AbuseIPDB %100)
-    (3, 0, "malicious"),    # eşik
-    (2, 3, "suspicious"),   # 72.205.170.41: 2/92 + 3 şüpheli
+    (3, 0, "malicious"),    # eÅŸik
+    (2, 3, "suspicious"),   # 72.205.170.41: 2/92 + 3 ÅŸÃ¼pheli
     (2, 0, "suspicious"),   # 60.22.87.70: 2/92
-    (1, 0, "suspicious"),   # 8.8.8.8: 1/92 (yanlış alarm)
+    (1, 0, "suspicious"),   # 8.8.8.8: 1/92 (yanlÄ±ÅŸ alarm)
     (0, 1, "suspicious"),
     (0, 0, "harmless"),
 ])
@@ -124,7 +124,7 @@ def test_virustotal_engine_threshold(no_sleep, malicious, suspicious, verdict):
 
 
 def test_virustotal_single_engine_not_listed_as_evidence(no_sleep):
-    """8.8.8.8 vakası: tek motorun işareti hedefi gösterge listelerine sokmamalı."""
+    """8.8.8.8 vakasÄ±: tek motorun iÅŸareti hedefi gÃ¶sterge listelerine sokmamalÄ±."""
     data = _vt_stats(1, 0, 70, {"Synthient": {"category": "malicious", "result": "malicious"}})
     s = make_session(make_response(json_data=data))
     r = VirusTotalProvider("K", session=s, sleep=no_sleep).lookup(parse_target("8.8.8.8"))
@@ -177,12 +177,12 @@ def test_otx_whitelisted_ip(no_sleep):
 
 
 @pytest.mark.parametrize("target", [
-    # Gerçek vaka (2026-12-04): square.site üzerindeki phishing sayfası
+    # GerÃ§ek vaka (2026-12-04): square.site Ã¼zerindeki phishing sayfasÄ±
     "http://eng-upholld-en.square.site/",
     "eng-upholld-en.square.site",
 ])
 def test_otx_parent_platform_whitelist_is_not_harmless(no_sleep, target):
-    """Beyaz listedeki platform (square.site) üzerindeki sayfa/alt alan adı zararsız sayılmamalı."""
+    """Beyaz listedeki platform (square.site) Ã¼zerindeki sayfa/alt alan adÄ± zararsÄ±z sayÄ±lmamalÄ±."""
     s = make_session(make_response(json_data=_otx_whitelist("square.site")))
     assert OTXProvider("K", session=s, sleep=no_sleep).lookup(parse_target(target)).verdict == "unknown"
 
@@ -255,3 +255,4 @@ def test_openphish_no_match(no_sleep):
     s = make_session(make_response(text=FEED))
     r = OpenPhishProvider(session=s, sleep=no_sleep).lookup(parse_target("clean.example"))
     assert r.verdict == "unknown" and r.phishing_indicators == []
+
