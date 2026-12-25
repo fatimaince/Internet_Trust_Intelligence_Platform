@@ -35,6 +35,7 @@ class Target:
     original: str
     url: str
     host: str
+    resolved_addresses: tuple[str, ...] = ()
 
 
 def normalize_host(host: str) -> str:
@@ -76,8 +77,8 @@ def normalize_host(host: str) -> str:
     return host
 
 
-def check_host_allowed(host: str, port: int) -> None:
-    """Özel ve genel erişime açık olmayan hedefleri reddeder."""
+def resolve_allowed_addresses(host: str, port: int) -> tuple[str, ...]:
+    """Host'u bir kez çözümler, tüm adresleri doğrular ve doğrulananları döndürür."""
 
     if host in BLOCKED_HOSTNAMES or host.endswith(BLOCKED_SUFFIXES):
         raise InvalidTarget(f"İç ağ adresi analiz edilemez: {host}")
@@ -110,6 +111,14 @@ def check_host_allowed(host: str, port: int) -> None:
             raise InvalidTarget(
                 f"Özel veya genel erişime açık olmayan IP engellendi: {address}"
             )
+
+    return tuple(sorted(str(address) for address in addresses))
+
+
+def check_host_allowed(host: str, port: int) -> None:
+    """Özel ve genel erişime açık olmayan hedefleri reddeder."""
+
+    resolve_allowed_addresses(host, port)
 
 
 def parse_target(value: str) -> Target:
@@ -150,7 +159,7 @@ def parse_target(value: str) -> Target:
     if port is not None and port != expected_port:
         raise InvalidTarget("Yalnızca standart web portlarına izin verilir.")
 
-    check_host_allowed(host, expected_port)
+    resolved_addresses = resolve_allowed_addresses(host, expected_port)
 
     host_for_url = f"[{host}]" if ":" in host else host
 
@@ -171,5 +180,6 @@ def parse_target(value: str) -> Target:
     return Target(
         original=value.strip(),
         url=normalized_url,
-        host=host
+        host=host,
+        resolved_addresses=resolved_addresses,
     )

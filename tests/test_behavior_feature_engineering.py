@@ -79,6 +79,37 @@ def test_missing_security_headers(cleaned_data):
     assert result["security_header_count"] == 0
 
 
+@pytest.mark.parametrize(
+    "https_enabled,hsts,expected",
+    [
+        (False, "max-age=31536000", False),
+        (True, "max-age=0", False),
+        (True, "includeSubDomains; max-age=31536000", True),
+        (True, "max-age=" + "9" * 5000, True),
+        (True, "max-age=invalid", False),
+        (True, None, False),
+    ],
+)
+def test_effective_hsts_requires_https_and_positive_max_age(
+    cleaned_data, https_enabled, hsts, expected
+):
+    cleaned_data["https_enabled"] = https_enabled
+    cleaned_data["security_headers"]["hsts"] = hsts
+
+    result = engineer_behavior_features(cleaned_data)
+
+    assert result["has_hsts"] is expected
+
+
+def test_hsts_is_unknown_when_https_status_is_unknown(cleaned_data):
+    cleaned_data["https_enabled"] = None
+
+    result = engineer_behavior_features(cleaned_data)
+
+    assert result["has_hsts"] is None
+    assert result["security_header_count"] is None
+
+
 def test_redirect_detection(cleaned_data):
     result = engineer_behavior_features(cleaned_data)
 

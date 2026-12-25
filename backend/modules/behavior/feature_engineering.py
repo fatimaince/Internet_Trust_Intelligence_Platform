@@ -3,6 +3,28 @@
 from typing import Any
 
 
+def _has_effective_hsts(value: str | None, https_enabled: bool | None) -> bool | None:
+    """HSTS koruması yalnız HTTPS yanıtında ve pozitif max-age ile etkindir."""
+
+    if https_enabled is None:
+        return None
+    if not https_enabled or not value:
+        return False
+
+    for directive in value.split(";"):
+        name, separator, raw_age = directive.partition("=")
+        if name.strip().lower() == "max-age":
+            age = raw_age.strip()
+            return bool(
+                separator
+                and age.isascii()
+                and age.isdecimal()
+            and any(digit != "0" for digit in age)
+            )
+
+    return False
+
+
 def engineer_behavior_features(
     cleaned_data: dict[str, Any]
 ) -> dict[str, Any]:
@@ -46,11 +68,16 @@ def engineer_behavior_features(
         has_csp = None
         security_header_count = None
     else:
-        has_hsts = bool(headers["hsts"])
+        has_hsts = _has_effective_hsts(
+            headers["hsts"],
+            cleaned_data["https_enabled"],
+        )
         has_csp = bool(headers["csp"])
 
         security_header_count = (
             int(has_hsts) + int(has_csp)
+            if has_hsts is not None
+            else None
         )
 
     # Yönlendirme olup olmadığını belirle.
