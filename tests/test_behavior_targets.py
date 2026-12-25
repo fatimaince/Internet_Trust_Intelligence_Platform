@@ -31,6 +31,7 @@ def test_parse_https_url_with_path_and_query(public_dns):
     assert target.host == "example.com"
     assert target.url == "https://example.com/path?q=1"
     assert target.original == "https://Example.COM/path?q=1#section"
+    assert target.resolved_addresses == ("8.8.8.8",)
 
 
 def test_parse_domain_without_scheme_defaults_to_https(public_dns):
@@ -134,6 +135,22 @@ def test_dns_resolution_failure_is_rejected(monkeypatch):
 
     with pytest.raises(InvalidTarget, match="DNS"):
         parse_target("https://does-not-resolve.example")
+
+
+def test_mixed_public_and_private_dns_answers_are_rejected(monkeypatch):
+    def mixed_dns(host, port, type=socket.SOCK_STREAM):
+        return [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", port)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port)),
+        ]
+
+    monkeypatch.setattr(
+        "modules.behavior.targets.socket.getaddrinfo",
+        mixed_dns,
+    )
+
+    with pytest.raises(InvalidTarget, match="127.0.0.1"):
+        parse_target("https://mixed.example")
 
 
 def test_empty_username_marker_is_rejected(public_dns):

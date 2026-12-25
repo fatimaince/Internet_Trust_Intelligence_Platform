@@ -1,5 +1,6 @@
 
-import socket
+from contextlib import contextmanager
+
 import httpx
 import pytest
 
@@ -13,20 +14,22 @@ def mock_http(monkeypatch):
     original_client = httpx.Client
 
     def install(handler):
-        transport = httpx.MockTransport(handler)
+        mock_transport = httpx.MockTransport(handler)
 
-        def client_factory(*args, **kwargs):
-            return original_client(
-                *args,
-                transport=transport,
-                **kwargs
-            )
+        class InjectedTransport:
+            @contextmanager
+            def stream(self, target, *, timeout, headers):
+                with original_client(
+                    transport=mock_transport,
+                    timeout=timeout,
+                    follow_redirects=False,
+                    trust_env=False,
+                    headers=headers,
+                ) as client:
+                    with client.stream("GET", target.url) as response:
+                        yield response
 
-        monkeypatch.setattr(
-            collector.httpx,
-            "Client",
-            client_factory
-        )
+        return InjectedTransport()
 
     monkeypatch.setattr(
         collector,
@@ -34,7 +37,8 @@ def mock_http(monkeypatch):
         lambda value: Target(
     original=value,
     url=value if "://" in value else f"https://{value}",
-    host="example.com"
+    host="example.com",
+    resolved_addresses=("8.8.8.8",),
 )
     )
 
@@ -50,9 +54,9 @@ def test_http_200_success(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     assert record["collection_status"] == "success"
     assert record["raw_data"]["status_code"] == 200
@@ -67,9 +71,9 @@ def test_http_404_is_successful_collection(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     assert record["collection_status"] == "success"
     assert record["raw_data"]["status_code"] == 404
@@ -90,9 +94,9 @@ def test_security_headers_are_collected(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     raw = record["raw_data"]
 
@@ -117,9 +121,9 @@ def test_redirect_chain_is_collected(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     raw = record["raw_data"]
 
@@ -136,9 +140,9 @@ def test_connection_error_returns_failed(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     assert record["collection_status"] == "failed"
     assert record["raw_data"]["status_code"] is None
@@ -154,12 +158,104 @@ def test_body_limit_marks_partial(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     assert record["collection_status"] == "partial"
     assert "1 MB" in record["error"]
+
+
+def test_body_exactly_at_limit_is_not_truncated(mock_http):
+    def handler(request):
+        return httpx.Response(
+            200,
+            content=b"A" * collector.MAX_BODY_SIZE,
+            headers={"content-type": "text/plain"},
+            request=request,
+        )
+
+    transport = mock_http(handler)
+
+    record = collector.collect("https://example.com", transport=transport)
+
+    assert record["collection_status"] == "success"
+    assert record["error"] is None
+
+
+@pytest.mark.parametrize("target", [None, "   ", "file:///etc/passwd"])
+def test_invalid_target_returns_failed_envelope_without_raising(target):
+    record = collector.collect(target)
+
+    assert record["collection_status"] == "failed"
+    assert record["module"] == "behavior"
+    expected_target = "(boş)" if target is None or not target.strip() else target
+    assert record["target"] == expected_target
+    assert record["raw_data"]["status_code"] is None
+
+
+def test_redirect_limit_keeps_last_observed_redirect(mock_http):
+    def handler(request):
+        next_path = {"/": "/second", "/second": "/third"}[request.url.path]
+        return httpx.Response(
+            302,
+            headers={"location": next_path},
+            request=request,
+        )
+
+    transport = mock_http(handler)
+
+    record = collector.collect(
+        "https://example.com", max_redirects=1, transport=transport
+    )
+    raw = record["raw_data"]
+
+    assert record["collection_status"] == "partial"
+    assert raw["status_code"] == 302
+    assert raw["redirect_count"] == 2
+    assert raw["redirect_chain"][-1]["to"] == "https://example.com/third"
+    assert "Maksimum yönlendirme" in record["error"]
+
+
+def test_each_followed_redirect_uses_freshly_validated_addresses(monkeypatch):
+    def resolve(value):
+        host = value.split("/", 3)[2]
+        address = "8.8.8.8" if host == "one.example" else "1.1.1.1"
+        return Target(
+            original=value,
+            url=value,
+            host=host,
+            resolved_addresses=(address,),
+        )
+
+    monkeypatch.setattr(collector, "parse_target", resolve)
+
+    class RedirectTransport:
+        def __init__(self):
+            self.addresses = []
+
+        @contextmanager
+        def stream(self, target, *, timeout, headers):
+            self.addresses.append(target.resolved_addresses)
+            location = "https://two.example/final" if target.host == "one.example" else None
+            response = httpx.Response(
+                302 if location else 200,
+                headers={"location": location} if location else {},
+                content=b"ok",
+                request=httpx.Request("GET", target.url),
+            )
+            try:
+                yield response
+            finally:
+                response.close()
+
+    transport = RedirectTransport()
+    record = collector.collect(
+        "https://one.example/start", transport=transport
+    )
+
+    assert record["collection_status"] == "success"
+    assert transport.addresses == [("8.8.8.8",), ("1.1.1.1",)]
 
 
 def test_http_status_and_response_time(mock_http):
@@ -170,9 +266,9 @@ def test_http_status_and_response_time(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     raw = record["raw_data"]
 
@@ -188,9 +284,9 @@ def test_record_uses_common_schema(mock_http):
             request=request
         )
 
-    mock_http(handler)
+    transport = mock_http(handler)
 
-    record = collector.collect("https://example.com")
+    record = collector.collect("https://example.com", transport=transport)
 
     assert record["schema_version"] == "1.0"
     assert record["module"] == "behavior"

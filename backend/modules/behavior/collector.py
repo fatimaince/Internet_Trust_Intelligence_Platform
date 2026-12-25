@@ -26,6 +26,7 @@ from common.envelope import (
 
 from .raw_data import BehaviorRawData
 from .targets import InvalidTarget, parse_target
+from .transport import BehaviorTransport, HttpxPinnedTransport
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ REDIRECT_CODES = {301, 302, 303, 307, 308}
 
 MAX_REDIRECTS = 5
 MAX_BODY_SIZE = 1_000_000
+BODY_READ_CHUNK_SIZE = 64 * 1024
 DEFAULT_TIMEOUT = 10.0
 
 USER_AGENT = "InternetTrustIntelligenceBehaviorCollector/1.0"
@@ -49,7 +51,10 @@ def _read_limited_body(
     body_size = 0
     truncated = False
 
-    for chunk in response.iter_bytes():
+    for chunk in response.iter_bytes(chunk_size=BODY_READ_CHUNK_SIZE):
+        if not chunk:
+            continue
+
         remaining = MAX_BODY_SIZE - body_size
 
         if remaining <= 0:
@@ -59,7 +64,7 @@ def _read_limited_body(
         body_parts.append(chunk[:remaining])
         body_size += min(len(chunk), remaining)
 
-        if len(chunk) > remaining or body_size >= MAX_BODY_SIZE:
+        if len(chunk) > remaining:
             truncated = True
             break
 
@@ -67,7 +72,7 @@ def _read_limited_body(
 
 
 def _error_record(
-    target_value: str,
+    target_value: Optional[str],
     assessment_id: str,
     message: str,
 ) -> dict:
@@ -76,7 +81,7 @@ def _error_record(
     return CollectionEnvelope(
         assessment_id=assessment_id,
         module=MODULE_NAME,
-        target=target_value.strip() or "(boş)",
+        target=(target_value or "").strip() or "(boş)",
         sources=[],
         collection_status="failed",
         raw_data=empty_raw_data(MODULE_NAME),
@@ -85,10 +90,11 @@ def _error_record(
 
 
 def collect(
-    target_value: str,
+    target_value: Optional[str],
     assessment_id: Optional[str] = None,
     timeout: float = DEFAULT_TIMEOUT,
     max_redirects: int = MAX_REDIRECTS,
+    transport: Optional[BehaviorTransport] = None,
 ) -> dict:
     """
     Bir URL'den HTTP davranış verilerini toplar.
@@ -124,86 +130,97 @@ def collect(
 
     body_truncated = False
 
-    current_url = target.url
+    current_target = target
+    transport = transport or HttpxPinnedTransport()
 
     try:
-        with httpx.Client(
-            timeout=httpx.Timeout(timeout),
-            follow_redirects=False,
-            trust_env=False,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "text/html,application/xhtml+xml,*/*",
-            },
-        ) as client:
+        for hop in range(max_redirects + 1):
+            start_time = time.perf_counter()
 
-            for hop in range(max_redirects + 1):
+            with transport.stream(
+                current_target,
+                timeout=timeout,
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Accept": "text/html,application/xhtml+xml,*/*",
+                },
+            ) as response:
 
-                # Her yönlendirme hedefini yeniden doğrula.
-                current_target = parse_target(current_url)
+                status_code = response.status_code
+                location = response.headers.get("location")
 
-                start_time = time.perf_counter()
+                # Yönlendirme varsa yeni hedefi kontrol et.
+                if status_code in REDIRECT_CODES and location:
 
-                with client.stream("GET", current_target.url) as response:
+                    next_url = urljoin(
+                        str(response.url),
+                        location,
+                    )
 
-                    status_code = response.status_code
-                    location = response.headers.get("location")
+                    # Zincir, gözlenen tüm yönlendirme yanıtlarını içerir.
+                    # Sınırda veya engellenen hedefte de son adım korunur.
+                    redirect_chain.append({
+                        "from": str(response.url),
+                        "status_code": status_code,
+                        "to": next_url,
+                    })
 
-                    # Yönlendirme varsa yeni hedefi kontrol et.
-                    if status_code in REDIRECT_CODES and location:
-
-                        next_url = urljoin(
-                            str(response.url),
-                            location,
-                        )
-
-                        next_target = parse_target(next_url)
-
-                        if hop < max_redirects:
-
-                            elapsed = (
-                                time.perf_counter() - start_time
-                            )
-
-                            total_response_time += elapsed
-
-                            redirect_chain.append({
-                                "from": str(response.url),
-                                "status_code": status_code,
-                                "to": next_target.url,
-                            })
-
-                            current_url = next_target.url
-                            continue
-
+                    if hop >= max_redirects:
                         errors.append(
                             "Maksimum yönlendirme sayısına ulaşıldı."
                         )
+                        final_status = status_code
+                        final_url = str(response.url)
+                        final_headers = dict(response.headers)
+                        final_encoding = response.encoding or "utf-8"
+                        final_body, body_truncated = _read_limited_body(response)
+                        total_response_time += time.perf_counter() - start_time
+                        if body_truncated:
+                            errors.append("Yanıt gövdesi 1 MB okuma sınırına ulaştı.")
+                        break
 
-                    # Son HTTP yanıtını kaydet.
-                    final_status = status_code
-                    final_url = str(response.url)
-                    final_headers = dict(response.headers)
-                    final_encoding = response.encoding or "utf-8"
+                    try:
+                        next_target = parse_target(next_url)
+                    except InvalidTarget as exc:
+                        errors.append(f"Yönlendirme hedefi reddedildi: {exc}")
+                        final_status = status_code
+                        final_url = str(response.url)
+                        final_headers = dict(response.headers)
+                        final_encoding = response.encoding or "utf-8"
+                        final_body, body_truncated = _read_limited_body(response)
+                        total_response_time += time.perf_counter() - start_time
+                        if body_truncated:
+                            errors.append("Yanıt gövdesi 1 MB okuma sınırına ulaştı.")
+                        break
 
-                    final_body, body_truncated = (
-                        _read_limited_body(response)
+                    total_response_time += time.perf_counter() - start_time
+                    current_target = next_target
+                    continue
+
+                # Son HTTP yanıtını kaydet.
+                final_status = status_code
+                final_url = str(response.url)
+                final_headers = dict(response.headers)
+                final_encoding = response.encoding or "utf-8"
+
+                final_body, body_truncated = (
+                    _read_limited_body(response)
+                )
+
+                elapsed = time.perf_counter() - start_time
+                total_response_time += elapsed
+
+                if body_truncated:
+                    errors.append(
+                        "Yanıt gövdesi 1 MB okuma sınırına ulaştı."
                     )
 
-                    elapsed = time.perf_counter() - start_time
-                    total_response_time += elapsed
+                break
 
-                    if body_truncated:
-                        errors.append(
-                            "Yanıt gövdesi 1 MB okuma sınırına ulaştı."
-                        )
-
-                    break
-
-            else:
-                errors.append(
-                    "HTTP yanıtı alınmadan yönlendirme döngüsü oluştu."
-                )
+        else:
+            errors.append(
+                "HTTP yanıtı alınmadan yönlendirme döngüsü oluştu."
+            )
 
     except (httpx.HTTPError, InvalidTarget, OSError) as exc:
 
