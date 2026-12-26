@@ -38,9 +38,9 @@ describe("Infrastructure Analysis UI", () => {
 
   it("renders the domain analysis workspace", async () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "İnternet Altyapısı Analizi" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
     expect(screen.getByPlaceholderText("example.com")).toBeTruthy();
-    expect(await screen.findByText("Henüz bir analiz seçilmedi")).toBeTruthy();
+    expect(await screen.findByText("Her domain bir hikâye anlatır.")).toBeTruthy();
   });
 
   it("automatically opens the latest saved analysis", async () => {
@@ -50,8 +50,8 @@ describe("Infrastructure Analysis UI", () => {
     render(<App />);
 
     expect((await screen.findAllByText("github.com")).length).toBeGreaterThan(0);
-    expect(await screen.findByText("0 / 100")).toBeTruthy();
-    expect(screen.getByText("100 / 100")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Risk puanı 0 / 100" })).toBeTruthy();
+    expect(screen.getByText("100/100")).toBeTruthy();
   });
 
   it("explains risk scores and findings in plain Turkish", async () => {
@@ -102,12 +102,49 @@ describe("Infrastructure Analysis UI", () => {
     render(<App />);
 
     expect(await screen.findByText("Bu taramada risk puanı oluşturan bir işaret bulunmadı")).toBeTruthy();
-    expect(screen.getByText(/kesin güvenlik garantisi değildir/i)).toBeTruthy();
+    expect(screen.getByText(/kesinlikle güvenli olduğunu garanti etmez/i)).toBeTruthy();
     expect(screen.getByText(/doğruluk yüzdesi değildir/i)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Bulgular (3)" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Indicators/ }));
     expect(await screen.findByText("Karşılaştırma yapacak eski kayıt yok")).toBeTruthy();
     expect(screen.getByText(/Bu alan adı için karşılaştırmaya uygun/i)).toBeTruthy();
     expect(screen.getAllByText("Ne yapmalıyım?").length).toBe(3);
+  });
+
+  it("shows the implemented infrastructure navigation without inventing unavailable modules", async () => {
+    render(<App />);
+    expect(screen.getByRole("button", { name: /IP \/ ASN Analysis/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Infrastructure Analysis/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Evidence/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Threat Intelligence/ }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: /Reports/ }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("switches to infrastructure data without leaving the analysis workspace", async () => {
+    vi.mocked(getAnalyses).mockResolvedValue([savedAnalysis]);
+    vi.mocked(getAnalysis).mockResolvedValue(savedAnalysis);
+    vi.mocked(getNetwork).mockResolvedValue([
+      {
+        ip: "192.0.2.10",
+        version: 4,
+        record_type: "A",
+        ttl: 300,
+        flags: [],
+        asn: {
+          lookup_status: "ok",
+          asn: 64500,
+          origin_asns: [64500],
+          missing_fields: [],
+          flags: [],
+          org_name: "Example Network"
+        }
+      }
+    ]);
+    render(<App />);
+    expect(await screen.findByText("github.com")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Risk puanı 0 / 100" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Infrastructure/ }));
+    expect((await screen.findAllByText("Example Network")).length).toBeGreaterThan(0);
+    expect(screen.getByText("192.0.2.10")).toBeTruthy();
   });
 });
