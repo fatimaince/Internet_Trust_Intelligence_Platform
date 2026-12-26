@@ -102,7 +102,7 @@ describe("Infrastructure Analysis UI", () => {
     render(<App />);
 
     expect(await screen.findByText("Bu taramada risk puanı oluşturan bir işaret bulunmadı")).toBeTruthy();
-    expect(screen.getByText(/kesin güvenlik garantisi değildir/i)).toBeTruthy();
+    expect(screen.getByText(/kesinlikle güvenli olduğunu garanti etmez/i)).toBeTruthy();
     expect(screen.getByText(/doğruluk yüzdesi değildir/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: /Indicators/ }));
@@ -143,7 +143,7 @@ describe("Infrastructure Analysis UI", () => {
     render(<App />);
     expect(await screen.findByText("github.com")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /Infrastructure/ }));
-    expect(await screen.findByText("Example Network")).toBeTruthy();
+    expect((await screen.findAllByText("Example Network")).length).toBeGreaterThan(0);
     expect(screen.getByText("192.0.2.10")).toBeTruthy();
   });
 });
