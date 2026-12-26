@@ -9,7 +9,21 @@ type Tab = "overview" | "findings" | "evidence" | "network";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
-const label = (value?: string | null) => value ? value.replace(/_/g, " ") : "Bilinmiyor";
+const label = (value?: string | null) => {
+  if (!value) return "Bilinmiyor";
+  const translations: Record<string, string> = {
+    low: "Düşük",
+    medium: "Orta",
+    high: "Yüksek",
+    critical: "Kritik",
+    info: "Bilgi",
+    assessed: "Tamamlandı",
+    partial: "Kısmi değerlendirme",
+    not_assessable: "Değerlendirilemedi",
+    not_assessed: "Değerlendirilmedi"
+  };
+  return translations[value] || value.replace(/_/g, " ");
+};
 type FindingGuide = {
   title: string;
   meaning: string;
