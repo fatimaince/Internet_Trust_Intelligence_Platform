@@ -142,6 +142,7 @@ describe("Infrastructure Analysis UI", () => {
     ]);
     render(<App />);
     expect(await screen.findByText("github.com")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Risk puanı 0 / 100" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /Infrastructure/ }));
     expect((await screen.findAllByText("Example Network")).length).toBeGreaterThan(0);
     expect(screen.getByText("192.0.2.10")).toBeTruthy();
