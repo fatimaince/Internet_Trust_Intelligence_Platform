@@ -331,7 +331,7 @@ function getAnalysisInterpretation(analysis: AnalysisView, findings: Finding[]) 
       message: "Analiz sonucu yüksek öncelikli göstergeler içeriyor. Bu sonuç tek başına kesin hüküm değildir ancak dikkatli davranmanız gerekir."
     }
   };
-  const selected = messages[level] || messages.low;
+  const selected = messages[level || "low"] || messages.low;
   return {
     tone: "caution",
     title: selected.title,
