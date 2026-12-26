@@ -673,3 +673,60 @@ ve güvenlik farkındalığını artırmak amacıyla geliştirilmektedir.
 Geliştirme ortamı, ekip çalışma kuralları ve projeye katkıda
 bulunma süreci hakkında ayrıntılı bilgi için
 [CONTRIBUTING.md](CONTRIBUTING.md) dosyasını inceleyebilirsiniz.
+
+---
+
+## Infrastructure Analysis API ve Web Arayüzü
+
+Infrastructure modülü, ortak veri standardını koruyan FastAPI ve Supabase katmanıyla birlikte kullanılabilir.
+
+### Backend kurulumu
+
+Komutları depo kökünden çalıştırın:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+`backend/.env` içinde Supabase bağlantısını ve güçlü bir `API_KEY` değerini tanımlayın. `SUPABASE_SERVICE_ROLE_KEY` yalnızca backend ortamında tutulmalıdır.
+
+### Veritabanı
+
+Supabase SQL Editor üzerinden `database/migrations/` altındaki migration dosyalarını numara sırasıyla bir kez uygulayın. `database/all_migrations.sql` aynı migration'ların birleştirilmiş sürümüdür.
+
+### API'yi çalıştırma
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+API varsayılan olarak `http://localhost:8000` adresinde çalışır. OpenAPI arayüzü `/docs`, temel sağlık kontrolü `/health`, veritabanı kontrolü ise kimlik doğrulamalı `/health/db` uç noktasındadır. Infrastructure endpoint'leri `X-API-Key` başlığını gerektirir.
+
+### React arayüzü
+
+Yeni bir terminalde:
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+`frontend/.env.local` içindeki `ITI_API_KEY` değerini backend `API_KEY` ile aynı yapın. Bu değer `VITE_` önekiyle tanımlanmaz; Vite geliştirme proxy'si anahtarı tarayıcı paketine koymadan backend isteğine ekler.
+
+### Geliştirici dokümantasyonu
+
+- [Mimari](docs/architecture.md)
+- [API uç noktaları](docs/api.md)
+- [Veritabanı ve migration'lar](docs/database.md)
+- [Kurulum ve doğrulama](docs/setup.md)
+- [Analiz kuralları](docs/rules.md)
+- [Feature şeması](docs/features.md)
+- [Risk ve confidence skorları](docs/scoring.md)
+- [Kanıt üretimi](docs/evidence.md)
+

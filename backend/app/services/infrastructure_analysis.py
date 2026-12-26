@@ -1,0 +1,107 @@
+"""Analiz yaşam döngüsü: istek kabulü (kapasite/yeniden kullanım) ve tam boru hattının çalıştırılması.
+FastAPI'den bağımsızdır; API katmanı yalnızca bunları çağırır (test edilebilirlik)."""
+from __future__ import annotations
+
+import logging
+from modules.infrastructure.envelope_adapter import build_envelopes
+from common.envelope import save_record
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from app.database.collection_store import persist_collection
+from app.database.evidence_store import save_evidence
+from app.database.feature_store import save_features
+from app.database.finding_store import save_findings
+from app.database.repositories import AnalysisRepository
+from app.database.score_store import save_scores
+from modules.infrastructure.analyzers.config import AnalyzerConfig
+from modules.infrastructure.analyzers.engine import analyze
+from app.services.infrastructure_history import load_history
+from modules.infrastructure.cleaners.pipeline import clean_collection
+from modules.infrastructure.collectors.domain_input import normalize_domain
+from modules.infrastructure.evidence.builder import build_evidence
+from app.services.infrastructure_evidence_sources import ensure_sources
+from modules.infrastructure.features.extractor import extract_features
+from modules.infrastructure.scoring.config import ScoreConfig
+from modules.infrastructure.scoring.engine import score_infrastructure
+
+log = logging.getLogger("itintel.analysis")
+
+
+class CapacityExceeded(Exception):
+    """Aynı anda çalışan analiz sayısı sınırına ulaşıldı."""
+
+
+@dataclass
+class AnalysisRequest:
+    row: dict
+    reused: bool
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def request_analysis(client: Any, raw_domain: str, *, requested_by: str = "api", max_concurrent: int = 5,
+                     reuse_minutes: int = 5, stale_minutes: int = 15, now=_now) -> AnalysisRequest:
+    """Domain'i doğrular; aynı domain için aktif analiz varsa onu döndürür, kapasite doluysa CapacityExceeded fırlatır,
+    aksi hâlde 'pending' bir analiz kaydı oluşturur. InvalidDomainError çağırana yayılır."""
+    domain = normalize_domain(raw_domain)
+    repo = AnalysisRepository(client)
+    t = now()
+    active = repo.list_active(since=t - timedelta(minutes=stale_minutes))
+    reusable = [r for r in active if r["domain"] == domain and
+                (_ts(r) or t) >= t - timedelta(minutes=reuse_minutes)]
+    if reusable:
+        return AnalysisRequest(reusable[0], reused=True)
+    if len(active) >= max_concurrent:
+        raise CapacityExceeded(f"Aktif analiz sayısı sınıra ulaştı ({max_concurrent}).")
+    return AnalysisRequest(repo.create(domain, requested_by=requested_by), reused=False)
+
+
+def _ts(row: dict):
+    from app.database.repositories import parse_ts
+    return parse_ts(row.get("created_at"))
+
+
+def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, history_limit: int = 5,
+                 analyzer_config: AnalyzerConfig | None = None, score_config: ScoreConfig | None = None) -> None:
+    """Tam boru hattı: toplama → temizleme → feature → (geçmiş) → analiz → skor → kanıt → kayıt.
+    Hiçbir koşulda istisna fırlatmaz (arka plan görevi): hata durumunda analiz 'failed' olur ve genel bir mesaj yazılır;
+    ayrıntı sunucu günlüğündedir (iç bilgi/anahtar sızdırılmaz)."""
+    repo = AnalysisRepository(client)
+    try:
+        repo.mark_running(analysis_id)
+        ensure_sources(client)
+
+        history = None                      # None: anomali adımı yok (confidence'ta 'istenmedi' sayılır)
+        try:
+            history = load_history(client, domain, exclude_analysis_id=analysis_id, limit=history_limit)
+        except Exception:  # noqa: BLE001 - geçmiş okunamazsa analiz yine de yapılır
+            log.exception("Geçmiş analizler okunamadı (analysis_id=%s)", analysis_id)
+
+        cleaned = clean_collection(collector.collect(domain))
+        features = extract_features(cleaned)
+        analysis = analyze(cleaned, features, analyzer_config, history=history)
+        scores = score_infrastructure(cleaned, features, analysis, score_config)
+        evidence = build_evidence(cleaned, analysis)
+
+        persist_collection(client, analysis_id, cleaned)
+        for envelope in build_envelopes(cleaned, analysis_id):
+          save_record(envelope)
+        save_features(client, analysis_id, features)
+        finding_rows = save_findings(client, analysis_id, analysis)
+        save_evidence(client, analysis_id, evidence, finding_rows)
+        save_scores(client, analysis_id, scores)
+
+        if cleaned.dns_status == "error":
+            repo.mark_failed(analysis_id, "DNS çözümlemesi başarısız oldu; elde edilen kısmi sonuçlar kaydedildi.")
+        else:
+            repo.update(analysis_id, status="completed", completed_at=_now().isoformat())
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Analiz başarısız (analysis_id=%s, domain=%s)", analysis_id, domain)
+        try:
+            repo.mark_failed(analysis_id, f"Analiz sırasında beklenmeyen hata ({type(exc).__name__}). Ayrıntı için sunucu günlüklerine bakın.")
+        except Exception:  # noqa: BLE001
+            log.exception("Analiz durumu 'failed' olarak işaretlenemedi (analysis_id=%s)", analysis_id)
