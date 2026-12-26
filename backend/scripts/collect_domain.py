@@ -14,7 +14,8 @@ from modules.infrastructure.cleaners.pipeline import clean_collection
 from modules.infrastructure.collectors.errors import InvalidDomainError
 from modules.infrastructure.collectors.service import build_collector
 from modules.infrastructure.evidence.builder import build_evidence
-from modules.infrastructure.evidence.sources import summarize_sources
+from app.services.infrastructure_evidence_sources import ensure_sources, summarize_sources
+from app.services.infrastructure_history import load_history
 from modules.infrastructure.features.extractor import extract_features
 from modules.infrastructure.scoring.engine import score_infrastructure
 
@@ -39,7 +40,6 @@ def main() -> int:
         try:
             from app.database.client import get_supabase
             from modules.infrastructure.analyzers.config import AnalyzerConfig
-            from modules.infrastructure.anomaly.history import load_history
             history = load_history(get_supabase(), cleaned.domain, limit=AnalyzerConfig().history_limit)
         except Exception as exc:  # noqa: BLE001 - geçmiş okunamazsa anomali adımı atlanır
             print(f"UYARI: Geçmiş analizler okunamadı, anomali adımı atlandı: {type(exc).__name__}: {exc}", file=sys.stderr)
@@ -61,7 +61,6 @@ def main() -> int:
         from app.database.finding_store import save_findings
         from app.database.score_store import save_scores
         from app.database.repositories import AnalysisRepository
-        from modules.infrastructure.evidence.sources import ensure_sources
 
         client = get_supabase()
         ensure_sources(client)                       # kaynak kayıt defterini garanti altına al
