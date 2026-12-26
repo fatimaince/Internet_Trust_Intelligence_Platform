@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
 import { getAnalyses, getAnalysis, getEvidence, getFindings, getNetwork } from "./services/api";
 
@@ -38,7 +38,7 @@ describe("Infrastructure Analysis UI", () => {
 
   it("renders the domain analysis workspace", async () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Infrastructure Analysis" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "İnternet Altyapısı Analizi" })).toBeTruthy();
     expect(screen.getByPlaceholderText("example.com")).toBeTruthy();
     expect(await screen.findByText("Henüz bir analiz seçilmedi")).toBeTruthy();
   });
@@ -52,5 +52,62 @@ describe("Infrastructure Analysis UI", () => {
     expect((await screen.findAllByText("github.com")).length).toBeGreaterThan(0);
     expect(await screen.findByText("0 / 100")).toBeTruthy();
     expect(screen.getByText("100 / 100")).toBeTruthy();
+  });
+
+  it("explains risk scores and findings in plain Turkish", async () => {
+    vi.mocked(getAnalyses).mockResolvedValue([savedAnalysis]);
+    vi.mocked(getAnalysis).mockResolvedValue(savedAnalysis);
+    vi.mocked(getFindings).mockResolvedValue([
+      {
+        id: "finding-profile",
+        code: "INFRA_PROFILE",
+        title: "Altyapı özeti",
+        category: "characteristic",
+        severity: "info",
+        is_anomaly: false,
+        rationale: "2 IP, 1 ASN ve 1 BGP prefix görüldü.",
+        entity: "trendyol.com",
+        affected: ["AS13335"],
+        basis: [],
+        details: {}
+      },
+      {
+        id: "finding-baseline",
+        code: "NO_BASELINE",
+        title: "Karşılaştırma için baseline yok",
+        category: "data_quality",
+        severity: "info",
+        is_anomaly: false,
+        rationale: "Bu alan adı için önceki analiz bulunamadı.",
+        entity: "trendyol.com",
+        affected: [],
+        basis: [],
+        details: {}
+      },
+      {
+        id: "finding-ipv6",
+        code: "NO_IPV6",
+        title: "IPv6 kaydı yok",
+        category: "characteristic",
+        severity: "info",
+        is_anomaly: false,
+        rationale: "Yalnızca IPv4 kaydı var.",
+        entity: "trendyol.com",
+        affected: [],
+        basis: [],
+        details: {}
+      }
+    ]);
+
+    render(<App />);
+
+    expect(await screen.findByText("Bu taramada risk puanı oluşturan bir işaret bulunmadı")).toBeTruthy();
+    expect(screen.getByText(/kesin güvenlik garantisi değildir/i)).toBeTruthy();
+    expect(screen.getByText(/doğruluk yüzdesi değildir/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Bulgular (3)" }));
+    expect(await screen.findByText("Karşılaştırma yapacak eski kayıt yok")).toBeTruthy();
+    expect(screen.getByText(/Bu alan adı için karşılaştırmaya uygun/i)).toBeTruthy();
+    expect(screen.getAllByText("Ne yapmalıyım?").length).toBe(3);
   });
 });
