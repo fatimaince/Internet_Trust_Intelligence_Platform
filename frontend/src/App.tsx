@@ -9,7 +9,7 @@ type Tab = "overview" | "findings" | "evidence" | "network";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
-const label = (value?: string | null) => value ? value.replaceAll("_", " ") : "Bilinmiyor";
+const label = (value?: string | null) => value ? value.replace(/_/g, " ") : "Bilinmiyor";
 
 export default function App() {
   const [domain, setDomain] = useState("");
