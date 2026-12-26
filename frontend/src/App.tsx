@@ -341,10 +341,11 @@ function getAnalysisInterpretation(analysis: AnalysisView, findings: Finding[]) 
 }
 
 function confidenceExplanation(score?: number | null) {
-  if (score == null) return "Sonucun güvenilirliği hesaplanamadı; yeterli veri bulunmuyor.";
-  if (score >= 80) return "Veri kapsamı ve kayıt tutarlılığı iyi. Bu puan sitenin güvenli olma olasılığı değildir; analizde kullanılan verilerin kalitesini anlatır.";
-  if (score >= 60) return "Bazı kontroller tamamlandı ancak eksik veya doğrulanamayan bilgiler var. Sonucu temkinli değerlendirin.";
-  return "Çok sayıda bilgi eksik veya tutarsız. Bu sonuçla kesin karar vermeyin; daha sonra tekrar analiz edin.";
+  const meaning = "Bu puan sitenin güvenli olma olasılığı veya analiz sonuçlarının doğruluk yüzdesi değildir; analizde kullanılan verilerin kapsamını ve tutarlılığını anlatır.";
+  if (score == null) return "Sonucun güvenilirliği hesaplanamadı; yeterli veri bulunmuyor. " + meaning;
+  if (score >= 80) return "Veri kapsamı ve kayıt tutarlılığı iyi. " + meaning;
+  if (score >= 60) return "Bazı kontroller tamamlandı ancak eksik veya doğrulanamayan bilgiler var. Sonucu temkinli değerlendirin. " + meaning;
+  return "Çok sayıda bilgi eksik veya tutarsız. Bu sonuçla kesin karar vermeyin; daha sonra tekrar analiz edin. " + meaning;
 }
 
 export default function App() {
