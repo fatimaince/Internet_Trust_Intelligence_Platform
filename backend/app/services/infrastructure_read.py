@@ -8,7 +8,7 @@ from app.database.repositories import (
     FindingRepository, IpAddressRepository,
 )
 from modules.infrastructure.analyzers.findings import severity_rank
-from modules.infrastructure.evidence.sources import summarize_sources
+from app.services.infrastructure_evidence_sources import summarize_sources
 
 IN_PROGRESS = ("pending", "running")
 INCLUDE_OPTIONS = ("breakdown", "features")

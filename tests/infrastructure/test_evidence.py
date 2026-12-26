@@ -14,7 +14,8 @@ from modules.infrastructure.collectors.errors import DnsNoData
 from modules.infrastructure.collectors.service import InfrastructureCollector
 from modules.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
 from modules.infrastructure.evidence.builder import EVIDENCE_KINDS, _Builder, build_evidence
-from modules.infrastructure.evidence.sources import CYMRU, DNS, HISTORY, SOURCE_DEFINITIONS, ensure_sources, resolve_source_ids, summarize_sources
+from modules.infrastructure.evidence.sources import CYMRU, DNS, HISTORY, SOURCE_DEFINITIONS
+from app.services.infrastructure_evidence_sources import ensure_sources, resolve_source_ids, summarize_sources
 from modules.infrastructure.features.extractor import extract_features
 from modules.infrastructure.models import CleanAsn
 from tests.infrastructure import test_anomaly as TA

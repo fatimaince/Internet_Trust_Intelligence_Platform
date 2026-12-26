@@ -2,7 +2,7 @@ from typing import Any
 
 from app.database.repositories import EvidenceRepository
 from modules.infrastructure.evidence.models import EvidenceDraft
-from modules.infrastructure.evidence.sources import resolve_source_ids
+from app.services.infrastructure_evidence_sources import resolve_source_ids
 
 
 def save_evidence(client: Any, analysis_id: str, drafts: list[EvidenceDraft], finding_rows: list[dict]) -> int:

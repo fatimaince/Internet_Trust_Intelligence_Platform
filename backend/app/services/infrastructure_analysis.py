@@ -21,7 +21,7 @@ from app.services.infrastructure_history import load_history
 from modules.infrastructure.cleaners.pipeline import clean_collection
 from modules.infrastructure.collectors.domain_input import normalize_domain
 from modules.infrastructure.evidence.builder import build_evidence
-from modules.infrastructure.evidence.sources import ensure_sources
+from app.services.infrastructure_evidence_sources import ensure_sources
 from modules.infrastructure.features.extractor import extract_features
 from modules.infrastructure.scoring.config import ScoreConfig
 from modules.infrastructure.scoring.engine import score_infrastructure
