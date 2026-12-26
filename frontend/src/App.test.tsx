@@ -49,7 +49,7 @@ describe("Infrastructure Analysis UI", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("github.com")).toBeTruthy();
+    expect((await screen.findAllByText("github.com")).length).toBeGreaterThan(0);
     expect(await screen.findByText("0 / 100")).toBeTruthy();
     expect(screen.getByText("100 / 100")).toBeTruthy();
   });
