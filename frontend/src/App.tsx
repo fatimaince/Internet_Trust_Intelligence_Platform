@@ -9,7 +9,7 @@ type Tab = "overview" | "findings" | "evidence" | "network";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
-const label = (value?: string | null) => value ? value.replaceAll("_", " ") : "Bilinmiyor";
+const label = (value?: string | null) => value ? value.replace(/_/g, " ") : "Bilinmiyor";
 
 export default function App() {
   const [domain, setDomain] = useState("");
@@ -20,13 +20,28 @@ export default function App() {
   const [network, setNetwork] = useState<NetworkIp[]>([]);
   const [tab, setTab] = useState<Tab>("overview");
   const [health, setHealth] = useState<"checking" | "online" | "offline">("checking");
-  const [dbHealth, setDbHealth] = useState<"checking" | "online" | "offline" | "unconfigured">("checking");
+  const [dbHealth, setDbHealth] = useState<"checking" | "online" | "offline" | "unconfigured" | "auth-error">("checking");
+  const [dbMessage, setDbMessage] = useState("");
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const refreshHistory = useCallback(async () => {
-    try { setHistory(await getAnalyses(10)); } catch { /* API kapalıyken ana ekran kullanılabilir. */ }
+  const refreshHistory = useCallback(async (): Promise<AnalysisView[] | null> => {
+    setHistoryLoading(true);
+    try {
+      const items = await getAnalyses(10);
+      setHistory(items);
+      setHistoryError("");
+      return items;
+    } catch (e) {
+      setHistory([]);
+      setHistoryError(e instanceof Error ? e.message : "Analiz geçmişi yüklenemedi.");
+      return null;
+    } finally {
+      setHistoryLoading(false);
+    }
   }, []);
 
   const loadDetails = useCallback(async (id: string) => {
@@ -39,21 +54,55 @@ export default function App() {
   }, []);
 
   const selectAnalysis = useCallback(async (item: AnalysisView) => {
-    setError(""); setNotice(""); setAnalysis(item);
-    if (!activeStatuses.has(item.status)) {
-      try { await loadDetails(item.id); } catch (e) { setError(e instanceof Error ? e.message : "Analiz detayları yüklenemedi."); }
-    } else {
-      setFindings([]); setEvidence(null); setNetwork([]);
+    setError(""); setNotice("");
+    try {
+      const full = await getAnalysis(item.id);
+      setAnalysis(full);
+      if (!activeStatuses.has(full.status)) await loadDetails(full.id);
+      else { setFindings([]); setEvidence(null); setNetwork([]); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Analiz detayları yüklenemedi.");
     }
   }, [loadDetails]);
 
   useEffect(() => {
-    getHealth().then(() => setHealth("online")).catch(() => setHealth("offline"));
-    getDatabaseHealth().then(() => setDbHealth("online")).catch((e: Error) => {
-      setDbHealth(e.message.toLowerCase().includes("not configured") || (e.message.toLowerCase().includes("yapılandır") || e.message.toLowerCase().includes("tanımlı olmalı")) ? "unconfigured" : "offline");
+    let cancelled = false;
+    getHealth().then(() => { if (!cancelled) setHealth("online"); }).catch(() => { if (!cancelled) setHealth("offline"); });
+    getDatabaseHealth().then(() => {
+      if (!cancelled) { setDbHealth("online"); setDbMessage(""); }
+    }).catch((e: Error) => {
+      if (cancelled) return;
+      const message = e.message || "Veritabanı durumu alınamadı.";
+      const lower = message.toLowerCase();
+      setDbMessage(message);
+      if (lower.includes("api-key") || lower.includes("api anahtar") || lower.includes("geçersiz")) {
+        setDbHealth("auth-error");
+      } else if (lower.includes("not configured") || lower.includes("yapılandır") || lower.includes("tanımlı olmalı")) {
+        setDbHealth("unconfigured");
+      } else {
+        setDbHealth("offline");
+      }
     });
-    void refreshHistory();
-  }, [refreshHistory]);
+
+    const loadLatest = async () => {
+      const items = await refreshHistory();
+      if (cancelled || !items?.length) return;
+      const latest = items[0];
+      setAnalysis(latest);
+      if (!activeStatuses.has(latest.status)) {
+        try {
+          const full = await getAnalysis(latest.id);
+          if (cancelled) return;
+          setAnalysis(full);
+          await loadDetails(full.id);
+        } catch (e) {
+          if (!cancelled) setError(e instanceof Error ? e.message : "Son analiz yüklenemedi.");
+        }
+      }
+    };
+    void loadLatest();
+    return () => { cancelled = true; };
+  }, [loadDetails, refreshHistory]);
 
   useEffect(() => {
     if (!analysis || !activeStatuses.has(analysis.status)) return;
@@ -106,7 +155,7 @@ export default function App() {
         <div className="side-label">MODÜLLER</div>
         <button className="side-link selected"><span className="side-icon">◈</span> Infrastructure Analysis <span className="side-dot" /></button>
         <div className="side-note"><span className="pulse" /> Geliştirme ortamı</div>
-        <div className="sidebar-bottom"><div className="side-label">SİSTEM DURUMU</div><StatusLine title="Backend API" status={health} /><StatusLine title="Supabase" status={dbHealth} /></div>
+        <div className="sidebar-bottom"><div className="side-label">SİSTEM DURUMU</div><StatusLine title="Backend API" status={health} /><StatusLine title="Supabase veritabanı" status={dbHealth} detail={dbMessage} /></div>
       </aside>
 
       <main className="main-content">
@@ -146,7 +195,7 @@ export default function App() {
             </>}
           </section>
 
-          <aside className="history-column"><div className="history-heading"><div><span className="eyebrow">RECENT ACTIVITY</span><h2>Son analizler</h2></div><button onClick={() => void refreshHistory()} title="Yenile">↻</button></div>{history.length ? <div className="history-list">{history.map((item) => <button className={`history-item ${analysis?.id === item.id ? "current" : ""}`} key={item.id} onClick={() => void selectAnalysis(item)}><span className="history-status" data-status={item.status} /><span className="history-info"><strong>{item.domain}</strong><small>{formatDate(item.created_at)}</small></span><span className="history-score">{item.risk.score == null ? "—" : Math.round(item.risk.score)}</span></button>)}</div> : <div className="history-empty">Henüz analiz geçmişi yok.</div>}<div className="history-foot">Son 10 analiz gösteriliyor.</div></aside>
+          <aside className="history-column"><div className="history-heading"><div><span className="eyebrow">GEÇMİŞ</span><h2>Son analizler</h2></div><button onClick={() => void refreshHistory()} title="Yenile" aria-label="Analiz geçmişini yenile">↻</button></div>{historyLoading ? <div className="history-empty">Analiz geçmişi yükleniyor…</div> : history.length ? <div className="history-list">{history.map((item) => <button className={`history-item ${analysis?.id === item.id ? "current" : ""}`} key={item.id} onClick={() => void selectAnalysis(item)} aria-pressed={analysis?.id === item.id}><span className="history-status" data-status={item.status} /><span className="history-info"><strong>{item.domain}</strong><small>{formatDate(item.created_at)}</small></span><span className="history-score">{item.risk.score == null ? "—" : Math.round(item.risk.score)}</span></button>)}</div> : historyError ? <div className="history-error"><strong>Geçmiş yüklenemedi</strong><span>{historyError}</span><small>frontend/.env.local içindeki ITI_API_KEY değerini backend/.env dosyasındaki API_KEY ile karşılaştırın ve Vite sunucusunu yeniden başlatın.</small></div> : <div className="history-empty">Henüz kayıtlı analiz yok.</div>}<div className="history-foot">Son 10 analiz gösteriliyor.</div></aside>
         </div>
         <footer><span>INTERNET TRUST INTELLIGENCE</span><span>INFRASTRUCTURE ANALYSIS · LOCAL DEVELOPMENT</span></footer>
       </main>
@@ -154,9 +203,9 @@ export default function App() {
   );
 }
 
-function StatusLine({ title, status }: { title: string; status: string }) {
-  const text = status === "online" ? "Bağlı" : status === "checking" ? "Kontrol ediliyor" : status === "unconfigured" ? "Yapılandırılmadı" : "Bağlantı yok";
-  return <div className="status-line"><span className={`status-light ${status}`} /><span>{title}</span><small>{text}</small></div>;
+function StatusLine({ title, status, detail }: { title: string; status: string; detail?: string }) {
+  const text = status === "online" ? "Bağlı" : status === "checking" ? "Kontrol ediliyor" : status === "unconfigured" ? "Yapılandırılmadı" : status === "auth-error" ? "API anahtarı gerekli" : "Bağlantı yok";
+  return <div className="status-line" title={detail || text}><span className={`status-light ${status}`} /><span>{title}</span><small>{text}</small></div>;
 }
 function Metric({ title, value, detail, tone, icon }: { title: string; value: string; detail: string; tone: string; icon: string }) {
   return <div className={`metric-card ${tone}`}><div className="metric-top"><span>{title}</span><i>{icon}</i></div><strong>{value}</strong><small>{detail}</small></div>;

@@ -1,25 +1,56 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import App from "./App";
+import { getAnalyses, getAnalysis, getEvidence, getFindings, getNetwork } from "./services/api";
 
 vi.mock("./services/api", () => ({
   getHealth: vi.fn().mockResolvedValue({ status: "ok", supabase_configured: true }),
   getDatabaseHealth: vi.fn().mockResolvedValue({ ok: true }),
   getAnalyses: vi.fn().mockResolvedValue([]),
   getAnalysis: vi.fn(),
-  getFindings: vi.fn(),
-  getEvidence: vi.fn(),
-  getNetwork: vi.fn(),
+  getFindings: vi.fn().mockResolvedValue([]),
+  getEvidence: vi.fn().mockResolvedValue({ items: [], source_summary: [] }),
+  getNetwork: vi.fn().mockResolvedValue([]),
   startAnalysis: vi.fn(),
 }));
 
+const savedAnalysis = {
+  id: "02aa5b93-1f7a-4c05-8b0c-7d49551975e1",
+  domain: "github.com",
+  status: "completed",
+  created_at: "2026-12-26T15:52:43.000Z",
+  completed_at: "2026-12-26T15:52:45.000Z",
+  risk: { score: 0, level: "low", assessment_status: "assessed" },
+  confidence: { score: 100, level: "high" },
+  score_model_version: "1.0",
+  summary: "Gerçek analiz tamamlandı.",
+  links: {},
+};
+
 describe("Infrastructure Analysis UI", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAnalyses).mockResolvedValue([]);
+    vi.mocked(getFindings).mockResolvedValue([]);
+    vi.mocked(getEvidence).mockResolvedValue({ items: [], source_summary: [] });
+    vi.mocked(getNetwork).mockResolvedValue([]);
+  });
 
   it("renders the domain analysis workspace", async () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "Infrastructure Analysis" })).toBeTruthy();
     expect(screen.getByPlaceholderText("example.com")).toBeTruthy();
     expect(await screen.findByText("Henüz bir analiz seçilmedi")).toBeTruthy();
+  });
+
+  it("automatically opens the latest saved analysis", async () => {
+    vi.mocked(getAnalyses).mockResolvedValue([savedAnalysis]);
+    vi.mocked(getAnalysis).mockResolvedValue(savedAnalysis);
+
+    render(<App />);
+
+    expect((await screen.findAllByText("github.com")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("0 / 100")).toBeTruthy();
+    expect(screen.getByText("100 / 100")).toBeTruthy();
   });
 });
