@@ -161,9 +161,17 @@ def check_network_and_pipeline(settings, domain: str) -> None:
 
 
 def run_tests() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    tests_dir = repo_root / "tests"
+    if not tests_dir.is_dir():
+        report(FAIL, "pytest", f"Test klasörü bulunamadı: {tests_dir}")
+        return
     try:
-        p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider"],
-                           capture_output=True, text=True, timeout=300)
+        p = subprocess.run(
+            [sys.executable, "-m", "pytest", str(tests_dir), "-q", "-x", "--no-header",
+             "-p", "no:cacheprovider", "-o", "asyncio_default_fixture_loop_scope=function"],
+            cwd=repo_root, capture_output=True, text=True, timeout=300,
+        )
     except Exception as exc:  # noqa: BLE001
         report(FAIL, "pytest", f"çalıştırılamadı ({type(exc).__name__})")
         return
