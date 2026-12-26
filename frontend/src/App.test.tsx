@@ -108,6 +108,6 @@ describe("Infrastructure Analysis UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bulgular (3)" }));
     expect(await screen.findByText("Karşılaştırma yapacak eski kayıt yok")).toBeTruthy();
     expect(screen.getByText(/Bu alan adı için karşılaştırmaya uygun/i)).toBeTruthy();
-    expect(screen.getByText("Ne yapmalıyım?")).toBeTruthy();
+    expect(screen.getAllByText("Ne yapmalıyım?").length).toBe(3);
   });
 });
