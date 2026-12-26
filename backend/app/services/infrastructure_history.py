@@ -12,7 +12,7 @@ from app.database.repositories import (
     AnalysisRepository, AsnRecordRepository, FeatureRepository, IpAddressRepository,
 )
 
-from .snapshot import Snapshot, snapshot_from_rows
+from modules.infrastructure.anomaly.snapshot import Snapshot, snapshot_from_rows
 
 
 def _parse_dt(value) -> datetime | None:

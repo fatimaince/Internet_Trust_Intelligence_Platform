@@ -17,7 +17,7 @@ from app.database.repositories import AnalysisRepository
 from app.database.score_store import save_scores
 from modules.infrastructure.analyzers.config import AnalyzerConfig
 from modules.infrastructure.analyzers.engine import analyze
-from modules.infrastructure.anomaly.history import load_history
+from app.services.infrastructure_history import load_history
 from modules.infrastructure.cleaners.pipeline import clean_collection
 from modules.infrastructure.collectors.domain_input import normalize_domain
 from modules.infrastructure.evidence.builder import build_evidence
