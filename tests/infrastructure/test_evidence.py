@@ -20,7 +20,7 @@ from modules.infrastructure.features.extractor import extract_features
 from modules.infrastructure.models import CleanAsn
 from tests.infrastructure import test_anomaly as TA
 from tests.fakes import FakeClient
-from tests.fakes_dns import FakeTransport
+from tests.infrastructure.fakes_dns import FakeTransport
 from tests.infrastructure.test_analyzer import AT, coll, ip, ok
 
 NOW = lambda: datetime(2026, 12, 12, 11, tzinfo=timezone.utc)
