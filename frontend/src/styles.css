@@ -286,7 +286,8 @@ button:focus-visible, input:focus-visible {
   border: 0;
   color: #078b7a;
   text-decoration: underline;
-  font: 650 12px inherit;
+  font-size: 12px;
+  font-weight: 700;
   padding: 0 2px;
 }
 .content-grid {
