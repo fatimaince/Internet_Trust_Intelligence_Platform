@@ -18,6 +18,7 @@ from modules.domain.analyzers.config import (
 )
 from modules.domain.analyzers.findings import Finding
 from modules.domain.analyzers.rules import evaluate_domain_rules
+from modules.domain.scoring import calculate_domain_risk
 
 
 def _extract_features(
@@ -314,8 +315,10 @@ def analyze_domain_features(
 
     findings = evaluate_domain_rules(validated_features)
 
-    risk_score = _calculate_risk_score(findings)
-    risk_level = _get_risk_level(risk_score, findings)
+    risk_result = calculate_domain_risk(findings)
+
+    risk_score = risk_result.score
+    risk_level = risk_result.level
 
     issues = _normalize_data_quality_issues(
         feature_result.get("data_quality_issues", [])
@@ -339,6 +342,23 @@ def analyze_domain_features(
     return {
         "risk_score": risk_score,
         "risk_level": risk_level,
+        "risk_assessment_status": risk_result.assessment_status,
+        "risk_model_version": risk_result.model_version,
+        "risk_contributions": [
+            contribution.to_dict()
+            if hasattr(contribution, "to_dict")
+            else {
+                "code": contribution.code,
+                "severity": contribution.severity,
+                "points": contribution.points,
+                "counted": contribution.counted,
+                "marginal": contribution.marginal,
+                "group": contribution.group,
+                "note": contribution.note,
+            }
+            for contribution in risk_result.contributions
+        ],
+        "risk_notes": risk_result.notes,
         "analysis_confidence": confidence,
         "summary": _create_summary(
             risk_level,
