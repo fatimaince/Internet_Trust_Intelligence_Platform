@@ -5,7 +5,7 @@ import {
 } from "./services/api";
 import "./styles.css";
 
-type Tab = "overview" | "findings" | "evidence" | "network";
+type Tab = "overview" | "infrastructure" | "findings" | "evidence";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
@@ -390,12 +390,18 @@ export default function App() {
   }, []);
 
   const selectAnalysis = useCallback(async (item: AnalysisView) => {
-    setError(""); setNotice("");
+    setError("");
+    setNotice("");
     try {
       const full = await getAnalysis(item.id);
       setAnalysis(full);
+      setTab("overview");
       if (!activeStatuses.has(full.status)) await loadDetails(full.id);
-      else { setFindings([]); setEvidence(null); setNetwork([]); }
+      else {
+        setFindings([]);
+        setEvidence(null);
+        setNetwork([]);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analiz detayları yüklenemedi.");
     }
@@ -403,22 +409,29 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    getHealth().then(() => { if (!cancelled) setHealth("online"); }).catch(() => { if (!cancelled) setHealth("offline"); });
-    getDatabaseHealth().then(() => {
-      if (!cancelled) { setDbHealth("online"); setDbMessage(""); }
-    }).catch((e: Error) => {
-      if (cancelled) return;
-      const message = e.message || "Veritabanı durumu alınamadı.";
-      const lower = message.toLowerCase();
-      setDbMessage(message);
-      if (lower.includes("api-key") || lower.includes("api anahtar") || lower.includes("geçersiz")) {
-        setDbHealth("auth-error");
-      } else if (lower.includes("not configured") || lower.includes("yapılandır") || lower.includes("tanımlı olmalı")) {
-        setDbHealth("unconfigured");
-      } else {
-        setDbHealth("offline");
-      }
-    });
+    getHealth()
+      .then(() => { if (!cancelled) setHealth("online"); })
+      .catch(() => { if (!cancelled) setHealth("offline"); });
+    getDatabaseHealth()
+      .then(() => {
+        if (!cancelled) {
+          setDbHealth("online");
+          setDbMessage("");
+        }
+      })
+      .catch((e: Error) => {
+        if (cancelled) return;
+        const message = e.message || "Veritabanı durumu alınamadı.";
+        const lower = message.toLowerCase();
+        setDbMessage(message);
+        if (lower.includes("api-key") || lower.includes("api anahtar") || lower.includes("geçersiz")) {
+          setDbHealth("auth-error");
+        } else if (lower.includes("not configured") || lower.includes("yapılandır") || lower.includes("tanımlı olmalı")) {
+          setDbHealth("unconfigured");
+        } else {
+          setDbHealth("offline");
+        }
+      });
 
     const loadLatest = async () => {
       const items = await refreshHistory();
@@ -449,7 +462,11 @@ export default function App() {
         if (cancelled) return;
         setAnalysis(updated);
         if (!activeStatuses.has(updated.status)) {
-          try { await loadDetails(updated.id); } catch (e) { setError(e instanceof Error ? e.message : "Sonuçlar yüklenemedi."); }
+          try {
+            await loadDetails(updated.id);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Sonuçlar yüklenemedi.");
+          }
           await refreshHistory();
         }
       } catch (e) {
@@ -458,166 +475,428 @@ export default function App() {
     };
     const timer = window.setInterval(() => void poll(), 2500);
     void poll();
-    return () => { cancelled = true; window.clearInterval(timer); };
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [analysis?.id, analysis?.status, loadDetails, refreshHistory]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!domain.trim()) return;
-    setBusy(true); setError(""); setNotice(""); setTab("overview");
+    const candidate = domain.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+    if (!candidate) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setTab("overview");
     try {
-      const accepted = await startAnalysis(domain.trim());
-      setNotice(accepted.reused ? "Aynı domain için devam eden analiz bulundu; mevcut sonuç izleniyor." : "Analiz kuyruğa alındı. Sonuçlar otomatik güncellenecek.");
+      const accepted = await startAnalysis(candidate);
+      setNotice(accepted.reused
+        ? "Bu alan adı için devam eden bir analiz bulundu. Mevcut sonuç izleniyor."
+        : "Analiz başlatıldı. Sonuçlar tamamlandıkça burada görünecek.");
       const current = await getAnalysis(accepted.analysis_id);
-      setAnalysis(current); setFindings([]); setEvidence(null); setNetwork([]);
+      setAnalysis(current);
+      setFindings([]);
+      setEvidence(null);
+      setNetwork([]);
       await refreshHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analiz başlatılamadı.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const riskTone = useMemo(() => {
-    const score = analysis?.risk.score;
-    if (score == null) return "neutral";
-    return score >= 75 ? "danger" : score >= 45 ? "warning" : "good";
-  }, [analysis?.risk.score]);
+  const statusText = (status: string) => ({
+    pending: "Sırada",
+    running: "Analiz ediliyor",
+    completed: "Tamamlandı",
+    failed: "Tamamlanamadı",
+  }[status] || status);
 
-  const statusText = (status: string) => ({ pending: "Bekliyor", running: "Çalışıyor", completed: "Tamamlandı", failed: "Başarısız" }[status] || status);
+  const interpretation = analysis ? getAnalysisInterpretation(analysis, findings) : null;
+  const riskScore = analysis?.risk.score ?? null;
+  const confidenceScore = analysis?.confidence.score ?? null;
+  const riskTone = riskScore == null ? "neutral" : riskScore >= 75 ? "danger" : riskScore >= 45 ? "warning" : "good";
+  const infoCount = findings.filter((item) => item.severity === "info").length;
+  const reviewCount = findings.length - infoCount;
+  const uniqueAsns = new Set(network.map((item) => item.asn?.asn).filter((value): value is number => typeof value === "number"));
+  const provider = network.find((item) => item.asn?.org_name || item.asn?.as_name);
+  const registryCountry = network.find((item) => item.asn?.registry_country_code)?.asn?.registry_country_code;
+  const domainHistory = useMemo(
+    () => analysis
+      ? history.filter((item) => item.domain.toLowerCase() === analysis.domain.toLowerCase() && item.risk.score != null).slice().reverse()
+      : [],
+    [history, analysis?.domain],
+  );
+  const trendPoints = domainHistory.map((item, index) => {
+    const x = domainHistory.length < 2 ? 24 : 24 + (552 * index) / (domainHistory.length - 1);
+    const y = 130 - ((item.risk.score ?? 0) / 100) * 104;
+    return { x, y, score: item.risk.score ?? 0, date: item.created_at };
+  });
+  const trendPath = trendPoints.map((point) => point.x + "," + point.y).join(" ");
+
+  const navigate = (destination: Tab) => {
+    setTab(destination);
+    if (destination === "overview") {
+      setError("");
+    }
+  };
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand"><div className="brand-mark">IT</div><div><strong>Internet Trust</strong><span>INTELLIGENCE PLATFORM</span></div></div>
-        <div className="side-label">MODÜLLER</div>
-        <button className="side-link selected"><span className="side-icon">◈</span> Altyapı Analizi <span className="side-dot" /></button>
-        <div className="side-note"><span className="pulse" /> Geliştirme ortamı</div>
-        <div className="sidebar-bottom"><div className="side-label">SİSTEM DURUMU</div><StatusLine title="Backend API" status={health} /><StatusLine title="Supabase veritabanı" status={dbHealth} detail={dbMessage} /></div>
+    <div className="iti-shell">
+      <aside className="iti-sidebar">
+        <a className="iti-brand" href="#top" aria-label="Internet Trust Intelligence ana sayfa">
+          <span className="iti-brand-mark"><ShieldMark /></span>
+          <span className="iti-brand-copy"><strong>INTERNET TRUST</strong><small>INTELLIGENCE PLATFORM</small></span>
+        </a>
+
+        <div className="sidebar-section-label">WORKSPACE</div>
+        <nav className="iti-nav" aria-label="Ana gezinme">
+          <button className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
+          <button className="nav-active" onClick={() => navigate("overview")}><NavIcon type="globe" /> Domain Analysis <span className="nav-live" /></button>
+          <button className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
+          <button className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
+          <button className="nav-soon" disabled title="Bu modül henüz etkin değil"><NavIcon type="radar" /> Threat Intelligence <small>SOON</small></button>
+          <button className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
+          <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
+        </nav>
+
+        <div className="sidebar-section-label secondary-label">SYSTEM</div>
+        <nav className="iti-nav system-nav" aria-label="Sistem menüsü">
+          <button className="nav-soon" disabled title="Ayarlar henüz etkin değil"><NavIcon type="settings" /> Settings <small>SOON</small></button>
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="sidebar-section-label">CONNECTION STATUS</div>
+          <StatusLine title="Backend API" status={health} />
+          <StatusLine title="Supabase" status={dbHealth} detail={dbMessage} />
+          <div className="sidebar-version"><span className="status-pulse" /> LOCAL ENVIRONMENT <span>ITI / 0.1</span></div>
+        </div>
       </aside>
 
-      <main className="main-content">
-        <header className="topbar"><div><div className="eyebrow">GÜVENLİK ANALİZİ / MODÜL 02</div><h1>İnternet Altyapısı Analizi</h1><p>Bir alan adının internet altyapısını inceleyin; sonuçların ne anlama geldiğini ve hangi noktaların dikkat gerektirdiğini görün.</p></div><div className="top-status"><span className="live-dot" /> YEREL ÇALIŞMA ORTAMI</div></header>
+      <main className="iti-main" id="top">
+        <header className="topbar">
+          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>DOMAIN ANALYSIS</strong></div>
+          <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
+        </header>
 
-        <section className="search-panel">
-          <div className="panel-heading"><div><span className="eyebrow">YENİ ANALİZ</span><h2>Bir domain ile başlayın</h2></div><span className="step-tag">01 / INPUT</span></div>
-          <form className="search-form" onSubmit={onSubmit}>
-            <label className="domain-field"><span>ALAN ADI</span><input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" autoComplete="off" spellCheck={false} /></label>
-            <button className="primary-button" type="submit" disabled={busy || !domain.trim()}>{busy ? <><span className="button-spinner" /> Başlatılıyor</> : <>Analizi başlat <span>↗</span></>}</button>
-          </form>
-          <div className="form-hint">Yalnızca domain girin. Örnek: <button type="button" onClick={() => setDomain("github.com")}>github.com</button></div>
+        <section className="hero-intelligence">
+          <div className="hero-copy">
+            <div className="hero-kicker"><span className="kicker-line" /> DIGITAL TRUST / MODULE 02</div>
+            <h1>Domain <span>Intelligence</span></h1>
+            <p className="hero-subtitle">Her dijital kimliğin arkasındaki altyapıyı, güven sinyallerini ve değişimleri keşfedin.</p>
+            <form className="domain-search" onSubmit={onSubmit}>
+              <div className="search-input-wrap">
+                <span className="search-prefix"><NavIcon type="globe" /></span>
+                <label>
+                  <small>ANALİZ EDİLECEK ALAN ADI</small>
+                  <input
+                    value={domain}
+                    onChange={(event) => setDomain(event.target.value)}
+                    placeholder="example.com"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label="Analiz edilecek alan adı"
+                  />
+                </label>
+                {domain && <button className="clear-domain" type="button" onClick={() => setDomain("")} aria-label="Alan adını temizle">×</button>}
+              </div>
+              <button className="analyze-button" type="submit" disabled={busy || !domain.trim()}>
+                {busy ? <><span className="button-spinner" /> ANALİZ EDİLİYOR</> : <>ANALİZİ BAŞLAT <span>↗</span></>}
+              </button>
+            </form>
+            <div className="search-foot"><span><i /> Gerçek zamanlı altyapı analizi</span><span>ÖRNEK: <button type="button" onClick={() => setDomain("github.com")}>github.com</button></span></div>
+            {error && <div className="inline-alert error"><strong>İşlem tamamlanamadı</strong><span>{error}</span><button onClick={() => setError("")} aria-label="Kapat">×</button></div>}
+            {notice && <div className="inline-alert success"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Kapat">×</button></div>}
+          </div>
+
+          <div className="hero-visual" aria-label="Dijital ağ bağlantılarını temsil eden küresel görselleştirme">
+            <div className="visual-caption"><span className="visual-live-dot" /> GLOBAL NETWORK INTELLIGENCE</div>
+            <div className="globe-aura" />
+            <div className="globe-orbit orbit-one" />
+            <div className="globe-orbit orbit-two" />
+            <div className="globe-core">
+              <div className="globe-grid" />
+              <svg className="globe-map" viewBox="0 0 420 420" role="img" aria-label="Dünya üzerindeki ağ bağlantıları">
+                <defs>
+                  <radialGradient id="planetFill" cx="34%" cy="27%" r="75%">
+                    <stop offset="0%" stopColor="#1b658e" stopOpacity=".65" />
+                    <stop offset="62%" stopColor="#112c55" stopOpacity=".9" />
+                    <stop offset="100%" stopColor="#071323" />
+                  </radialGradient>
+                  <linearGradient id="planetStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#4ce4e7" />
+                    <stop offset="52%" stopColor="#567bff" />
+                    <stop offset="100%" stopColor="#c25cff" />
+                  </linearGradient>
+                  <clipPath id="planetClip"><circle cx="210" cy="210" r="168" /></clipPath>
+                </defs>
+                <circle cx="210" cy="210" r="168" fill="url(#planetFill)" stroke="url(#planetStroke)" strokeWidth="1.4" />
+                <g clipPath="url(#planetClip)" fill="none" stroke="#72c9e2" strokeOpacity=".23">
+                  <ellipse cx="210" cy="210" rx="168" ry="59" />
+                  <ellipse cx="210" cy="210" rx="168" ry="111" />
+                  <ellipse cx="210" cy="210" rx="61" ry="168" />
+                  <ellipse cx="210" cy="210" rx="116" ry="168" />
+                  <path d="M35 210h350M48 145h324M48 275h324" />
+                  <path d="M210 42c-48 45-76 104-76 168s28 123 76 168M210 42c48 45 76 104 76 168s-28 123-76 168" />
+                </g>
+                <g clipPath="url(#planetClip)" fill="none" stroke="url(#planetStroke)" strokeWidth="1.5" strokeOpacity=".9">
+                  <path d="M95 165 Q155 75 220 160 T330 105" />
+                  <path d="M70 250 Q155 170 240 245 T355 205" />
+                  <path d="M120 320 Q185 255 270 300 T350 280" />
+                  <path d="M110 112 Q165 210 275 155 T345 120" />
+                </g>
+                <g clipPath="url(#planetClip)" fill="#6af2e5">
+                  <circle cx="95" cy="165" r="4" /><circle cx="220" cy="160" r="4.5" /><circle cx="330" cy="105" r="3.5" />
+                  <circle cx="70" cy="250" r="3" /><circle cx="240" cy="245" r="4" /><circle cx="355" cy="205" r="3.5" />
+                  <circle cx="120" cy="320" r="3" /><circle cx="270" cy="300" r="4" /><circle cx="345" cy="120" r="2.8" />
+                </g>
+              </svg>
+              <div className="globe-center-mark"><ShieldMark /></div>
+            </div>
+            <div className="orbit-node node-top"><span /> DNS SIGNAL <b>LIVE</b></div>
+            <div className="orbit-node node-side"><span /> NETWORK MAP <b>ASN</b></div>
+            <div className="orbit-node node-bottom"><span /> TRUST ANALYSIS <b>ITI</b></div>
+            <div className="visual-footnote">MAPPING DIGITAL INFRASTRUCTURE</div>
+          </div>
         </section>
 
-        {error && <div className="alert error"><strong>İşlem tamamlanamadı</strong><span>{error}</span><button onClick={() => setError("")} aria-label="Kapat">×</button></div>}
-        {notice && <div className="alert info"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Kapat">×</button></div>}
+        {analysis ? (
+          <section className="analysis-workspace" aria-live="polite">
+            <div className="workspace-heading">
+              <div><div className="section-overline">INTELLIGENCE REPORT / {analysis.status === "completed" ? "FINAL RESULT" : "LIVE ANALYSIS"}</div><h2>{analysis.domain}</h2><p>Alan adı analiz özeti ve doğrulanabilir altyapı kayıtları.</p></div>
+              <div className={"analysis-state " + analysis.status}><span /> {statusText(analysis.status)}</div>
+            </div>
 
-        <div className="content-grid">
-          <section className="results-column">
-            <div className="section-heading"><div><span className="eyebrow">ANALYSIS WORKSPACE</span><h2>Analiz sonucu</h2></div>{analysis && <span className={`status-pill ${analysis.status}`}>{statusText(analysis.status)}</span>}</div>
-            {!analysis ? <div className="empty-state"><div className="empty-icon">⌁</div><h3>Henüz bir analiz seçilmedi</h3><p>Yukarıdaki alana bir domain yazıp analizi başlatın. Sonuçlar burada görüntülenecek.</p><div className="empty-steps"><span>01 <b>Domain gir</b></span><i /> <span>02 <b>Analizi bekle</b></span><i /> <span>03 <b>Kanıtları incele</b></span></div></div> : <>
-              <div className="entity-card"><div className="entity-symbol">◎</div><div className="entity-info"><span>ANALİZ EDİLEN DOMAIN</span><strong>{analysis.domain}</strong><small>ID: {analysis.id}</small></div><div className="entity-date"><span>OLUŞTURULMA</span><strong>{formatDate(analysis.created_at)}</strong></div></div>
-              {activeStatuses.has(analysis.status) ? <div className="progress-card"><div className="progress-head"><div><span className="eyebrow">ANALİZ MOTORU</span><h3>Altyapı verileri toplanıyor</h3></div><span className="working-indicator"><span className="pulse" /> LIVE</span></div><div className="progress-track"><span /></div><p>DNS ve ASN kaynakları inceleniyor. Bu alan otomatik olarak güncellenecek.</p></div> : <>
-                {(() => {
-                  const interpretation = getAnalysisInterpretation(analysis, findings);
-                  const infoCount = findings.filter((item) => item.severity === "info").length;
-                  const reviewCount = findings.length - infoCount;
-                  return <section className={`interpretation-card ${interpretation.tone}`} aria-live="polite">
-                    <div className="interpretation-top"><span className="eyebrow">KISA SONUÇ</span><span className={`interpretation-badge ${interpretation.tone}`}>{interpretation.tone === "good" ? "Olumlu sonuç" : "İnceleme gerekli"}</span></div>
-                    <h3>{interpretation.title}</h3>
-                    <p>{interpretation.message}</p>
-                    <div className="interpretation-next"><strong>Ne yapmalısınız?</strong><span>{interpretation.next}</span></div>
-                    <div className="score-meaning-grid">
-                      <div><strong>Risk puanı nedir?</strong><span>Sitenin altyapısında bulunan risk işaretlerini özetler. 0 puan, bu taramada risk puanına katkı yapan işaret bulunmadığını gösterir; kesin güvenlik garantisi değildir.</span></div>
-                      <div><strong>Güvenilirlik puanı nedir?</strong><span>Toplanan verilerin kapsamını ve tutarlılığını anlatır. Sitenin güvenli olma ihtimali veya doğruluk yüzdesi değildir.</span></div>
+            {activeStatuses.has(analysis.status) ? (
+              <div className="processing-panel">
+                <div className="processing-orbit"><div /><span>ITI</span></div>
+                <div><div className="section-overline">ANALYSIS ENGINE</div><h3>Altyapı sinyalleri toplanıyor</h3><p>DNS kayıtları ve ağ sağlayıcısı bilgileri inceleniyor. Sonuçlar otomatik olarak güncellenecek.</p></div>
+                <div className="processing-live"><i /> LIVE SCAN</div>
+              </div>
+            ) : (
+              <>
+                <div className="score-overview">
+                  <div className="risk-visual">
+                    <div className="section-overline">OBSERVED RISK / 01</div>
+                    <div className="risk-ring-wrap">
+                      <svg className="risk-ring" viewBox="0 0 220 220" role="img" aria-label={"Risk puanı " + (riskScore == null ? "hesaplanamadı" : Math.round(riskScore) + " / 100")}>
+                        <defs><linearGradient id="riskGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#48e7db" /><stop offset="55%" stopColor="#4a8dff" /><stop offset="100%" stopColor="#b26aff" /></linearGradient></defs>
+                        <circle className="ring-track" cx="110" cy="110" r="88" />
+                        <circle className="ring-progress" cx="110" cy="110" r="88" strokeDasharray="552.92" strokeDashoffset={riskScore == null ? 552.92 : 552.92 * (1 - Math.max(0, Math.min(100, riskScore)) / 100)} />
+                      </svg>
+                      <div className="ring-label"><span>RİSK PUANI</span><strong>{riskScore == null ? "—" : Math.round(riskScore)}</strong><small>/ 100</small></div>
                     </div>
-                    <div className="interpretation-foot">{infoCount} bilgilendirme · {reviewCount} dikkat gerektiren bulgu</div>
-                  </section>;
-                })()}
-                <div className="metric-grid">
-                  <Metric title="RİSK PUANI" value={scoreText(analysis.risk.score)} detail={analysis.risk.score == null ? "Hesaplanamadı" : `${label(analysis.risk.level)} risk düzeyi`} tone={riskTone} icon="◉" />
-                  <Metric title="SONUÇ GÜVENİLİRLİĞİ" value={scoreText(analysis.confidence.score)} detail={`${label(analysis.confidence.level)} güvenilirlik`} tone="blue" icon="⌖" />
-                  <Metric title="BULGU SAYISI" value={String(findings.length)} detail={`${infoCountLabel(findings)}`} tone="purple" icon="◇" />
+                    <div className={"risk-status " + riskTone}>{riskScore == null ? "Değerlendirilemedi" : riskScore < 25 ? "Düşük risk göstergesi" : riskScore < 50 ? "Orta düzey risk" : riskScore < 75 ? "Yüksek risk" : "Kritik risk göstergesi"}</div>
+                    <p className="risk-disclaimer">Bu puan, incelenen altyapıdaki risk işaretlerini gösterir. Tek başına sitenin güvenli veya zararlı olduğunu kanıtlamaz.</p>
+                  </div>
+
+                  <div className="interpretation-panel">
+                    <div className="interpretation-topline"><span className="section-overline">EXECUTIVE INTERPRETATION</span><span className={"interpretation-pill " + interpretation?.tone}>{interpretation?.tone === "good" ? "OLUMLU SİNYAL" : "DEĞERLENDİRME"}</span></div>
+                    <h3>{interpretation?.title}</h3>
+                    <p className="interpretation-message">{interpretation?.message}</p>
+                    <div className="next-step-line"><span className="next-step-icon">↗</span><div><strong>Önerilen sonraki adım</strong><p>{interpretation?.next}</p></div></div>
+                    <div className="confidence-block">
+                      <div className="confidence-heading"><span>ANALİZ VERİSİNİN GÜVENİLİRLİĞİ</span><strong>{confidenceScore == null ? "—" : Math.round(confidenceScore) + "/100"}</strong></div>
+                      <div className="confidence-track"><span style={{ width: Math.max(0, Math.min(100, confidenceScore ?? 0)) + "%" }} /></div>
+                      <p>{confidenceExplanation(confidenceScore)}</p>
+                    </div>
+                  </div>
+
+                  <div className="finding-totals">
+                    <div className="section-overline">SIGNAL SUMMARY</div>
+                    <div className="total-number">{findings.length.toString().padStart(2, "0")}</div>
+                    <span>Toplam bulgu</span>
+                    <div className="signal-bar"><i style={{ width: (findings.length ? infoCount / findings.length * 100 : 0) + "%" }} /><b style={{ width: (findings.length ? reviewCount / findings.length * 100 : 0) + "%" }} /></div>
+                    <div className="signal-legend"><span><i className="legend-info" /> {infoCount} bilgilendirme</span><span><i className="legend-review" /> {reviewCount} inceleme</span></div>
+                    <div className="scan-meta"><span>Analiz zamanı</span><strong>{formatDate(analysis.completed_at || analysis.created_at)}</strong></div>
+                  </div>
                 </div>
-                <div className="tabs">{([ ["overview", "Genel Bakış"], ["findings", `Bulgular (${findings.length})`], ["evidence", `Kanıtlar (${evidence?.items.length ?? 0})`], ["network", `Ağ bilgileri (${network.length})`] ] as [Tab, string][]).map(([key, title]) => <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{title}</button>)}</div>
-                <div className="tab-content">
-                  {tab === "overview" && <>
-                    <div className="summary-card">
-                      <div className="card-title">BU SONUÇ NASIL OKUNMALI?</div>
-                      <p>Risk puanı ve sonuç güvenilirliği farklı şeyleri ölçer. Risk puanı bulunan işaretleri, güvenilirlik puanı ise bu değerlendirmede kullanılan verilerin ne kadar yeterli ve tutarlı olduğunu gösterir.</p>
-                      <div className="score-row"><span>Risk değerlendirmesi</span><b>{analysis.risk.assessment_status === "assessed" ? "Tamamlandı" : analysis.risk.assessment_status === "partial" ? "Kısmen tamamlandı" : "Yapılamadı"}</b></div>
-                      <div className="score-row"><span>Bilgilendirme amaçlı bulgular</span><b>{findings.filter((item) => item.severity === "info").length}</b></div>
-                      <div className="score-row"><span>Dikkat gerektiren bulgular</span><b>{findings.filter((item) => item.severity !== "info").length}</b></div>
-                      <div className="score-row"><span>Karşılaştırılabilir geçmiş tarama</span><b>{findings.some((item) => item.code === "NO_BASELINE") ? "Henüz yok" : "Var"}</b></div>
-                      <div className="summary-meta"><span>Tamamlanma: {formatDate(analysis.completed_at)}</span><span>Analiz kimliği: {analysis.id}</span></div>
-                    </div>
-                    <div className="summary-card confidence-explainer">
-                      <div className="card-title">SONUÇ GÜVENİLİRLİĞİ NE ANLAMA GELİR?</div>
-                      <p>{confidenceExplanation(analysis.confidence.score)}</p>
-                    </div>
-                    <details className="glossary">
-                      <summary>Teknik terimleri sade dille öğrenin</summary>
-                      <div className="glossary-grid">
-                        <div><strong>DNS</strong><span>Alan adını, bilgisayarların bağlanabileceği IP adresine çeviren internet rehberi.</span></div>
-                        <div><strong>IP adresi</strong><span>İnternete bağlı bir sunucu veya hizmetin ağ üzerindeki adresi.</span></div>
-                        <div><strong>ASN</strong><span>Bir internet ağını işleten kurum veya sağlayıcının ağ kimliği.</span></div>
-                        <div><strong>IPv4 / IPv6</strong><span>İnternette kullanılan iki farklı IP adresleme biçimi.</span></div>
-                        <div><strong>DNS saklama süresi (TTL)</strong><span>Bir adres bilgisinin yenilenmeden önce ne kadar süre önbellekte tutulacağı.</span></div>
-                        <div><strong>Önceki analiz kaydı</strong><span>Bugünkü sonuçları geçmiş taramalarla karşılaştırmak için saklanan kayıt.</span></div>
-                        <div><strong>CDN</strong><span>İçeriği farklı noktalardan sunarak sitelerin hızlanmasına ve trafiğin dağılmasına yardımcı olan ağ hizmeti.</span></div>
-                        <div><strong>BGP ağ kaydı</strong><span>İnternette hangi IP adres aralıklarının hangi ağlar tarafından duyurulduğunu gösteren yönlendirme bilgisi.</span></div>
+
+                <div className="intelligence-tabs" role="tablist" aria-label="Analiz bölümleri">
+                  {([
+                    ["overview", "Overview", "01"],
+                    ["infrastructure", "Infrastructure", "02"],
+                    ["findings", "Indicators", "03"],
+                    ["evidence", "Evidence", "04"],
+                  ] as [Tab, string, string][]).map(([key, title, number]) => (
+                    <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>
+                      <span>{number}</span>{title}
+                    </button>
+                  ))}
+                  <span className="tabs-context">DOMAIN INTELLIGENCE / {analysis.domain.toUpperCase()}</span>
+                </div>
+
+                {tab === "overview" && (
+                  <div className="intelligence-content overview-content">
+                    <section className="overview-narrative">
+                      <div className="section-overline">WHAT THIS MEANS</div>
+                      <h3>Bu analiz bize ne söylüyor?</h3>
+                      <p>{analysis.summary || interpretation?.message}</p>
+                      <div className="meaning-points">
+                        <div><span className="meaning-index">A</span><div><strong>Risk ve güvenilirlik birbirinden farklıdır.</strong><p>Risk puanı teknik risk işaretlerini, güvenilirlik puanı ise değerlendirmede kullanılan verilerin kalitesini anlatır.</p></div></div>
+                        <div><span className="meaning-index">B</span><div><strong>Bilgilendirme bulguları tehdit değildir.</strong><p>IPv6 kullanılmaması veya geçmiş tarama bulunmaması tek başına güvenlik açığı anlamına gelmez.</p></div></div>
                       </div>
-                    </details>
-                  </>}
-                  {tab === "findings" && <>
-                    <div className="tab-intro"><strong>Bulgular ne demek?</strong><span>Her bulgu, yapılan kontrollerde görülen bir durumu anlatır. “Bilgi” etiketi risk bulunduğu anlamına gelmez. Her kartta ne anlama geldiğini ve ne yapabileceğinizi bulabilirsiniz.</span></div>
-                    <div className="list-card">{findings.length ? findings.map((f) => {
-                      const guide = explainFinding(f);
-                      return <article className={`finding ${f.severity === "info" ? "finding-info" : "finding-review"}`} key={f.id}>
-                        <div className="finding-top"><span className={`severity ${f.severity}`}>{severityLabel(f.severity)}</span><span className="finding-category">{categoryLabel(f.category)}</span><code>{f.code}</code></div>
-                        <h3>{guide.title}</h3>
-                        <p className="finding-meaning">{guide.meaning}</p>
-                        <div className="finding-explain-grid">
-                          <div><strong>Neden bu sonucu gördüm?</strong><span>{guide.why}</span></div>
-                          <div><strong>Ne yapmalıyım?</strong><span>{guide.next}</span></div>
+                    </section>
+                    <section className="trend-section">
+                      <div className="trend-heading"><div><div className="section-overline">RISK EVOLUTION</div><h3>Risk eğilimi</h3></div><span>{domainHistory.length} kayıt</span></div>
+                      {trendPoints.length > 1 ? (
+                        <div className="trend-chart">
+                          <div className="chart-scale"><span>100</span><span>50</span><span>0</span></div>
+                          <svg viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Geçmiş analizlerin risk puanı grafiği">
+                            <defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#43d9dd" stopOpacity=".24" /><stop offset="100%" stopColor="#43d9dd" stopOpacity="0" /></linearGradient></defs>
+                            <path className="chart-area" d={"M " + trendPath + " L 576 145 L 24 145 Z"} />
+                            <polyline className="chart-line" points={trendPath} />
+                            {trendPoints.map((point, index) => <circle key={index} className="chart-point" cx={point.x} cy={point.y} r="4" />)}
+                          </svg>
+                          <div className="chart-dates"><span>{formatDate(domainHistory[0]?.created_at)}</span><span>{formatDate(domainHistory[domainHistory.length - 1]?.created_at)}</span></div>
                         </div>
-                        <details className="technical-detail">
-                          <summary>Teknik ayrıntıyı göster</summary>
-                          <p>{f.rationale}</p>
-                          {f.affected.length > 0 && <div className="technical-values"><strong>İlgili kayıtlar:</strong> {f.affected.join(", ")}</div>}
-                          <div className="technical-values"><strong>Bulgu kodu:</strong> <code>{f.code}</code> · <strong>Kategori:</strong> {categoryLabel(f.category)}</div>
-                        </details>
-                      </article>;
-                    }) : <EmptyMessage text="Bu analiz için bulgu kaydı bulunamadı." />}</div>
-                  </>}
-                  {tab === "evidence" && <>
-                    <div className="tab-intro"><strong>Kanıtlar neden gösteriliyor?</strong><span>Bu kayıtlar, bulguların hangi gerçek DNS, IP ve ağ bilgilerine dayandığını gösterir. Teknik ifadeleri görmek zorunda değilsiniz; ham kayıtlar her kanıtın altında açılabilir.</span></div>
-                    <div className="list-card">{evidence?.source_summary?.length ? <div className="source-summary">{evidence.source_summary.map((s) => <div key={s.source_code}><b>{s.evidence_count}</b><span>{sourceLabel(s.source_code)}</span><small>{s.entity_count} kayıt · {sourceExplanation(s.source_code)}</small></div>)}</div> : null}{evidence?.items.length ? evidence.items.map((item) => <article className="evidence-item" key={item.id}><div className="finding-top"><span className={`severity ${item.severity}`}>{severityLabel(item.severity)}</span><code>{item.finding_code || "EVIDENCE"}</code></div><h3>{sourceLabel(item.source)}</h3><p className="evidence-meaning">{sourceExplanation(item.source)}</p><p className="evidence-description">{item.description}</p><div className="finding-foot"><span>İlgili kayıt: {item.entity}</span><span>{formatDate(item.observed_at)}</span></div><details className="technical-detail"><summary>Ham kanıt kaydını göster</summary><pre>{JSON.stringify(item.raw || {}, null, 2)}</pre></details></article>) : <EmptyMessage text="Bu analiz için kanıt kaydı bulunamadı." />}</div>
-                  </>}
-                  {tab === "network" && <>
-                    <div className="tab-intro"><strong>Ağ bilgileri nasıl okunur?</strong><span>Bu bölüm teknik kayıtları gösterir. IP adresi sunucunun internet adresidir. ASN, bu adresin bağlı olduğu ağ işletmecisinin kimliğidir. “Kayıt ülkesi” sunucunun fiziksel konumunu göstermez.</span></div>
-                    <div className="table-wrap"><table><thead><tr><th>IP ADRESİ</th><th>KAYIT TÜRÜ</th><th>DNS SAKLAMA (SN)</th><th>AĞ KİMLİĞİ (ASN)</th><th>AĞ İŞLETMECİSİ</th><th>KAYIT ÜLKESİ</th></tr></thead><tbody>{network.map((n) => <tr key={`${n.ip}-${n.record_type}`}><td className="mono">{n.ip}</td><td>{n.record_type === "A" ? "IPv4" : n.record_type === "AAAA" ? "IPv6" : n.record_type}</td><td>{n.ttl ?? "—"}</td><td className="mono">{n.asn?.asn ?? "—"}</td><td>{n.asn?.org_name || n.asn?.as_name || "—"}</td><td>{n.asn?.registry_country_code || "—"}</td></tr>)}</tbody></table>{!network.length && <EmptyMessage text="Ağ kaydı bulunamadı." />}</div>
-                  </>}
-                </div>
-              </>}
-            </>}
-          </section>
+                      ) : (
+                        <div className="trend-empty"><span className="trend-empty-mark">⌁</span><strong>Karşılaştırma için daha fazla tarama gerekiyor</strong><p>Aynı alan adını farklı zamanlarda yeniden analiz ettiğinizde risk değişimini burada görebilirsiniz. Şimdilik geçmişe dayalı bir eğilim hesaplanamıyor.</p></div>
+                      )}
+                    </section>
+                  </div>
+                )}
 
-          <aside className="history-column"><div className="history-heading"><div><span className="eyebrow">GEÇMİŞ</span><h2>Son analizler</h2></div><button onClick={() => void refreshHistory()} title="Yenile" aria-label="Analiz geçmişini yenile">↻</button></div>{historyLoading ? <div className="history-empty">Analiz geçmişi yükleniyor…</div> : history.length ? <div className="history-list">{history.map((item) => <button className={`history-item ${analysis?.id === item.id ? "current" : ""}`} key={item.id} onClick={() => void selectAnalysis(item)} aria-pressed={analysis?.id === item.id}><span className="history-status" data-status={item.status} /><span className="history-info"><strong>{item.domain}</strong><small>{formatDate(item.created_at)}</small></span><span className="history-score">{item.risk.score == null ? "—" : Math.round(item.risk.score)}</span></button>)}</div> : historyError ? <div className="history-error"><strong>Geçmiş yüklenemedi</strong><span>{historyError}</span><small>frontend/.env.local içindeki ITI_API_KEY değerini backend/.env dosyasındaki API_KEY ile karşılaştırın ve Vite sunucusunu yeniden başlatın.</small></div> : <div className="history-empty">Henüz kayıtlı analiz yok.</div>}<div className="history-foot">Son 10 analiz gösteriliyor.</div></aside>
-        </div>
-        <footer><span>INTERNET TRUST INTELLIGENCE</span><span>INFRASTRUCTURE ANALYSIS · LOCAL DEVELOPMENT</span></footer>
+                {tab === "infrastructure" && (
+                  <div className="intelligence-content">
+                    <div className="technical-intro"><div><div className="section-overline">NETWORK INTELLIGENCE</div><h3>Alan adının internet altyapısı</h3></div><p>Bu kayıtlar sitenin internette hangi adresler ve ağ sağlayıcıları üzerinden hizmet verdiğini gösterir. Kayıt ülkesi fiziksel sunucu konumu anlamına gelmez.</p></div>
+                    <div className="infrastructure-strip">
+                      <div><span>DOMAIN</span><strong>{analysis.domain}</strong><small>İncelenen alan adı</small></div>
+                      <div><span>IP ADDRESSES</span><strong>{network.length}</strong><small>Bulunan adres</small></div>
+                      <div><span>NETWORKS (ASN)</span><strong>{uniqueAsns.size}</strong><small>Farklı ağ kimliği</small></div>
+                      <div><span>HOSTING / NETWORK</span><strong>{provider?.asn?.org_name || provider?.asn?.as_name || "Belirlenemedi"}</strong><small>Kaynak kayıtlarına göre</small></div>
+                      <div><span>REGISTRY COUNTRY</span><strong>{registryCountry || "—"}</strong><small>IP tahsis kayıt ülkesi</small></div>
+                    </div>
+                    <div className="network-heading"><h3>IP ve ağ kayıtları</h3><span>{network.length} kayıt</span></div>
+                    {network.length ? (
+                      <div className="network-table">
+                        <div className="network-table-head"><span>IP ADRESİ</span><span>TÜR</span><span>SAKLAMA SÜRESİ</span><span>AĞ KİMLİĞİ</span><span>AĞ SAĞLAYICISI</span></div>
+                        {network.map((item) => (
+                          <div className="network-row" key={item.ip + item.record_type}>
+                            <strong>{item.ip}</strong>
+                            <span>{item.record_type === "A" ? "IPv4" : item.record_type === "AAAA" ? "IPv6" : item.record_type}</span>
+                            <span>{item.ttl == null ? "—" : item.ttl + " sn"}</span>
+                            <span>{item.asn?.asn ? "AS" + item.asn.asn : "Bulunamadı"}</span>
+                            <span>{item.asn?.org_name || item.asn?.as_name || "Bilinmiyor"}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : <EmptyMessage text="Bu analiz için IP ve ASN kaydı bulunamadı." />}
+                  </div>
+                )}
+
+                {tab === "findings" && (
+                  <div className="intelligence-content">
+                    <div className="technical-intro"><div><div className="section-overline">OBSERVED INDICATORS</div><h3>Analiz bulguları</h3></div><p>Her bulgu, bir kontrol sonucunu açıklar. Bilgi etiketli kayıtlar altyapı özelliğidir; otomatik olarak tehdit veya güvenlik açığı anlamına gelmez.</p></div>
+                    {findings.length ? (
+                      <div className="finding-stream">
+                        {findings.map((finding, index) => {
+                          const guide = explainFinding(finding);
+                          return (
+                            <article className="finding-entry" key={finding.id}>
+                              <div className="finding-index">{String(index + 1).padStart(2, "0")}</div>
+                              <div className="finding-main">
+                                <div className="finding-meta"><span className={"severity-tag " + finding.severity}>{severityLabel(finding.severity)}</span><span>{categoryLabel(finding.category)}</span><code>{finding.code}</code></div>
+                                <h3>{guide.title}</h3>
+                                <p className="finding-meaning">{guide.meaning}</p>
+                                <div className="finding-explanations">
+                                  <div><strong>Neden bu sonucu gördüm?</strong><p>{guide.why}</p></div>
+                                  <div><strong>Ne yapmalıyım?</strong><p>{guide.next}</p></div>
+                                </div>
+                                <details className="technical-details"><summary>Teknik ayrıntılar ve ham gerekçe</summary><p>{finding.rationale}</p>{finding.affected.length > 0 && <p>İlgili kayıtlar: {finding.affected.join(", ")}</p>}</details>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    ) : <EmptyMessage text="Bu analiz için bulgu kaydı bulunamadı." />}
+                  </div>
+                )}
+
+                {tab === "evidence" && (
+                  <div className="intelligence-content">
+                    <div className="technical-intro"><div><div className="section-overline">VERIFIABLE SOURCES</div><h3>Kanıtlar ve veri kaynakları</h3></div><p>Buradaki kayıtlar, analiz bulgularının hangi gerçek DNS ve internet yönlendirme verilerine dayandığını gösterir.</p></div>
+                    {evidence?.source_summary?.length ? (
+                      <div className="source-ribbon">
+                        {evidence.source_summary.map((source) => (
+                          <div key={source.source_code}><span>{sourceLabel(source.source_code)}</span><strong>{source.evidence_count}</strong><small>{source.entity_count} ilgili kayıt</small><p>{sourceExplanation(source.source_code)}</p></div>
+                        ))}
+                      </div>
+                    ) : null}
+                    {evidence?.items.length ? (
+                      <div className="evidence-stream">
+                        {evidence.items.map((item, index) => (
+                          <article className="evidence-entry" key={item.id}>
+                            <span className="evidence-number">{String(index + 1).padStart(2, "0")}</span>
+                            <div><div className="finding-meta"><span className={"severity-tag " + item.severity}>{severityLabel(item.severity)}</span><code>{item.finding_code || "EVIDENCE"}</code></div><h4>{sourceLabel(item.source)}</h4><p>{sourceExplanation(item.source)}</p><div className="evidence-raw-summary">{item.description}</div><details className="technical-details"><summary>Ham kanıt kaydını göster</summary><pre>{JSON.stringify(item.raw || {}, null, 2)}</pre></details></div>
+                            <time>{formatDate(item.observed_at)}</time>
+                          </article>
+                        ))}
+                      </div>
+                    ) : <EmptyMessage text="Bu analiz için kanıt kaydı bulunamadı." />}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        ) : (
+          <section className="empty-workspace">
+            <div className="empty-orbit"><div className="empty-orbit-inner"><ShieldMark /></div><span className="empty-orbit-point one" /><span className="empty-orbit-point two" /><span className="empty-orbit-point three" /></div>
+            <div className="section-overline">YOUR INTELLIGENCE WORKSPACE</div>
+            <h2>Her domain bir hikâye anlatır.</h2>
+            <p>Bir alan adı girerek altyapı kayıtlarını, risk göstergelerini ve doğrulanabilir kanıtları keşfetmeye başlayın.</p>
+            <div className="empty-workspace-steps"><span>01 <b>Alan adını gir</b></span><i /><span>02 <b>Gerçek veriyi analiz et</b></span><i /><span>03 <b>Sonucu keşfet</b></span></div>
+          </section>
+        )}
+
+        <footer className="iti-footer"><span>INTERNET TRUST INTELLIGENCE</span><span>DOMAIN INTELLIGENCE ENGINE <i /> BUILT FOR CLARITY</span></footer>
       </main>
+
+      <aside className="history-rail">
+        <div className="history-rail-heading"><div><span className="section-overline">RECENT ACTIVITY</span><h3>Analysis history</h3></div><button onClick={() => void refreshHistory()} aria-label="Analiz geçmişini yenile" title="Yenile">↻</button></div>
+        {historyLoading ? <div className="rail-empty">Analiz geçmişi yükleniyor…</div> : history.length ? (
+          <div className="rail-history-list">
+            {history.map((item) => (
+              <button key={item.id} className={"rail-history-item " + (analysis?.id === item.id ? "selected" : "")} onClick={() => void selectAnalysis(item)} aria-pressed={analysis?.id === item.id}>
+                <span className={"history-indicator " + item.status} />
+                <span className="rail-history-copy"><strong>{item.domain}</strong><small>{formatDate(item.created_at)}</small></span>
+                <span className="rail-history-score">{item.risk.score == null ? "—" : Math.round(item.risk.score)}</span>
+              </button>
+            ))}
+          </div>
+        ) : historyError ? <div className="rail-error"><strong>Geçmiş yüklenemedi</strong><p>{historyError}</p></div> : <div className="rail-empty">Henüz kayıtlı analiz yok.</div>}
+        <div className="rail-history-foot">Son 10 analiz gösteriliyor.</div>
+        <div className="rail-methodology"><div className="section-overline">SCORING NOTE</div><p>Risk puanı altyapı göstergelerini, güvenilirlik puanı ise analiz verisinin kalitesini açıklar. İki puan birbirinin yerine geçmez.</p></div>
+      </aside>
     </div>
   );
 }
 
+function ShieldMark() {
+  return <svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2 35 8v12c0 10-6 17-15 22C11 37 5 30 5 20V8L20 2Z" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m13 22 5 5 10-12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+function NavIcon({ type }: { type: string }) {
+  const paths: Record<string, string> = {
+    grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8 9h16M12 3c2.5 2.5 3.5 5.5 3.5 9S14.5 18.5 12 21c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3Z",
+    network: "M12 5v5m0 4v5M5 12h14M12 12 5 5m7 7 7-7M12 12l7 7m-7-7-7 7",
+    layers: "m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5",
+    radar: "M12 12 19 5M12 3v2m9 7h-2M12 21v-2M3 12h2M5.6 5.6 7 7m10 10 1.4 1.4M12 7a5 5 0 1 0 5 5",
+    file: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+    chart: "M4 19V5m0 14h17M7 15l4-4 3 2 6-7",
+    settings: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M3 12h2m14 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  };
+  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[type] || paths.grid} /></svg>;
+}
+
 function StatusLine({ title, status, detail }: { title: string; status: string; detail?: string }) {
   const text = status === "online" ? "Bağlı" : status === "checking" ? "Kontrol ediliyor" : status === "unconfigured" ? "Yapılandırılmadı" : status === "auth-error" ? "API anahtarı gerekli" : "Bağlantı yok";
-  return <div className="status-line" title={detail || text}><span className={`status-light ${status}`} /><span>{title}</span><small>{text}</small></div>;
+  return <div className="connection-line" title={detail || text}><span className={"connection-dot " + status} /><span>{title}</span><small>{text}</small></div>;
 }
-function infoCountLabel(items: Finding[]) {
-  const info = items.filter((item) => item.severity === "info").length;
-  const review = items.length - info;
-  return `${info} bilgi · ${review} inceleme`;
+
+function EmptyMessage({ text }: { text: string }) {
+  return <div className="content-empty"><span>⌁</span><p>{text}</p></div>;
 }
-function Metric({ title, value, detail, tone, icon }: { title: string; value: string; detail: string; tone: string; icon: string }) {
-  return <div className={`metric-card ${tone}`}><div className="metric-top"><span>{title}</span><i>{icon}</i></div><strong>{value}</strong><small>{detail}</small></div>;
-}
-function EmptyMessage({ text }: { text: string }) { return <div className="inline-empty">{text}</div>; }
