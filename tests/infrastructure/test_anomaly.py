@@ -9,7 +9,7 @@ from modules.infrastructure.analyzers.config import AnalyzerConfig
 from modules.infrastructure.analyzers.engine import analyze
 from modules.infrastructure.analyzers.findings import severity_rank
 from modules.infrastructure.anomaly.detector import ANOMALY_RULES, detect_anomalies
-from modules.infrastructure.anomaly.history import load_history
+from app.services.infrastructure_history import load_history
 from modules.infrastructure.anomaly.snapshot import jaccard, snapshot_from_cleaned
 from modules.infrastructure.features.extractor import extract_features
 from modules.infrastructure.models import CleanAsn, CleanedCollection, CleanIP, DataQuality

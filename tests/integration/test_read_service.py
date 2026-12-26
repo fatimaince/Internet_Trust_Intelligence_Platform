@@ -2,7 +2,7 @@ from app.database.repositories import AnalysisRepository
 from app.services.infrastructure_analysis import request_analysis, run_analysis
 from app.services import infrastructure_read as rs
 from tests.fakes import FakeClient
-from tests.test_analysis_service import TABLES, good
+from tests.integration.test_analysis_service import TABLES, good
 
 
 def done():
