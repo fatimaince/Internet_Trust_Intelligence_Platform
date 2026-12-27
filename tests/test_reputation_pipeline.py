@@ -16,6 +16,8 @@ from modules.reputation.providers import (
     ProviderResult,
     ProviderError,
 )
+from modules.reputation.analyzers.engine import analyze_reputation
+from modules.reputation.analyzers.findings import ReputationAnalysis
 
 
 class FakeProvider(BaseProvider):
@@ -164,3 +166,171 @@ def test_reputation_pipeline_failed():
     assert normalized["phishing_normalized"] == 0.0
     assert normalized["malware_normalized"] == 0.0
     assert normalized["verdict_conflict"] == 0.0
+
+def test_full_pipeline_with_malicious_target():
+    assessment_id = str(uuid.uuid4())
+
+    providers = [
+        FakeProvider(
+            "virustotal",
+            ProviderResult(
+                provider="virustotal",
+                verdict="malicious",
+                threat_type="phishing",
+                phishing_indicators=["fake_login"],
+            ),
+        ),
+        FakeProvider(
+            "openphish",
+            ProviderResult(
+                provider="openphish",
+                verdict="malicious",
+                blacklist_matches=["openphish"],
+            ),
+        ),
+    ]
+
+    record = collect(
+        "example.com",
+        assessment_id,
+        providers,
+    )
+
+    original = deepcopy(record)
+
+    analysis = analyze_reputation(record)
+
+    assert isinstance(analysis, ReputationAnalysis)
+    assert analysis.collection_status == "success"
+    assert analysis.entity == "example.com"
+
+    assert str(analysis.assessment_id) == assessment_id
+
+    assert str(analysis.collection_id) == (
+        record["collection_id"]
+    )
+
+    codes = {
+        finding.code
+        for finding in analysis.findings
+    }
+
+    assert codes == {
+        "REP_MULTIPLE_MALICIOUS",
+        "REP_BLACKLIST_MATCH",
+        "REP_PHISHING_DETECTED",
+    }
+
+    assert analysis.findings[0].severity == "critical"
+
+    assert record == original
+
+
+def test_full_pipeline_with_harmless_target():
+    assessment_id = str(uuid.uuid4())
+
+    providers = [
+        FakeProvider(
+            "virustotal",
+            ProviderResult(
+                provider="virustotal",
+                verdict="harmless",
+            ),
+        ),
+        FakeProvider(
+            "alienvault_otx",
+            ProviderResult(
+                provider="alienvault_otx",
+                verdict="harmless",
+            ),
+        ),
+    ]
+
+    record = collect(
+        "example.com",
+        assessment_id,
+        providers,
+    )
+
+    analysis = analyze_reputation(record)
+
+    assert analysis.collection_status == "success"
+    assert analysis.findings == []
+    assert analysis.entity == "example.com"
+    assert str(analysis.assessment_id) == assessment_id
+
+
+def test_full_pipeline_with_partial_collection():
+    assessment_id = str(uuid.uuid4())
+
+    providers = [
+        FakeProvider(
+            "virustotal",
+            ProviderResult(
+                provider="virustotal",
+                verdict="malicious",
+            ),
+        ),
+        FakeProvider(
+            "openphish",
+            error=ProviderError("API unavailable"),
+        ),
+    ]
+
+    record = collect(
+        "example.com",
+        assessment_id,
+        providers,
+    )
+
+    analysis = analyze_reputation(record)
+
+    assert analysis.collection_status == "partial"
+
+    codes = {
+        finding.code
+        for finding in analysis.findings
+    }
+
+    assert codes == {
+        "REP_MALICIOUS_VERDICT",
+        "REP_PARTIAL_COLLECTION",
+    }
+
+    assert analysis.findings[0].severity == "high"
+
+
+def test_full_pipeline_with_failed_collection():
+    assessment_id = str(uuid.uuid4())
+
+    providers = [
+        FakeProvider(
+            "virustotal",
+            error=ProviderError("API unavailable"),
+        ),
+        FakeProvider(
+            "openphish",
+            error=ProviderError("Connection timeout"),
+        ),
+    ]
+
+    record = collect(
+        "example.com",
+        assessment_id,
+        providers,
+    )
+
+    analysis = analyze_reputation(record)
+
+    assert analysis.collection_status == "failed"
+    assert len(analysis.findings) == 1
+
+    finding = analysis.findings[0]
+
+    assert finding.code == "REP_INSUFFICIENT_DATA"
+    assert finding.category == "data_quality"
+    assert finding.severity == "info"
+
+    assert analysis.rules_evaluated == [
+        "REP_INSUFFICIENT_DATA",
+    ]
