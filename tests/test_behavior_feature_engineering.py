@@ -15,6 +15,13 @@ def cleaned_data():
         "response_time_seconds": 0.42,
         "https_enabled": True,
         "redirect_count": 1,
+        "redirect_chain": [
+            {
+                "from": "https://example.test/old",
+                "status_code": 301,
+                "to": "https://example.test/new",
+            }
+        ],
         "content_type": "text/html; charset=utf-8",
         "page_title": "Example Website",
         "security_headers": {
@@ -118,6 +125,7 @@ def test_redirect_detection(cleaned_data):
 
 def test_no_redirect(cleaned_data):
     cleaned_data["redirect_count"] = 0
+    cleaned_data["redirect_chain"] = []
 
     result = engineer_behavior_features(cleaned_data)
 
@@ -128,6 +136,38 @@ def test_https_feature(cleaned_data):
     result = engineer_behavior_features(cleaned_data)
 
     assert result["uses_https"] is True
+
+
+def test_explanatory_values_are_available_for_analysis_basis(cleaned_data):
+    result = engineer_behavior_features(cleaned_data)
+
+    assert result["status_code"] == 200
+    assert result["response_time_seconds"] == 0.42
+    assert result["content_type"] == "text/html; charset=utf-8"
+    assert result["page_title"] == "Example Website"
+    assert result["hsts_header"] == "max-age=31536000"
+    assert result["csp_header"] == "default-src 'self'"
+    assert result["redirect_count"] == 1
+
+
+def test_https_redirect_downgrade_feature(cleaned_data):
+    cleaned_data["redirect_chain"] = [
+        {
+            "from": "https://example.test/",
+            "status_code": 302,
+            "to": "http://example.test/landing",
+        }
+    ]
+
+    result = engineer_behavior_features(cleaned_data)
+
+    assert result["has_https_downgrade"] is True
+
+
+def test_https_redirect_downgrade_is_unknown_when_no_response_exists():
+    result = engineer_behavior_features(empty_raw_data("behavior"))
+
+    assert result["has_https_downgrade"] is None
 
 
 def test_missing_http_response():

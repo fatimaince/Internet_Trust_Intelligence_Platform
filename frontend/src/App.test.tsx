@@ -12,6 +12,7 @@ vi.mock("./services/api", () => ({
   getEvidence: vi.fn().mockResolvedValue({ items: [], source_summary: [] }),
   getNetwork: vi.fn().mockResolvedValue([]),
   startAnalysis: vi.fn(),
+  analyzeBehavior: vi.fn(),
 }));
 
 const savedAnalysis = {
@@ -146,5 +147,12 @@ describe("Infrastructure Analysis UI", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Infrastructure/ }));
     expect((await screen.findAllByText("Example Network")).length).toBeGreaterThan(0);
     expect(screen.getByText("192.0.2.10")).toBeTruthy();
+  });
+
+  it("opens Behavior Analysis inside the shared dashboard shell", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: /Behavior Analysis/ }));
+    expect(await screen.findByRole("heading", { name: "Behavior Analysis" })).toBeTruthy();
+    expect(screen.getByText(/risk\/confidence skoru uydurulmaz/i)).toBeTruthy();
   });
 });
