@@ -47,7 +47,8 @@ class BehaviorRawData(BaseModel):
 
     response_time_seconds: Optional[float] = Field(
         default=None,
-        ge=0
+        ge=0,
+        allow_inf_nan=False,
     )
 
     https_enabled: Optional[bool] = None

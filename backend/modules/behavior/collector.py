@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import time
+from uuid import UUID
 
 from pathlib import Path
 from typing import Optional, Union
@@ -20,7 +21,6 @@ from bs4 import BeautifulSoup
 from common.envelope import (
     CollectionEnvelope,
     empty_raw_data,
-    new_uuid,
     save_record,
 )
 
@@ -91,7 +91,7 @@ def _error_record(
 
 def collect(
     target_value: Optional[str],
-    assessment_id: Optional[str] = None,
+    assessment_id: str,
     timeout: float = DEFAULT_TIMEOUT,
     max_redirects: int = MAX_REDIRECTS,
     transport: Optional[BehaviorTransport] = None,
@@ -103,7 +103,12 @@ def collect(
     Bağlantı hataları failed veya partial olarak kaydedilir.
     """
 
-    assessment_id = assessment_id or new_uuid()
+    if not isinstance(assessment_id, str) or not assessment_id.strip():
+        raise ValueError("assessment_id geçerli, boş olmayan bir UUID olmalı")
+    try:
+        UUID(assessment_id)
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValueError("assessment_id geçerli, boş olmayan bir UUID olmalı") from exc
 
     try:
         target = parse_target(target_value)
@@ -300,7 +305,9 @@ def collect(
         assessment_id=assessment_id,
         module=MODULE_NAME,
         target=target.original,
-        sources=["httpx", "beautifulsoup4"],
+        # Contract v1.0 has not yet defined the canonical source name for an
+        # HTTP observation. Do not report implementation libraries as sources.
+        sources=[],
         collection_status=status,
         raw_data=validated_raw_data,
         error=error_message,
@@ -321,5 +328,4 @@ def save_json(
 __all__ = [
     "collect",
     "save_json",
-    "new_uuid",
 ]

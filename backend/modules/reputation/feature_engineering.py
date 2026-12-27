@@ -31,6 +31,19 @@ def extract_reputation_features(
     # Veriyi doğrula ve standartlaştırılmış bir kopya oluştur.
     data = clean_reputation_raw_data(cleaned_data)
 
+    return extract_features_from_cleaned(data)
+
+
+def extract_features_from_cleaned(
+    data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Önceden doğrulanmış ve temizlenmiş verilerden
+    Reputation özelliklerini üretir.
+
+    Temizleme işlemini tekrar gerçekleştirmez.
+    """
+
     indicators = data["indicators"]
 
     # Her veri kaynağının kararını bir kez değerlendir.

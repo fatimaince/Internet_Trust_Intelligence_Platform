@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import require_api_key
 from app.api.errors import api_error, register_error_handlers
+from app.api.behavior import router as behavior_router
 from app.api.infrastructure import router as infrastructure_router
 from app.core.config import get_settings
 from app.database.client import DatabaseNotConfiguredError, get_supabase
@@ -26,6 +27,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(infrastructure_router)
     app.include_router(domain_router)
+    app.include_router(behavior_router)
 
     @app.get("/health", tags=["system"])
     def health() -> dict:
