@@ -18,6 +18,7 @@ from modules.reputation.providers import (
 )
 from modules.reputation.analyzers.engine import analyze_reputation
 from modules.reputation.analyzers.findings import ReputationAnalysis
+from modules.reputation.anomaly.snapshot import snapshot_from_record
 
 
 class FakeProvider(BaseProvider):
@@ -334,3 +335,258 @@ def test_full_pipeline_with_failed_collection():
     assert analysis.rules_evaluated == [
         "REP_INSUFFICIENT_DATA",
     ]
+
+
+def _collect_anomaly_record(
+    day,
+    verdict,
+    *,
+    otx_available=True,
+):
+    """Farklı günlere ait örnek Reputation kayıtları oluşturur."""
+
+    providers = [
+        FakeProvider(
+            "virustotal",
+            ProviderResult(
+                provider="virustotal",
+                verdict=verdict,
+            ),
+        ),
+    ]
+
+    if otx_available:
+        providers.append(
+            FakeProvider(
+                "alienvault_otx",
+                ProviderResult(
+                    provider="alienvault_otx",
+                    verdict="harmless",
+                ),
+            )
+        )
+    else:
+        providers.append(
+            FakeProvider(
+                "alienvault_otx",
+                error=ProviderError("API unavailable"),
+            )
+        )
+
+    record = collect(
+        "example.com",
+        str(uuid.uuid4()),
+        providers,
+    )
+
+    record["collected_at"] = (
+        f"2026-12-{day:02d}T12:00:00Z"
+    )
+
+    return record
+
+def test_pipeline_detects_new_malicious_verdict():
+    previous = _collect_anomaly_record(
+        25,
+        "harmless",
+    )
+
+    current = _collect_anomaly_record(
+        26,
+        "malicious",
+    )
+
+    previous_snapshot = snapshot_from_record(previous)
+
+    analysis = analyze_reputation(
+        current,
+        history=[previous_snapshot],
+    )
+
+    codes = {
+        finding.code
+        for finding in analysis.findings
+    }
+
+    assert "REP_MALICIOUS_VERDICT" in codes
+    assert "REP_NEW_MALICIOUS_VERDICT" in codes
+    assert "REP_MALICIOUS_RATIO_SPIKE" in codes
+    assert "REP_NEW_VERDICT_CONFLICT" in codes
+
+    assert str(analysis.collection_id) == (
+        current["collection_id"]
+    )
+
+
+def test_pipeline_unchanged_risk_is_not_new_anomaly():
+    previous = _collect_anomaly_record(
+        25,
+        "malicious",
+    )
+
+    current = _collect_anomaly_record(
+        26,
+        "malicious",
+    )
+
+    analysis = analyze_reputation(
+        current,
+        history=[snapshot_from_record(previous)],
+    )
+
+    codes = {
+        finding.code
+        for finding in analysis.findings
+    }
+
+    assert "REP_MALICIOUS_VERDICT" in codes
+    assert "REP_NEW_MALICIOUS_VERDICT" not in codes
+    assert "REP_MALICIOUS_RATIO_SPIKE" not in codes
+    assert "REP_NO_BASELINE" not in codes
+
+    assert not any(
+        finding.is_anomaly
+        for finding in analysis.findings
+    )
+
+
+def test_pipeline_partial_collection_with_history():
+    previous = _collect_anomaly_record(
+        25,
+        "harmless",
+    )
+
+    current = _collect_anomaly_record(
+        26,
+        "malicious",
+        otx_available=False,
+    )
+
+    analysis = analyze_reputation(
+        current,
+        history=[snapshot_from_record(previous)],
+    )
+
+    codes = {
+        finding.code
+        for finding in analysis.findings
+    }
+
+    assert analysis.collection_status == "partial"
+    assert "REP_PARTIAL_COLLECTION" in codes
+    assert "REP_MALICIOUS_VERDICT" in codes
+    assert "REP_NEW_MALICIOUS_VERDICT" in codes
+
+    # Tek ortak sağlayıcı oran karşılaştırması için yetersiz.
+    assert "REP_MALICIOUS_RATIO_SPIKE" not in codes
+    assert "REP_MALICIOUS_RATIO_SPIKE" not in (
+        analysis.rules_evaluated
+    )
+
+
+def test_pipeline_uses_comparable_history_per_rule():
+    older = _collect_anomaly_record(
+        24,
+        "harmless",
+    )
+
+    recent = _collect_anomaly_record(
+        25,
+        "harmless",
+        otx_available=False,
+    )
+
+    current = _collect_anomaly_record(
+        26,
+        "malicious",
+    )
+
+    analysis = analyze_reputation(
+        current,
+        history=[
+            snapshot_from_record(older),
+            snapshot_from_record(recent),
+        ],
+    )
+
+    anomalies = {
+        finding.code: finding
+        for finding in analysis.findings
+        if finding.is_anomaly
+    }
+
+    verdict_change = anomalies[
+        "REP_NEW_MALICIOUS_VERDICT"
+    ]
+
+    ratio_spike = anomalies[
+        "REP_MALICIOUS_RATIO_SPIKE"
+    ]
+
+    assert verdict_change.basis[
+        "previous_collection_id"
+    ] == recent["collection_id"]
+
+    assert ratio_spike.basis[
+        "previous_collection_id"
+    ] == older["collection_id"]
+
+
+def test_pipeline_empty_history_preserves_risk():
+    current = _collect_anomaly_record(
+        26,
+        "malicious",
+    )
+
+    analysis = analyze_reputation(
+        current,
+        history=[],
+    )
+
+    codes = {
+        finding.code
+        for finding in analysis.findings
+    }
+
+    assert "REP_MALICIOUS_VERDICT" in codes
+    assert "REP_NO_BASELINE" in codes
+
+    assert not any(
+        finding.is_anomaly
+        for finding in analysis.findings
+    )
+
+
+def test_pipeline_failed_collection_with_history():
+    previous = _collect_anomaly_record(
+        25,
+        "harmless",
+    )
+
+    current = collect(
+        "example.com",
+        str(uuid.uuid4()),
+        [
+            FakeProvider(
+                "virustotal",
+                error=ProviderError("API unavailable"),
+            ),
+        ],
+    )
+
+    analysis = analyze_reputation(
+        current,
+        history=[snapshot_from_record(previous)],
+    )
+
+    assert analysis.collection_status == "failed"
+
+    assert [
+        finding.code
+        for finding in analysis.findings
+    ] == ["REP_INSUFFICIENT_DATA"]
+
+    assert not any(
+        finding.is_anomaly
+        for finding in analysis.findings
+    )

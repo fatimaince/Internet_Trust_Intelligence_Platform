@@ -1,11 +1,19 @@
-"""Reputation modülünün risk analiz motoru."""
+"""Reputation modülünün risk ve anomali analiz motoru."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from typing import Any
 
 from common.envelope import CollectionEnvelope
+
+from ..anomaly.config import AnomalyConfig
+from ..anomaly.detector import evaluate_reputation_anomalies
+from ..anomaly.snapshot import (
+    ReputationSnapshot,
+    snapshot_from_cleaned,
+)
 
 from ..cleaner import clean_reputation_raw_data
 from ..feature_engineering import extract_features_from_cleaned
@@ -28,12 +36,7 @@ SEVERITY_ORDER = {
 def _sort_findings(
     findings: list[ReputationFinding],
 ) -> list[ReputationFinding]:
-    """
-    Bulguları önem derecesine göre sıralar.
-
-    Aynı önem seviyesindeki bulgular,
-    kural koduna göre alfabetik sıralanır.
-    """
+    """Bulguları önem derecesine ve kural koduna göre sıralar."""
 
     return sorted(
         findings,
@@ -47,12 +50,7 @@ def _sort_findings(
 def _validate_record(
     record: dict[str, Any],
 ) -> CollectionEnvelope:
-    """
-    Ortak JSON kaydını doğrular.
-
-    Yalnızca Reputation modülüne ait
-    veri toplama kayıtlarını kabul eder.
-    """
+    """Ortak JSON kaydını doğrular."""
 
     if "collection_id" not in record:
         raise ValueError(
@@ -71,18 +69,14 @@ def _validate_record(
 
 def analyze_reputation(
     record: dict[str, Any],
+    *,
+    history: Iterable[ReputationSnapshot] | None = None,
+    anomaly_config: AnomalyConfig | None = None,
 ) -> ReputationAnalysis:
     """
     Reputation veri toplama kaydını analiz eder.
 
-    İşlem adımları:
-    1. Ortak JSON doğrulaması
-    2. Veri temizleme
-    3. Özellik çıkarımı
-    4. Risk kurallarının değerlendirilmesi
-    5. Bulguların sıralanması
-    6. Analiz sonucunun oluşturulması
-
+    Geçmiş kayıtlar sağlandığında anomali tespiti yapar.
     Orijinal veri toplama kaydını değiştirmez.
     Risk veya güvenilirlik puanı hesaplamaz.
     """
@@ -90,7 +84,7 @@ def analyze_reputation(
     # 1. Ortak JSON kaydını doğrula.
     envelope = _validate_record(record)
 
-       # 2. Analiz edilecek veriyi belirle.
+    # 2. Analiz edilecek veriyi belirle.
     if envelope.collection_status == "failed":
         raw_data = {}
 
@@ -100,19 +94,17 @@ def analyze_reputation(
 
     else:
         raw_data = envelope.raw_data
-
         rules_evaluated = list(RULE_SEVERITIES)
 
     # 3. Veriyi yalnızca bir kez temizle.
     cleaned_data = clean_reputation_raw_data(raw_data)
 
-    # 4. Temizlenmiş veriden özellikleri çıkar.
+    # 4. Özellikleri çıkar.
     features = extract_features_from_cleaned(
         cleaned_data
     )
 
-
-    # 5. Risk kurallarını çalıştır.
+    # 5. Risk kurallarını değerlendir.
     findings = evaluate_reputation_rules(
         entity=envelope.target,
         collection_status=envelope.collection_status,
@@ -120,10 +112,32 @@ def analyze_reputation(
         features=features,
     )
 
-    # 6. Bulguları önem derecesine göre sırala.
+    # 6. Geçmiş veri sağlandığında anomali analizi yap.
+    if (
+        history is not None
+        and envelope.collection_status != "failed"
+    ):
+        current_snapshot = snapshot_from_cleaned(
+            envelope,
+            cleaned_data,
+        )
+
+        anomaly_findings, anomaly_rules = (
+            evaluate_reputation_anomalies(
+                current_snapshot,
+                history,
+                config=anomaly_config,
+            )
+        )
+
+        findings.extend(anomaly_findings)
+
+        rules_evaluated.extend(anomaly_rules)
+
+    # 7. Bütün bulguları birlikte sırala.
     sorted_findings = _sort_findings(findings)
 
-    # 7. Analiz sonucunu oluştur.
+    # 8. Analiz sonucunu oluştur.
     return ReputationAnalysis(
         assessment_id=envelope.assessment_id,
         collection_id=envelope.collection_id,
