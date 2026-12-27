@@ -4,7 +4,7 @@ import uuid
 from copy import deepcopy
 
 import pytest
-
+from modules.reputation.normalizer import normalize_reputation_features
 from common.envelope import CollectionEnvelope
 from modules.reputation.collector import collect
 from modules.reputation.cleaner import clean_reputation_raw_data
@@ -80,6 +80,17 @@ def test_reputation_pipeline_success():
     assert features["phishing_indicator_count"] == 1
     assert features["has_verdict_conflict"] is True
 
+    normalized = normalize_reputation_features(features)
+
+    assert normalized["malicious_ratio"] == pytest.approx(0.5)
+    assert normalized["suspicious_ratio"] == pytest.approx(0.0)
+    assert normalized["harmless_ratio"] == pytest.approx(0.5)
+    assert normalized["unknown_ratio"] == pytest.approx(0.0)
+    assert normalized["blacklist_normalized"] == pytest.approx(0.5)
+    assert normalized["phishing_normalized"] == pytest.approx(0.5)
+    assert normalized["malware_normalized"] == pytest.approx(0.0)
+    assert normalized["verdict_conflict"] == 1.0
+
     assert record == original
 
 
@@ -112,6 +123,14 @@ def test_reputation_pipeline_partial():
     assert features["suspicious_count"] == 1
     assert features["suspicious_ratio"] == 1.0
 
+    normalized = normalize_reputation_features(features)
+
+    assert normalized["malicious_ratio"] == 0.0
+    assert normalized["suspicious_ratio"] == 1.0
+    assert normalized["harmless_ratio"] == 0.0
+    assert normalized["unknown_ratio"] == 0.0
+    assert normalized["verdict_conflict"] == 0.0
+
 
 def test_reputation_pipeline_failed():
     assessment_id = str(uuid.uuid4())
@@ -134,3 +153,14 @@ def test_reputation_pipeline_failed():
     assert features["malicious_ratio"] is None
     assert features["suspicious_ratio"] is None
     assert features["has_verdict_conflict"] is False
+
+    normalized = normalize_reputation_features(features)
+
+    assert normalized["malicious_ratio"] is None
+    assert normalized["suspicious_ratio"] is None
+    assert normalized["harmless_ratio"] is None
+    assert normalized["unknown_ratio"] is None
+    assert normalized["blacklist_normalized"] == 0.0
+    assert normalized["phishing_normalized"] == 0.0
+    assert normalized["malware_normalized"] == 0.0
+    assert normalized["verdict_conflict"] == 0.0
