@@ -7,6 +7,13 @@ import pytest
 from modules.behavior import collector
 from modules.behavior.targets import Target
 
+ASSESSMENT_ID = "11111111-1111-4111-8111-111111111111"
+
+
+def collect_with_test_assessment(target, **kwargs):
+    return collector.collect(target, assessment_id=ASSESSMENT_ID, **kwargs)
+
+
 @pytest.fixture
 def mock_http(monkeypatch):
     """Gerçek internet bağlantısı olmadan HTTP yanıtlarını taklit eder."""
@@ -56,11 +63,12 @@ def test_http_200_success(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     assert record["collection_status"] == "success"
     assert record["raw_data"]["status_code"] == 200
     assert record["module"] == "behavior"
+    assert record["sources"] == []
 
 
 def test_http_404_is_successful_collection(mock_http):
@@ -73,7 +81,7 @@ def test_http_404_is_successful_collection(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     assert record["collection_status"] == "success"
     assert record["raw_data"]["status_code"] == 404
@@ -96,7 +104,7 @@ def test_security_headers_are_collected(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     raw = record["raw_data"]
 
@@ -104,6 +112,7 @@ def test_security_headers_are_collected(mock_http):
     assert raw["security_headers"]["hsts"] == "max-age=31536000"
     assert raw["security_headers"]["csp"] == "default-src 'self'"
     assert raw["page_title"] == "Test Page"
+    assert record["sources"] == []
 
 
 def test_redirect_chain_is_collected(mock_http):
@@ -123,7 +132,7 @@ def test_redirect_chain_is_collected(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     raw = record["raw_data"]
 
@@ -142,11 +151,12 @@ def test_connection_error_returns_failed(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     assert record["collection_status"] == "failed"
     assert record["raw_data"]["status_code"] is None
     assert record["error"] is not None
+    assert record["sources"] == []
 
 
 def test_body_limit_marks_partial(mock_http):
@@ -160,7 +170,7 @@ def test_body_limit_marks_partial(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     assert record["collection_status"] == "partial"
     assert "1 MB" in record["error"]
@@ -177,7 +187,7 @@ def test_body_exactly_at_limit_is_not_truncated(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     assert record["collection_status"] == "success"
     assert record["error"] is None
@@ -185,13 +195,15 @@ def test_body_exactly_at_limit_is_not_truncated(mock_http):
 
 @pytest.mark.parametrize("target", [None, "   ", "file:///etc/passwd"])
 def test_invalid_target_returns_failed_envelope_without_raising(target):
-    record = collector.collect(target)
+    record = collect_with_test_assessment(target)
 
     assert record["collection_status"] == "failed"
     assert record["module"] == "behavior"
     expected_target = "(boş)" if target is None or not target.strip() else target
     assert record["target"] == expected_target
     assert record["raw_data"]["status_code"] is None
+    if target is None or not target.strip() or target == "file:///etc/passwd":
+        assert record["sources"] == []
 
 
 def test_redirect_limit_keeps_last_observed_redirect(mock_http):
@@ -205,7 +217,7 @@ def test_redirect_limit_keeps_last_observed_redirect(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect(
+    record = collect_with_test_assessment(
         "https://example.com", max_redirects=1, transport=transport
     )
     raw = record["raw_data"]
@@ -250,7 +262,7 @@ def test_each_followed_redirect_uses_freshly_validated_addresses(monkeypatch):
                 response.close()
 
     transport = RedirectTransport()
-    record = collector.collect(
+    record = collect_with_test_assessment(
         "https://one.example/start", transport=transport
     )
 
@@ -268,7 +280,7 @@ def test_http_status_and_response_time(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     raw = record["raw_data"]
 
@@ -286,11 +298,36 @@ def test_record_uses_common_schema(mock_http):
 
     transport = mock_http(handler)
 
-    record = collector.collect("https://example.com", transport=transport)
+    record = collect_with_test_assessment("https://example.com", transport=transport)
 
     assert record["schema_version"] == "1.0"
     assert record["module"] == "behavior"
     assert record["collection_id"]
-    assert record["assessment_id"]
+    assert record["assessment_id"] == ASSESSMENT_ID
     assert record["normalized_data"] is None
     assert record["analysis_result"] is None
+
+
+def test_collector_requires_assessment_id():
+    with pytest.raises(TypeError, match="assessment_id"):
+        collector.collect("https://example.com")
+
+
+@pytest.mark.parametrize("assessment_id", ["", "   "])
+def test_collector_rejects_empty_assessment_id_before_collection(assessment_id):
+    with pytest.raises(ValueError, match="assessment_id"):
+        collector.collect("https://example.com", assessment_id=assessment_id)
+
+
+def test_collector_accepts_explicit_valid_assessment_id(mock_http):
+    transport = mock_http(
+        lambda request: httpx.Response(200, text="OK", request=request)
+    )
+
+    record = collector.collect(
+        "https://example.com",
+        assessment_id=ASSESSMENT_ID,
+        transport=transport,
+    )
+
+    assert record["assessment_id"] == ASSESSMENT_ID

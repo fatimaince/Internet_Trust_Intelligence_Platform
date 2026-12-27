@@ -67,6 +67,19 @@ def test_rejects_negative_response_time():
         validate_behavior_raw_data(raw_data)
 
 
+@pytest.mark.parametrize(
+    "response_time",
+    [float("nan"), float("inf"), float("-inf")],
+    ids=["nan", "positive-infinity", "negative-infinity"],
+)
+def test_rejects_non_finite_response_time(response_time):
+    raw_data = empty_raw_data("behavior")
+    raw_data["response_time_seconds"] = response_time
+
+    with pytest.raises(ValidationError, ):
+        validate_behavior_raw_data(raw_data)
+
+
 def test_rejects_negative_redirect_count():
     raw_data = empty_raw_data("behavior")
     raw_data["redirect_count"] = -1

@@ -3,9 +3,10 @@ import {
   AnalysisView, EvidenceResponse, Finding, NetworkIp, getAnalyses, getAnalysis,
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
+import BehaviorWorkspace from "./BehaviorWorkspace";
 import "./styles.css";
 
-type Tab = "overview" | "infrastructure" | "findings" | "evidence";
+type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
@@ -545,7 +546,7 @@ export default function App() {
   };
 
   return (
-    <div className="iti-shell">
+    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : "")}>
       <aside className="iti-sidebar">
         <a className="iti-brand" href="#top" aria-label="Internet Trust Intelligence ana sayfa">
           <span className="iti-brand-mark"><ShieldMark /></span>
@@ -555,7 +556,8 @@ export default function App() {
         <div className="sidebar-section-label">WORKSPACE</div>
         <nav className="iti-nav" aria-label="Ana gezinme">
           <button className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
-          <button className="nav-active" onClick={() => navigate("overview")}><NavIcon type="globe" /> Domain Analysis <span className="nav-live" /></button>
+          <button className={tab === "behavior" ? "" : "nav-active"} onClick={() => navigate("overview")}><NavIcon type="globe" /> Domain Analysis {tab !== "behavior" && <span className="nav-live" />}</button>
+          <button className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
           <button className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
           <button className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
           <button className="nav-soon" disabled title="Bu modül henüz etkin değil"><NavIcon type="radar" /> Threat Intelligence <small>SOON</small></button>
@@ -576,12 +578,13 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="iti-main" id="top">
+      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : "")} id="top">
         <header className="topbar">
-          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>DOMAIN ANALYSIS</strong></div>
+          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
           <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
         </header>
 
+        {tab === "behavior" && <BehaviorWorkspace />}
         <section className="hero-intelligence">
           <div className="hero-copy">
             <div className="hero-kicker"><span className="kicker-line" /> DIGITAL TRUST / MODULE 02</div>
