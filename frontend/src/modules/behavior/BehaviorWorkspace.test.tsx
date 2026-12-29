@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import BehaviorWorkspace from "./BehaviorWorkspace";
-import { analyzeBehavior, type BehaviorAnalyzeResponse } from "./services/api";
+import { analyzeBehavior } from "./services/api";
+import type { BehaviorAnalyzeResponse } from "./types/api";
 
 vi.mock("./services/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./services/api")>();
@@ -105,6 +106,29 @@ describe("BehaviorWorkspace", () => {
     expect(screen.queryByText("0 ms")).toBeNull();
   });
 
+  it("lists risk contributions first without mutating the response", async () => {
+    const findings = [result.analysis.findings[0], {
+      ...result.analysis.findings[0], code: "CSP_MISSING", title: "CSP eksik",
+    }];
+    vi.mocked(analyzeBehavior).mockResolvedValue({
+      ...result, analysis: { ...result.analysis, findings }, risk_score: 5,
+      risk_contributions: { CSP_MISSING: 5 },
+    });
+    render(<BehaviorWorkspace initialTarget="example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect((await screen.findAllByRole("article"))[0].textContent).toContain("CSP eksik");
+    expect(findings[0].code).toBe("HTTPS_ENABLED");
+  });
+
+  it("does not offer retry or expose server details for forbidden requests", async () => {
+    vi.mocked(analyzeBehavior).mockRejectedValueOnce(Object.assign(new Error("internal host"), { status: 403 }));
+    render(<BehaviorWorkspace initialTarget="example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("erişim izninizi");
+    expect(screen.queryByText(/internal host/)).toBeNull();
+    expect(screen.queryByText("Tekrar dene")).toBeNull();
+  });
+
   it("rejects unsupported schemes locally", async () => {
     render(<BehaviorWorkspace initialTarget="ftp://example.com" />);
     fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
@@ -113,13 +137,16 @@ describe("BehaviorWorkspace", () => {
   });
 
   it("shows API errors without inventing a result", async () => {
-    vi.mocked(analyzeBehavior).mockRejectedValue(new Error("Özel IP hedefleri analiz edilemez."));
+    vi.mocked(analyzeBehavior).mockRejectedValueOnce(new Error("private connection details")).mockResolvedValueOnce(result);
     render(<BehaviorWorkspace />);
     fireEvent.change(screen.getByRole("textbox", { name: "Analiz edilecek URL veya domain" }), {
       target: { value: "http://127.0.0.1/" },
     });
     fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını analiz et/ }));
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByText("Özel IP hedefleri analiz edilemez.")).toBeTruthy();
+    expect(screen.queryByText(/private connection/)).toBeNull();
+    expect(screen.getAllByText("Analiz tamamlanamadı")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Tekrar dene" }));
+    expect(await screen.findByText("210 ms")).toBeTruthy();
   });
 });

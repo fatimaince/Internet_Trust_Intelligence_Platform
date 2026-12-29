@@ -1,9 +1,9 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AnalysisView, EvidenceResponse, Finding, NetworkIp, getAnalyses, getAnalysis,
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
-import BehaviorWorkspace from "./BehaviorWorkspace";
+import BehaviorWorkspace from "./modules/behavior";
 import InfrastructureWorkspace from "./modules/infrastructure";
 import "./styles.css";
 
@@ -357,6 +357,36 @@ export default function App() {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [evidence, setEvidence] = useState<EvidenceResponse | null>(null);
   const [network, setNetwork] = useState<NetworkIp[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const dismiss = (event: Event) => {
+      const target = event.target as Node;
+      if (!menu.current?.contains(target) && !menuButton.current?.contains(target)) setMenuOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const close = () => setMenuOpen(false);
+    const desktop = window.matchMedia?.("(min-width: 821px)");
+    desktop?.addEventListener("change", close);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      desktop?.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menuOpen]);
+
   const [tab, setTab] = useState<Tab>("overview");
   const [health, setHealth] = useState<"checking" | "online" | "offline">("checking");
   const [dbHealth, setDbHealth] = useState<"checking" | "online" | "offline" | "unconfigured" | "auth-error">("checking");
@@ -540,6 +570,10 @@ export default function App() {
   const trendPath = trendPoints.map((point) => point.x + "," + point.y).join(" ");
 
   const navigate = (destination: Tab) => {
+    if (menuOpen) {
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    }
     setTab(destination);
     if (destination === "infrastructure") window.location.hash = "#/";
     if (destination === "overview") {
@@ -557,23 +591,31 @@ export default function App() {
           <span className="iti-brand-copy"><strong>INTERNET TRUST</strong><small>INTELLIGENCE PLATFORM</small></span>
         </a>
 
-        <div className="sidebar-section-label">WORKSPACE</div>
-        <nav className="iti-nav" aria-label="Ana gezinme">
-          <button className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
-          <button className={tab === "behavior" ? "" : "nav-active"} onClick={() => navigate("overview")}><NavIcon type="globe" /> Domain Analysis {tab !== "behavior" && <span className="nav-live" />}</button>
-          <button className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
-          <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
-          <button onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
-          <button className="nav-soon" disabled title="Bu modül henüz etkin değil"><NavIcon type="radar" /> Threat Intelligence <small>SOON</small></button>
-          <button className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
-          <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
-        </nav>
+        <button type="button" className="iti-menu-toggle" ref={menuButton}
+          aria-controls="iti-navigation" aria-expanded={menuOpen}
+          aria-label={menuOpen ? "Menüyü kapat" : "Menüyü aç"}
+          onClick={() => setMenuOpen(open => !open)}>
+          <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span> Menü
+        </button>
+        <div id="iti-navigation" ref={menu} className={"iti-navigation" + (menuOpen ? " is-open" : "")}>
+          <div className="sidebar-section-label">WORKSPACE</div>
+          <nav className="iti-nav" aria-label="Ana gezinme">
+            <button aria-current={tab === "overview" ? "page" : undefined} className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
+            <button className={tab === "behavior" ? "" : "nav-active"} onClick={() => navigate("overview")}><NavIcon type="globe" /> Domain Analysis {tab !== "behavior" && <span className="nav-live" />}</button>
+            <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
+            <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
+            <button onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
+            <button className="nav-soon" disabled title="Bu modül henüz etkin değil"><NavIcon type="radar" /> Threat Intelligence <small>SOON</small></button>
+            <button aria-current={tab === "evidence" ? "page" : undefined} className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
+            <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
+          </nav>
 
-        <div className="sidebar-section-label secondary-label">SYSTEM</div>
-        <nav className="iti-nav system-nav" aria-label="Sistem menüsü">
-          <button className="nav-soon" disabled title="Ayarlar henüz etkin değil"><NavIcon type="settings" /> Settings <small>SOON</small></button>
-        </nav>
+          <div className="sidebar-section-label secondary-label">SYSTEM</div>
+          <nav className="iti-nav system-nav" aria-label="Sistem menüsü">
+            <button className="nav-soon" disabled title="Ayarlar henüz etkin değil"><NavIcon type="settings" /> Settings <small>SOON</small></button>
+          </nav>
 
+        </div>
         <div className="sidebar-bottom">
           <div className="sidebar-section-label">CONNECTION STATUS</div>
           <StatusLine title="Backend API" status={health} />

@@ -24,7 +24,7 @@ vi.mock("./services/api", () => ({
   getEvidence: vi.fn().mockResolvedValue({ items: [], source_summary: [] }),
   getNetwork: vi.fn().mockResolvedValue([]),
   startAnalysis: vi.fn(),
-  analyzeBehavior: vi.fn(),
+  request: vi.fn(),
 }));
 
 const savedAnalysis = {
@@ -140,6 +140,25 @@ describe("Infrastructure Analysis UI", () => {
     expect(screen.getByRole("heading", { name: "Analiz geçmişi" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Ana çalışma alanına dön/ }));
     expect(await screen.findByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
+  });
+
+  it("closes the shared menu on escape, outside press and module selection", async () => {
+    render(<App />);
+    const toggle = screen.getByRole("button", { name: "Menüyü aç" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    fireEvent.pointerDown(document.body);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    const behavior = screen.getByRole("button", { name: /Behavior Analysis/ });
+    fireEvent.click(behavior);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(behavior.getAttribute("aria-current")).toBe("page");
+    expect(await screen.findByRole("heading", { name: "Behavior Analysis" })).toBeTruthy();
   });
 
   it("opens Behavior Analysis inside the shared dashboard shell", async () => {
