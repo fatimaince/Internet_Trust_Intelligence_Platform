@@ -61,7 +61,6 @@ def main() -> int:
         from app.database.finding_store import save_findings
         from app.database.score_store import save_scores
         from app.database.repositories import AnalysisRepository
-
         client = get_supabase()
         ensure_sources(client)                       # kaynak kayıt defterini garanti altına al
         analyses = AnalysisRepository(client)

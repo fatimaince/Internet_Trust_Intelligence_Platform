@@ -1,4 +1,4 @@
-"""Infrastructure modÃ¼lÃ¼ ortak veri modelleri (yalnÄ±zca standart kÃ¼tÃ¼phane)."""
+"""Infrastructure modülü ortak veri modelleri (yalnızca standart kütüphane)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,7 +15,7 @@ class ResolvedIP:
 
 @dataclass(frozen=True)
 class CollectionIssue:
-    """Toplama sÄ±rasÄ±nda oluÅŸan hata/uyarÄ± (collection_errors tablosuna yazÄ±lÄ±r)."""
+    """Toplama sırasında oluşan hata/uyarı (collection_errors tablosuna yazılır)."""
     stage: str
     entity: str | None
     error_type: str
@@ -28,18 +28,18 @@ class AsnInfo:
     lookup_status: str            # 'ok' | 'not_found' | 'error'
     collected_at: datetime
     query_name: str | None = None
-    asn: int | None = None        # birincil origin ASN; Ã§oklu origin varsa ilki
+    asn: int | None = None        # birincil origin ASN; çoklu origin varsa ilki
     origin_asns: list[int] = field(default_factory=list)
     bgp_prefix: str | None = None
-    country_code: str | None = None   # REGISTRY kaydÄ±, fiziksel konum DEÄÄ°L
+    country_code: str | None = None   # REGISTRY kaydı, fiziksel konum DEĞİL
     registry: str | None = None
     allocated_on: str | None = None
     as_name: str | None = None
     org_name: str | None = None
     error_message: str | None = None
     warnings: list[str] = field(default_factory=list)
-    raw_origin: list[str] = field(default_factory=list)   # kanÄ±t iÃ§in ham Cymru origin TXT satÄ±rlarÄ±
-    raw_asn: str | None = None                            # kanÄ±t iÃ§in ham AS aÃ§Ä±klama TXT satÄ±rÄ±
+    raw_origin: list[str] = field(default_factory=list)   # kanıt için ham Cymru origin TXT satırları
+    raw_asn: str | None = None                            # kanıt için ham AS açıklama TXT satırı
 
 
 @dataclass
@@ -52,10 +52,10 @@ class CollectionResult:
     issues: list[CollectionIssue] = field(default_factory=list)
 
 
-# ---------------- AÅŸama 4: temizlenmiÅŸ veri modelleri ----------------
+# ---------------- Aşama 4: temizlenmiş veri modelleri ----------------
 @dataclass
 class CleanIP:
-    ip: str                       # kanonik (sÄ±kÄ±ÅŸtÄ±rÄ±lmÄ±ÅŸ) biÃ§im
+    ip: str                       # kanonik (sıkıştırılmış) biçim
     version: int
     record_type: str
     ttl: int | None
@@ -73,7 +73,7 @@ class CleanAsn:
     origin_asns: list[int] = field(default_factory=list)
     asn_class: str | None = None  # public | private | documentation | reserved | as_trans
     bgp_prefix: str | None = None
-    country_code: str | None = None   # registry Ã¼lkesi, fiziksel konum DEÄÄ°L
+    country_code: str | None = None   # registry ülkesi, fiziksel konum DEĞİL
     registry: str | None = None
     allocated_on: str | None = None
     as_name: str | None = None
@@ -88,7 +88,7 @@ class CleanAsn:
 
 @dataclass
 class DataQuality:
-    """Ham veri kalitesi sayaÃ§larÄ±. Bu bir Confidence Score DEÄÄ°LDÄ°R; Confidence ayrÄ±ca (AÅŸama 8) hesaplanÄ±r."""
+    """Ham veri kalitesi sayaçları. Bu bir Confidence Score DEĞİLDİR; Confidence ayrıca (Aşama 8) hesaplanır."""
     ips_received: int = 0
     ips_valid: int = 0
     ips_invalid: int = 0
@@ -113,5 +113,5 @@ class CleanedCollection:
     dns_status: str
     ips: list[CleanIP] = field(default_factory=list)
     asns: list[CleanAsn] = field(default_factory=list)
-    issues: list[CollectionIssue] = field(default_factory=list)   # toplama + temizleme sorunlarÄ±
+    issues: list[CollectionIssue] = field(default_factory=list)   # toplama + temizleme sorunları
     quality: DataQuality = field(default_factory=DataQuality)

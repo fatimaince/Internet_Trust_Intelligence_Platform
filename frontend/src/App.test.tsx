@@ -3,6 +3,18 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
 import { getAnalyses, getAnalysis, getEvidence, getFindings, getNetwork } from "./services/api";
 
+vi.mock("./modules/infrastructure/services/api.ts", () => ({
+  api: {
+    listAnalyses: vi.fn().mockResolvedValue([]),
+    analyze: vi.fn(),
+    getAnalysis: vi.fn(),
+    getFindings: vi.fn().mockResolvedValue([]),
+    getEvidence: vi.fn().mockResolvedValue({ items: [], source_summary: [] }),
+    getNetwork: vi.fn().mockResolvedValue([]),
+    getModuleResult: vi.fn(),
+  },
+}));
+
 vi.mock("./services/api", () => ({
   getHealth: vi.fn().mockResolvedValue({ status: "ok", supabase_configured: true }),
   getDatabaseHealth: vi.fn().mockResolvedValue({ ok: true }),
@@ -121,32 +133,13 @@ describe("Infrastructure Analysis UI", () => {
     expect(screen.getByRole("button", { name: /Reports/ }).hasAttribute("disabled")).toBe(true);
   });
 
-  it("switches to infrastructure data without leaving the analysis workspace", async () => {
-    vi.mocked(getAnalyses).mockResolvedValue([savedAnalysis]);
-    vi.mocked(getAnalysis).mockResolvedValue(savedAnalysis);
-    vi.mocked(getNetwork).mockResolvedValue([
-      {
-        ip: "192.0.2.10",
-        version: 4,
-        record_type: "A",
-        ttl: 300,
-        flags: [],
-        asn: {
-          lookup_status: "ok",
-          asn: 64500,
-          origin_asns: [64500],
-          missing_fields: [],
-          flags: [],
-          org_name: "Example Network"
-        }
-      }
-    ]);
+  it("opens the ZIP's Infrastructure workspace and can return to the multi-module dashboard", async () => {
     render(<App />);
-    expect(await screen.findByText("github.com")).toBeTruthy();
-    expect(await screen.findByRole("img", { name: "Risk puanı 0 / 100" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: /Infrastructure/ }));
-    expect((await screen.findAllByText("Example Network")).length).toBeGreaterThan(0);
-    expect(screen.getByText("192.0.2.10")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Infrastructure Analysis/ }));
+    expect(await screen.findByRole("heading", { name: "Hangi alan adını inceleyelim?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Analiz geçmişi" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Ana çalışma alanına dön/ }));
+    expect(await screen.findByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
   });
 
   it("opens Behavior Analysis inside the shared dashboard shell", async () => {
