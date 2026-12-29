@@ -4,6 +4,7 @@ import {
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
 import BehaviorWorkspace from "./BehaviorWorkspace";
+import InfrastructureWorkspace from "./InfrastructureWorkspace";
 import "./styles.css";
 
 type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior";
@@ -540,10 +541,13 @@ export default function App() {
 
   const navigate = (destination: Tab) => {
     setTab(destination);
+    if (destination === "infrastructure") window.location.hash = "#/";
     if (destination === "overview") {
       setError("");
     }
   };
+
+  if (tab === "infrastructure") return <InfrastructureWorkspace onExit={() => setTab("overview")} />;
 
   return (
     <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : "")}>
@@ -558,8 +562,8 @@ export default function App() {
           <button className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
           <button className={tab === "behavior" ? "" : "nav-active"} onClick={() => navigate("overview")}><NavIcon type="globe" /> Domain Analysis {tab !== "behavior" && <span className="nav-live" />}</button>
           <button className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
-          <button className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
-          <button className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
+          <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
+          <button onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
           <button className="nav-soon" disabled title="Bu modül henüz etkin değil"><NavIcon type="radar" /> Threat Intelligence <small>SOON</small></button>
           <button className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
           <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
@@ -760,34 +764,6 @@ export default function App() {
                         <div className="trend-empty"><span className="trend-empty-mark">⌁</span><strong>Karşılaştırma için daha fazla tarama gerekiyor</strong><p>Aynı alan adını farklı zamanlarda yeniden analiz ettiğinizde risk değişimini burada görebilirsiniz. Şimdilik geçmişe dayalı bir eğilim hesaplanamıyor.</p></div>
                       )}
                     </section>
-                  </div>
-                )}
-
-                {tab === "infrastructure" && (
-                  <div className="intelligence-content">
-                    <div className="technical-intro"><div><div className="section-overline">NETWORK INTELLIGENCE</div><h3>Alan adının internet altyapısı</h3></div><p>Bu kayıtlar sitenin internette hangi adresler ve ağ sağlayıcıları üzerinden hizmet verdiğini gösterir. Kayıt ülkesi fiziksel sunucu konumu anlamına gelmez.</p></div>
-                    <div className="infrastructure-strip">
-                      <div><span>DOMAIN</span><strong>{analysis.domain}</strong><small>İncelenen alan adı</small></div>
-                      <div><span>IP ADDRESSES</span><strong>{network.length}</strong><small>Bulunan adres</small></div>
-                      <div><span>NETWORKS (ASN)</span><strong>{uniqueAsns.size}</strong><small>Farklı ağ kimliği</small></div>
-                      <div><span>HOSTING / NETWORK</span><strong>{provider?.asn?.org_name || provider?.asn?.as_name || "Belirlenemedi"}</strong><small>Kaynak kayıtlarına göre</small></div>
-                      <div><span>REGISTRY COUNTRY</span><strong>{registryCountry || "—"}</strong><small>IP tahsis kayıt ülkesi</small></div>
-                    </div>
-                    <div className="network-heading"><h3>IP ve ağ kayıtları</h3><span>{network.length} kayıt</span></div>
-                    {network.length ? (
-                      <div className="network-table">
-                        <div className="network-table-head"><span>IP ADRESİ</span><span>TÜR</span><span>SAKLAMA SÜRESİ</span><span>AĞ KİMLİĞİ</span><span>AĞ SAĞLAYICISI</span></div>
-                        {network.map((item) => (
-                          <div className="network-row" key={item.ip + item.record_type}>
-                            <strong>{item.ip}</strong>
-                            <span>{item.record_type === "A" ? "IPv4" : item.record_type === "AAAA" ? "IPv6" : item.record_type}</span>
-                            <span>{item.ttl == null ? "—" : item.ttl + " sn"}</span>
-                            <span>{item.asn?.asn ? "AS" + item.asn.asn : "Bulunamadı"}</span>
-                            <span>{item.asn?.org_name || item.asn?.as_name || "Bilinmiyor"}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : <EmptyMessage text="Bu analiz için IP ve ASN kaydı bulunamadı." />}
                   </div>
                 )}
 
