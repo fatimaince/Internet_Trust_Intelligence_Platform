@@ -4,6 +4,7 @@ import {
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
 import BehaviorWorkspace from "./BehaviorWorkspace";
+import InfrastructureWorkspace from "./InfrastructureWorkspace";
 import "./styles.css";
 
 type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior";
@@ -540,10 +541,13 @@ export default function App() {
 
   const navigate = (destination: Tab) => {
     setTab(destination);
+    if (destination === "infrastructure") window.location.hash = "#/";
     if (destination === "overview") {
       setError("");
     }
   };
+
+  if (tab === "infrastructure") return <InfrastructureWorkspace onExit={() => setTab("overview")} />;
 
   return (
     <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : "")}>

@@ -1,3 +1,6 @@
+import { ApiClient } from "../lib/apiClient.ts";
+export const api = new ApiClient(import.meta.env.VITE_API_BASE_URL ?? "");
+
 export interface HealthResponse {
   status: string;
   env?: string;
