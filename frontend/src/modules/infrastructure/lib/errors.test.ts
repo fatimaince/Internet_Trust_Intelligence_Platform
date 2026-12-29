@@ -29,7 +29,7 @@ describe("describeError", () => {
     expect(describeError("garip").title).toBe("Beklenmeyen hata");
   });
   it("etiket yardımcıları", () => {
-    expect(componentLabel("asn_coverage")).toBe("ASN kapsaması");
+    expect(componentLabel("asn_coverage")).toBe("Ağ sağlayıcısı bilgilerinin bulunması");
     expect(qualityLabel("ips_valid")).toBe("Geçerli IP");
     expect(qualityLabel("yeni_alan")).toBe("yeni_alan");
   });

@@ -10,7 +10,7 @@ const SEVERITY_LABELS: Record<string, string> = {
   info: "Bilgi", low: "Düşük", medium: "Orta", high: "Yüksek", critical: "Kritik",
 };
 const CATEGORY_LABELS: Record<string, string> = {
-  data_quality: "Veri kalitesi", characteristic: "Altyapı özelliği", indicator: "Gösterge", anomaly: "Anomali",
+  data_quality: "Veri toplama bilgisi", characteristic: "Altyapı özelliği", indicator: "Doğrulanması gereken işaret", anomaly: "Zaman içindeki değişim",
 };
 const STATUS_LABELS: Record<string, string> = {
   pending: "Sırada", running: "Çalışıyor", completed: "Tamamlandı", failed: "Başarısız",
@@ -59,8 +59,8 @@ export function formatTtl(ttl: number | null | undefined): string {
 }
 
 const COMPONENT_LABELS: Record<string, string> = {
-  dns_resolution: "DNS çözümleme", asn_coverage: "ASN kapsaması", metadata_completeness: "Metadata bütünlüğü",
-  data_integrity: "Veri tutarlılığı", temporal_context: "Geçmiş karşılaştırması", collection_completeness: "Toplama eksiksizliği",
+  dns_resolution: "Alan adının IP adresine çözümlenmesi", asn_coverage: "Ağ sağlayıcısı bilgilerinin bulunması", metadata_completeness: "Ağ kayıtlarındaki açıklayıcı bilgilerin tamlığı",
+  data_integrity: "Toplanan kayıtların tutarlılığı", temporal_context: "Önceki analizle karşılaştırma", collection_completeness: "İstenen verilerin ne kadarının alınabildiği",
 };
 export const componentLabel = (s: string | null | undefined) => label(COMPONENT_LABELS, s);
 

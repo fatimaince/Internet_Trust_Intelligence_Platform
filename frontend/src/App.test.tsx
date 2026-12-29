@@ -3,11 +3,19 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
 import { getAnalyses, getAnalysis, getEvidence, getFindings, getNetwork } from "./services/api";
 
-vi.mock("./services/api", () => ({
+vi.mock("./modules/infrastructure/services/api.ts", () => ({
   api: {
     listAnalyses: vi.fn().mockResolvedValue([]),
     analyze: vi.fn(),
+    getAnalysis: vi.fn(),
+    getFindings: vi.fn().mockResolvedValue([]),
+    getEvidence: vi.fn().mockResolvedValue({ items: [], source_summary: [] }),
+    getNetwork: vi.fn().mockResolvedValue([]),
+    getModuleResult: vi.fn(),
   },
+}));
+
+vi.mock("./services/api", () => ({
   getHealth: vi.fn().mockResolvedValue({ status: "ok", supabase_configured: true }),
   getDatabaseHealth: vi.fn().mockResolvedValue({ ok: true }),
   getAnalyses: vi.fn().mockResolvedValue([]),
@@ -128,7 +136,7 @@ describe("Infrastructure Analysis UI", () => {
   it("opens the ZIP's Infrastructure workspace and can return to the multi-module dashboard", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Infrastructure Analysis/ }));
-    expect(await screen.findByRole("heading", { name: "Yeni analiz" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Hangi alan adını inceleyelim?" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Analiz geçmişi" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Ana çalışma alanına dön/ }));
     expect(await screen.findByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();

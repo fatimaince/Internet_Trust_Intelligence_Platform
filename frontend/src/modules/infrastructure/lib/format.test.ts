@@ -12,7 +12,7 @@ describe("format", () => {
   });
   it("etiketler Türkçe; bilinmeyen değer olduğu gibi, boş değer tire", () => {
     expect(severityLabel("critical")).toBe("Kritik");
-    expect(categoryLabel("anomaly")).toBe("Anomali");
+    expect(categoryLabel("anomaly")).toBe("Zaman içindeki değişim");
     expect(statusLabel("running")).toBe("Çalışıyor");
     expect(assessmentLabel("not_assessable")).toBe("Değerlendirilemedi");
     expect(levelLabel("not_assessed")).toBe("Değerlendirilemedi");
