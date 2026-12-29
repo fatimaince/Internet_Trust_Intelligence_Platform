@@ -4,19 +4,19 @@ from datetime import datetime, timedelta, timezone
 from app.database.evidence_store import save_evidence
 from app.database.finding_store import save_findings
 from app.database.repositories import AnalysisRepository, EvidenceRepository, EvidenceSourceRepository
-from app.infrastructure.analyzers.engine import analyze
-from app.infrastructure.analyzers.findings import SEVERITIES
-from app.infrastructure.analyzers.rules import RULES
-from app.infrastructure.anomaly.detector import ANOMALY_RULES
-from app.infrastructure.cleaners.pipeline import clean_collection
-from app.infrastructure.collectors.cymru import CymruAsnClient
-from app.infrastructure.collectors.errors import DnsNoData
-from app.infrastructure.collectors.service import InfrastructureCollector
-from app.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
-from app.infrastructure.evidence.builder import EVIDENCE_KINDS, _Builder, build_evidence
-from app.infrastructure.evidence.sources import CYMRU, DNS, HISTORY, SOURCE_DEFINITIONS, ensure_sources, resolve_source_ids, summarize_sources
-from app.infrastructure.features.extractor import extract_features
-from app.infrastructure.models import CleanAsn
+from modules.infrastructure.analyzers.engine import analyze
+from modules.infrastructure.analyzers.findings import SEVERITIES
+from modules.infrastructure.analyzers.rules import RULES
+from modules.infrastructure.anomaly.detector import ANOMALY_RULES
+from modules.infrastructure.cleaners.pipeline import clean_collection
+from modules.infrastructure.collectors.cymru import CymruAsnClient
+from modules.infrastructure.collectors.errors import DnsNoData
+from modules.infrastructure.collectors.service import InfrastructureCollector
+from modules.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
+from modules.infrastructure.evidence.builder import EVIDENCE_KINDS, _Builder, build_evidence
+from modules.infrastructure.evidence.sources import CYMRU, DNS, HISTORY, SOURCE_DEFINITIONS, ensure_sources, resolve_source_ids, summarize_sources
+from modules.infrastructure.features.extractor import extract_features
+from modules.infrastructure.models import CleanAsn
 from tests import test_anomaly as TA
 from tests.fakes import FakeClient
 from tests.fakes_dns import FakeTransport
@@ -129,7 +129,7 @@ def test_failed_lookup_evidence_contains_error_not_guess():
 
 
 def test_dns_failure_domain_evidence_includes_errors():
-    from app.infrastructure.models import CollectionIssue
+    from modules.infrastructure.models import CollectionIssue
     c = coll([], [], status="error", issues=[CollectionIssue("collection", "example.com", "timeout", "A: zaman aşımı")])
     e = by_code(build_evidence(c, analyzed(c)), "DNS_RESOLUTION_ERROR")[0]
     assert e.source_code == DNS and e.raw["errors"] == [{"type": "timeout", "message": "A: zaman aşımı"}]

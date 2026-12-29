@@ -1,7 +1,7 @@
-from app.infrastructure.collectors.cymru import CymruAsnClient
-from app.infrastructure.collectors.errors import DnsNoData, DnsTimeout, InvalidDomainError
-from app.infrastructure.collectors.service import InfrastructureCollector
-from app.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
+from modules.infrastructure.collectors.cymru import CymruAsnClient
+from modules.infrastructure.collectors.errors import DnsNoData, DnsTimeout, InvalidDomainError
+from modules.infrastructure.collectors.service import InfrastructureCollector
+from modules.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
 from tests.fakes_dns import FakeTransport
 
 

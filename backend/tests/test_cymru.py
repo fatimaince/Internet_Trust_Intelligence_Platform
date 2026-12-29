@@ -3,12 +3,12 @@ Canlı doğrulama: python -m scripts.collect_domain <domain>"""
 from datetime import datetime, timezone
 import ipaddress
 
-from app.infrastructure.collectors.cymru import (
+from modules.infrastructure.collectors.cymru import (
     CymruAsnClient, CymruParseError, aggregate_network, origin_query_name, parse_asn_txt,
     parse_origin_txt, select_origin,
 )
-from app.infrastructure.collectors.errors import DnsTemporaryFailure, DnsTimeout
-from app.infrastructure.collectors.transport import TxtAnswer
+from modules.infrastructure.collectors.errors import DnsTemporaryFailure, DnsTimeout
+from modules.infrastructure.collectors.transport import TxtAnswer
 from tests.fakes_dns import FakeTransport
 
 FIXED = datetime(2026, 12, 12, tzinfo=timezone.utc)

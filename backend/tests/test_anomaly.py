@@ -5,14 +5,14 @@ from datetime import datetime, timedelta, timezone
 from app.database.collection_store import persist_collection
 from app.database.feature_store import save_features
 from app.database.repositories import AnalysisRepository, EvidenceSourceRepository
-from app.infrastructure.analyzers.config import AnalyzerConfig
-from app.infrastructure.analyzers.engine import analyze
-from app.infrastructure.analyzers.findings import severity_rank
-from app.infrastructure.anomaly.detector import ANOMALY_RULES, detect_anomalies
-from app.infrastructure.anomaly.history import load_history
-from app.infrastructure.anomaly.snapshot import jaccard, snapshot_from_cleaned
-from app.infrastructure.features.extractor import extract_features
-from app.infrastructure.models import CleanAsn, CleanedCollection, CleanIP, DataQuality
+from modules.infrastructure.analyzers.config import AnalyzerConfig
+from modules.infrastructure.analyzers.engine import analyze
+from modules.infrastructure.analyzers.findings import severity_rank
+from modules.infrastructure.anomaly.detector import ANOMALY_RULES, detect_anomalies
+from app.services.infrastructure_history import load_history
+from modules.infrastructure.anomaly.snapshot import jaccard, snapshot_from_cleaned
+from modules.infrastructure.features.extractor import extract_features
+from modules.infrastructure.models import CleanAsn, CleanedCollection, CleanIP, DataQuality
 from tests.fakes import FakeClient
 
 NOW = datetime(2026, 12, 12, 12, tzinfo=timezone.utc)

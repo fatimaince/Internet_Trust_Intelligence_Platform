@@ -76,7 +76,7 @@ def get_db():
 def _shared_collector():
     """Infrastructure veri toplayıcısını süreç boyunca paylaşır."""
 
-    from app.infrastructure.collectors.service import build_collector
+    from modules.infrastructure.collectors.service import build_collector
 
     return build_collector(get_settings())
 

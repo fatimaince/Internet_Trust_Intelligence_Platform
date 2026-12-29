@@ -5,13 +5,13 @@ from datetime import date, datetime, timezone
 
 from app.database.feature_store import save_features
 from app.database.repositories import AnalysisRepository, FeatureRepository
-from app.infrastructure.cleaners.pipeline import clean_collection
-from app.infrastructure.features.extractor import extract_features
-from app.infrastructure.features.schema import (
+from modules.infrastructure.cleaners.pipeline import clean_collection
+from modules.infrastructure.features.extractor import extract_features
+from modules.infrastructure.features.schema import (
     FEATURE_SCHEMA_VERSION, AsnFeatures, ConsistencyFeatures, InfrastructureFeatures, IpFeatures, NetworkFeatures,
     feature_definitions,
 )
-from app.infrastructure.models import (
+from modules.infrastructure.models import (
     AsnInfo, CleanAsn, CleanedCollection, CleanIP, CollectionIssue, CollectionResult, DataQuality, ResolvedIP,
 )
 from tests.fakes import FakeClient

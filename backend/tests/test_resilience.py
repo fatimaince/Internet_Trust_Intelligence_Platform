@@ -1,4 +1,4 @@
-from app.infrastructure.collectors.resilience import MinIntervalLimiter, TtlCache, retry_call
+from modules.infrastructure.collectors.resilience import MinIntervalLimiter, TtlCache, retry_call
 
 
 class Boom(Exception):

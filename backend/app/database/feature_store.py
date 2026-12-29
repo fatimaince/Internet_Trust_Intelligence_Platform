@@ -1,7 +1,7 @@
 from typing import Any
 
 from app.database.repositories import FeatureRepository
-from app.infrastructure.features.schema import InfrastructureFeatures
+from modules.infrastructure.features.schema import InfrastructureFeatures
 
 
 def save_features(client: Any, analysis_id: str, features: InfrastructureFeatures) -> dict:

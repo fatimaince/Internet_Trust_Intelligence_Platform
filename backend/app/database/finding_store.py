@@ -1,7 +1,7 @@
 from typing import Any
 
 from app.database.repositories import FindingRepository
-from app.infrastructure.analyzers.findings import InfrastructureAnalysis
+from modules.infrastructure.analyzers.findings import InfrastructureAnalysis
 
 
 def save_findings(client: Any, analysis_id: str, analysis: InfrastructureAnalysis) -> list[dict]:

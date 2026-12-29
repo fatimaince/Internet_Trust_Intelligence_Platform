@@ -1,5 +1,5 @@
-from app.infrastructure.collectors.domain_input import normalize_domain
-from app.infrastructure.collectors.errors import InvalidDomainError
+from modules.infrastructure.collectors.domain_input import normalize_domain
+from modules.infrastructure.collectors.errors import InvalidDomainError
 
 
 def _bad(v):

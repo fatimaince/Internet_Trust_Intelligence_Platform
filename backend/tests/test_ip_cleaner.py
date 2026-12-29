@@ -1,5 +1,5 @@
-from app.infrastructure.cleaners.ip_cleaner import classify_ip, clean_ips, parse_ip
-from app.infrastructure.models import ResolvedIP
+from modules.infrastructure.cleaners.ip_cleaner import classify_ip, clean_ips, parse_ip
+from modules.infrastructure.models import ResolvedIP
 import ipaddress
 
 

@@ -7,7 +7,7 @@ from app.database.repositories import (
     AnalysisRepository, AsnRecordRepository, CollectionErrorRepository, EvidenceSourceRepository,
     IpAddressRepository,
 )
-from app.infrastructure.models import CleanedCollection
+from modules.infrastructure.models import CleanedCollection
 
 DNS_SOURCE_CODE = "dns"
 ASN_SOURCE_CODE = "team_cymru_dns"

@@ -2,8 +2,8 @@ from datetime import date, datetime, timezone
 
 from app.database.collection_store import persist_collection, resolve_source_ids
 from app.database.repositories import AnalysisRepository, EvidenceSourceRepository
-from app.infrastructure.cleaners.pipeline import clean_collection
-from app.infrastructure.models import AsnInfo, CollectionIssue, CollectionResult, ResolvedIP
+from modules.infrastructure.cleaners.pipeline import clean_collection
+from modules.infrastructure.models import AsnInfo, CollectionIssue, CollectionResult, ResolvedIP
 from tests.fakes import FakeClient
 
 AT = datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)

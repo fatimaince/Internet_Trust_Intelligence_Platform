@@ -7,11 +7,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response
 from app.api.deps import get_app_settings, get_collector, get_db, require_api_key
 from app.api.errors import api_error
 from app.core.config import Settings
-from app.infrastructure import read_service as rs
-from app.infrastructure.analysis_service import CapacityExceeded, request_analysis, run_analysis
-from app.infrastructure.analyzers.config import AnalyzerConfig
-from app.infrastructure.collectors.domain_input import normalize_domain
-from app.infrastructure.collectors.errors import InvalidDomainError
+from app.services import infrastructure_read as rs
+from app.services.infrastructure_analysis import CapacityExceeded, request_analysis, run_analysis
+from modules.infrastructure.analyzers.config import AnalyzerConfig
+from modules.infrastructure.collectors.domain_input import normalize_domain
+from modules.infrastructure.collectors.errors import InvalidDomainError
 from app.schemas.infrastructure import (
     AnalysisView, AnalyzeAccepted, AnalyzeRequest, ErrorResponse, EvidenceResponse, FindingView, NetworkIp,
 )

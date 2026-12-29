@@ -1,6 +1,6 @@
 from app.database.repositories import AnalysisRepository
-from app.infrastructure.analysis_service import request_analysis, run_analysis
-from app.infrastructure import read_service as rs
+from app.services.infrastructure_analysis import request_analysis, run_analysis
+from app.services import infrastructure_read as rs
 from tests.fakes import FakeClient
 from tests.test_analysis_service import TABLES, good
 

@@ -4,14 +4,14 @@ from datetime import timedelta
 
 from app.database.repositories import AnalysisRepository
 from app.database.score_store import save_scores
-from app.infrastructure.analyzers.config import AnalyzerConfig
-from app.infrastructure.analyzers.engine import analyze
-from app.infrastructure.anomaly.snapshot import snapshot_from_cleaned
-from app.infrastructure.features.extractor import extract_features
-from app.infrastructure.models import CleanAsn, CollectionIssue, DataQuality
-from app.infrastructure.scoring.config import CONFIDENCE_COMPONENTS, ScoreConfig
-from app.infrastructure.scoring.engine import score_infrastructure
-from app.infrastructure.scoring.risk import risk_level
+from modules.infrastructure.analyzers.config import AnalyzerConfig
+from modules.infrastructure.analyzers.engine import analyze
+from modules.infrastructure.anomaly.snapshot import snapshot_from_cleaned
+from modules.infrastructure.features.extractor import extract_features
+from modules.infrastructure.models import CleanAsn, CollectionIssue, DataQuality
+from modules.infrastructure.scoring.config import CONFIDENCE_COMPONENTS, ScoreConfig
+from modules.infrastructure.scoring.engine import score_infrastructure
+from modules.infrastructure.scoring.risk import risk_level
 from tests.fakes import FakeClient
 from tests import test_anomaly as TA
 from tests.test_analyzer import AT, coll, ip, ok

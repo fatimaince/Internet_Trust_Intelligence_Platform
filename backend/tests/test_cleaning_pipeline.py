@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 
-from app.infrastructure.cleaners.pipeline import clean_collection
-from app.infrastructure.models import AsnInfo, CollectionIssue, CollectionResult, ResolvedIP
+from modules.infrastructure.cleaners.pipeline import clean_collection
+from modules.infrastructure.models import AsnInfo, CollectionIssue, CollectionResult, ResolvedIP
 
 T0 = datetime(2026, 12, 12, 10, tzinfo=timezone.utc)
 

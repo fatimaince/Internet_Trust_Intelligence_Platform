@@ -1,12 +1,12 @@
 from datetime import datetime, timedelta, timezone
 
-import app.infrastructure.analysis_service as svc
+import app.services.infrastructure_analysis as svc
 from app.database.repositories import AnalysisRepository
-from app.infrastructure.analysis_service import CapacityExceeded, request_analysis, run_analysis
-from app.infrastructure.collectors.cymru import CymruAsnClient
-from app.infrastructure.collectors.errors import DnsNoData, DnsTimeout, InvalidDomainError
-from app.infrastructure.collectors.service import InfrastructureCollector
-from app.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
+from app.services.infrastructure_analysis import CapacityExceeded, request_analysis, run_analysis
+from modules.infrastructure.collectors.cymru import CymruAsnClient
+from modules.infrastructure.collectors.errors import DnsNoData, DnsTimeout, InvalidDomainError
+from modules.infrastructure.collectors.service import InfrastructureCollector
+from modules.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
 from tests.fakes import FakeClient
 from tests.fakes_dns import FakeTransport
 

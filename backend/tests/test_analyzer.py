@@ -4,12 +4,12 @@ from datetime import datetime, timezone
 
 from app.database.finding_store import save_findings
 from app.database.repositories import AnalysisRepository
-from app.infrastructure.analyzers.config import AnalyzerConfig
-from app.infrastructure.analyzers.engine import analyze
-from app.infrastructure.analyzers.findings import SEVERITIES, severity_rank
-from app.infrastructure.analyzers.rules import RULES
-from app.infrastructure.features.extractor import extract_features
-from app.infrastructure.models import CleanAsn, CleanedCollection, CleanIP, CollectionIssue, DataQuality
+from modules.infrastructure.analyzers.config import AnalyzerConfig
+from modules.infrastructure.analyzers.engine import analyze
+from modules.infrastructure.analyzers.findings import SEVERITIES, severity_rank
+from modules.infrastructure.analyzers.rules import RULES
+from modules.infrastructure.features.extractor import extract_features
+from modules.infrastructure.models import CleanAsn, CleanedCollection, CleanIP, CollectionIssue, DataQuality
 from tests.fakes import FakeClient
 
 AT = datetime(2026, 12, 12, 10, tzinfo=timezone.utc)

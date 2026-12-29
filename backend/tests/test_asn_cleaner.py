@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
-from app.infrastructure.cleaners.asn_cleaner import classify_asn, clean_asns
-from app.infrastructure.models import AsnInfo, CleanIP
+from modules.infrastructure.cleaners.asn_cleaner import classify_asn, clean_asns
+from modules.infrastructure.models import AsnInfo, CleanIP
 
 T0 = datetime(2026, 12, 12, 10, tzinfo=timezone.utc)
 TODAY = date(2026, 12, 12)
