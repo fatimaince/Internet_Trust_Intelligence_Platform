@@ -26,6 +26,7 @@
 - Aşama 8 (skorlama): Risk Score (açıklanabilir katkılar, korelasyon grupları, azalan getirili birleşim) ve bağımsız Confidence Score (6 bileşen, tavanlar); skor modeli sürümü 1.0. Detay: `docs/scoring.md` (koddan üretilir).
 - Aşama 9 (evidence): her bulgu için izlenebilir kanıt (kaynak, varlık, gözlem/toplama zamanı, minimum ham veri); kaynak kayıt defteri (`dns`, `team_cymru_dns`, `analysis_history`) ve kaynak kullanım özeti. Detay: `docs/evidence.md` (koddan üretilir).
 - Aşama 10 (API): asenkron `POST /analyze` (202), durum yoklama, findings/evidence/network/module-result, tutarlı hata zarfı, kapasite ve yeniden kullanım koruması. İş mantığı framework'ten bağımsız servis katmanındadır (`analysis_service`, `read_service`). Detay: `docs/api.md`.
-- Diğer aşamalar (frontend, ortak entegrasyon/performans testleri, son dokümantasyon) henüz uygulanmadı.
+- Aşama 11 (frontend): React + TypeScript arayüzü (giriş, durum yoklama, skorlar, bulgular, kanıtlar, IP/ASN, ortak görünüm, geçmiş); API anahtarı Vite proxy ile sunucu tarafında eklenir. Detay: `docs/frontend.md`.
+- Diğer aşamalar (entegrasyon/performans testleri, son dokümantasyon) henüz uygulanmadı.
 
 Detay: `docs/data-sources.md`

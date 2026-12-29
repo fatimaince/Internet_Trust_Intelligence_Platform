@@ -50,3 +50,15 @@ uvicorn app.main:app --port 8000                    # 1. terminal
 python -m scripts.api_smoke --domain github.com     # 2. terminal
 pytest tests/test_api.py -v
 ```
+
+## 6. Frontend doğrulaması (Aşama 11)
+```powershell
+cd frontend
+copy .env.example .env          # API_KEY = backend/.env ile aynı
+npm install
+npm run typecheck
+npm test
+npm run build
+npm run dev                      # backend ayrı terminalde çalışırken: http://localhost:5173
+```
+Tarayıcıda: alan adı girin → durum "Çalışıyor" → "Tamamlandı"; skorlar, bulgular, kanıtlar ve IP/ASN sekmeleri dolmalı.

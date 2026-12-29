@@ -10,7 +10,7 @@ Her istekte `X-API-Key` başlığı gerekir (değer: `backend/.env` içindeki `A
 - `GET /health` herkese açıktır (gizli bilgi içermez); `GET /health/db` anahtar ister.
 
 > **Frontend uyarısı:** Tarayıcıya gömülen bir API anahtarı herkes tarafından okunabilir. Geliştirme/demo için anahtar,
-> tarayıcıya hiç gönderilmeden Vite proxy'si tarafından eklenir (Aşama 11). Gerçek dağıtımda kullanıcı girişi (ör. Supabase Auth/JWT)
+> tarayıcıya hiç gönderilmeden Vite proxy'si tarafından eklenir (uygulandı: `docs/frontend.md`). Gerçek dağıtımda kullanıcı girişi (ör. Supabase Auth/JWT)
 > veya bir backend-for-frontend gerekir; bu, ortak sistemin kimlik doğrulama kararıyla birleştirilmelidir.
 
 ## Akış (asenkron)

@@ -231,3 +231,12 @@ def test_load_history_roundtrip_from_database_rows():
     assert [s.analysis_id for s in load_history(c, "example.com", exclude_analysis_id=id_new)] == [id_old]
     assert len(load_history(c, "example.com", limit=1)) == 1
     assert load_history(c, "yok.example") == []
+
+
+def test_asn_lists_are_human_readable_not_python_lists():
+    f = det(cur({"8.8.8.8": 15169}), hist(snap_cleaned({"1.1.1.1": 13335})))
+    r = next(x for x in f if x.code == "ASN_SET_REPLACED").rationale
+    assert "AS13335" in r and "AS15169" in r and "[" not in r and "]" not in r
+    g = det(cur({"1.1.1.1": 13335, "8.8.8.8": 15169}), hist(snap_cleaned({"1.1.1.1": 13335})))
+    c = next(x for x in g if x.code == "ASN_SET_CHANGED").rationale
+    assert "eklenen: AS15169" in c and "çıkan: —" in c and "[" not in c

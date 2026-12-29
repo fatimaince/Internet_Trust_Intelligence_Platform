@@ -1,7 +1,4 @@
-const BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+import { ApiClient } from "../lib/apiClient.ts";
 
-export async function getHealth(): Promise<{ status: string; supabase_configured: boolean }> {
-  const res = await fetch(`${BASE}/health`);
-  if (!res.ok) throw new Error(`Sağlık kontrolü başarısız: ${res.status}`);
-  return res.json();
-}
+// Varsayılan: aynı kaynak ("/api/..."); geliştirmede Vite proxy'si API anahtarını sunucu tarafında ekler.
+export const api = new ApiClient(import.meta.env.VITE_API_BASE_URL ?? "");

@@ -77,3 +77,12 @@ uvicorn app.main:app --reload --port 8000
 python -m scripts.api_smoke --domain github.com      # başka terminalde
 pytest tests/test_api.py
 ```
+
+## Aşama 11: frontend
+```
+cd frontend
+copy .env.example .env        # API_KEY'i backend/.env ile aynı yapın
+npm install
+npm run dev                    # http://localhost:5173
+```
+Ayrıntılar: `docs/frontend.md`.

@@ -56,6 +56,11 @@ def _s(values):
     return sorted(values, key=lambda x: (str(type(x)), x))
 
 
+def _as(values) -> str:
+    """ASN listesini okunur biçimde yazar: 'AS13335, AS64501' (liste gösterimi değil)."""
+    return ", ".join(f"AS{n}" for n in _s(values)) or "—"
+
+
 def _ctx_note(c: DetectContext) -> str:
     return f"Önceki analiz {c.elapsed_text()} önce yapıldı; uzun aralıklarda değişim beklenen bir durumdur."
 
@@ -73,7 +78,7 @@ def a_no_longer_resolves(c: DetectContext):
 def a_asn_replaced(c: DetectContext):
     if not c.cur.asns or not c.base.asns or (c.cur.asns & c.base.asns):
         return None
-    return Outcome(f"Önceki analizde alan adı AS{_s(c.base.asns)} üzerindeydi; şimdi AS{_s(c.cur.asns)} üzerinde. İki kümede ortak ASN yok. "
+    return Outcome(f"Önceki analizde alan adı {_as(c.base.asns)} üzerindeydi; şimdi {_as(c.cur.asns)} üzerinde. İki kümede ortak ASN yok. "
                    "Sağlayıcı/CDN geçişi, altyapı taşıma veya DNS yönetiminin el değiştirmesi yaygın nedenlerdir; bu sinyal tek başına "
                    "kötü niyet kanıtı değildir. Geçişin beklenip beklenmediği alan sahibiyle doğrulanmalıdır. " + _ctx_note(c),
                    affected=[f"AS{n}" for n in _s(c.cur.asns | c.base.asns)],
@@ -86,7 +91,7 @@ def a_asn_changed(c: DetectContext):
     if not c.cur.asns or not c.base.asns or c.cur.asns == c.base.asns or not (c.cur.asns & c.base.asns):
         return None
     added, removed = _s(c.cur.asns - c.base.asns), _s(c.base.asns - c.cur.asns)
-    return Outcome(f"ASN kümesi kısmen değişti (eklenen: {added or '—'}, çıkan: {removed or '—'}). Ek sağlayıcı/CDN kullanımı veya "
+    return Outcome(f"ASN kümesi kısmen değişti (eklenen: {_as(added)}, çıkan: {_as(removed)}). Ek sağlayıcı/CDN kullanımı veya "
                    "kısmen geçiş yaygındır; bilgi amaçlıdır. " + _ctx_note(c),
                    affected=[f"AS{n}" for n in added + removed], details={"added": added, "removed": removed},
                    basis=c.basis(**{"baseline.asns": _s(c.base.asns), "current.asns": _s(c.cur.asns)}))

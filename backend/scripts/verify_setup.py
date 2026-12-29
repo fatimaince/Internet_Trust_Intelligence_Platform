@@ -54,6 +54,33 @@ def check_packages() -> bool:
     return ok
 
 
+def read_env_value(path: Path, key: str) -> str | None:
+    """Basit .env okuyucu (yalnızca KEY=VALUE satırları; tırnaklar kaldırılır). Dosya/anahtar yoksa None."""
+    if not path.exists():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            if k.strip() == key:
+                return v.strip().strip('"').strip("'")
+    return None
+
+
+def check_frontend_env(backend_key: str) -> None:
+    fe = Path("..") / "frontend" / ".env"
+    if not fe.exists():
+        report(WARN, "frontend/.env", "yok (arayüz kullanacaksanız: copy frontend\\.env.example frontend\\.env)")
+        return
+    fk = read_env_value(fe, "API_KEY")
+    if not fk:
+        report(FAIL, "frontend/.env API_KEY", "boş → backend istekleri 401 döner")
+    elif backend_key and fk != backend_key:
+        report(FAIL, "frontend/.env API_KEY", "backend/.env içindeki API_KEY ile AYNI DEĞİL")
+    else:
+        report(OK, "frontend/.env API_KEY", "backend ile eşleşiyor")
+
+
 def check_env():
     env_file = Path(".env")
     report(OK if env_file.exists() else FAIL, ".env dosyası", "var" if env_file.exists() else "yok → copy .env.example .env")
@@ -71,6 +98,7 @@ def check_env():
         report(WARN, "API_KEY", "tanımlı ama çok kısa (en az 16 karakter önerilir)")
     else:
         report(OK, "API_KEY", "tanımlı")
+    check_frontend_env(s.api_key)
     if s.supabase_url and not s.supabase_url.startswith("https://"):
         report(WARN, "SUPABASE_URL biçimi", "https:// ile başlamıyor")
     return s
