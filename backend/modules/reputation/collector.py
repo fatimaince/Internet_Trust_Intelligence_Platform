@@ -17,6 +17,8 @@ from .providers import (AbuseIPDBProvider, BaseProvider, NotApplicable,
                         OpenPhishProvider, OTXProvider, ProviderError,
                         ProviderResult, URLhausProvider, VirusTotalProvider)
 from .raw_data import ReputationRawData
+from .evidence.builder import build_evidence_context
+from .evidence.models import ReputationEvidenceContext
 from .targets import InvalidTarget, parse_target
 
 log = logging.getLogger(__name__)
@@ -64,38 +66,85 @@ def _merge(results: list[ProviderResult]) -> dict:
     return raw.model_dump()
 
 
-def collect(target_value: str, assessment_id: str, providers: list[BaseProvider]) -> dict:
-    """Tek hedef için ortak standarda uygun kayıt (dict) üretir."""
+def _collect_once(
+    target_value: str,
+    assessment_id: str,
+    providers: list[BaseProvider],
+) -> tuple[dict, list[ProviderResult]]:
+    """
+    Sağlayıcıları tek bir toplama işlemi içerisinde sorgular.
+
+    Ortak JSON kaydını ve orijinal sağlayıcı sonuçlarını
+    birlikte döndürerek kaynak ilişkilerini korur.
+    """
+
     try:
         target = parse_target(target_value)
+
     except InvalidTarget as exc:
-        return CollectionEnvelope(
-            assessment_id=assessment_id, module=MODULE_NAME,
-            target=target_value.strip() or "(boş)", sources=[],
-            collection_status="failed", raw_data=empty_raw_data(MODULE_NAME),
+        record = CollectionEnvelope(
+            assessment_id=assessment_id,
+            module=MODULE_NAME,
+            target=target_value.strip() or "(boş)",
+            sources=[],
+            collection_status="failed",
+            raw_data=empty_raw_data(MODULE_NAME),
             error=f"geçersiz hedef: {exc}",
         ).model_dump()
 
+        return record, []
+
     results: list[ProviderResult] = []
     errors: list[str] = []
+
     for p in providers:
+
+        # Hedef türünü desteklemeyen sağlayıcıları atla.
         if not p.supports(target):
             continue
 
         if not p.configured:
-            errors.append(f"{p.name}: API anahtarı tanımlı değil")
+            errors.append(
+                f"{p.name}: API anahtarı tanımlı değil"
+            )
             continue
+
         try:
-            results.append(p.lookup(target))
-            log.info("%s -> %s: %s", target.original, p.name, results[-1].verdict)
+            result = p.lookup(target)
+            results.append(result)
+
+            log.info(
+                "%s -> %s: %s",
+                target.original,
+                p.name,
+                result.verdict,
+            )
+
         except NotApplicable:
-            continue                                   # örn. AbuseIPDB + domain
+            continue
+
         except ProviderError as exc:
             errors.append(f"{p.name}: {exc}")
-            log.warning("%s -> %s: %s", target.original, p.name, exc)
-        except Exception as exc:                       # beklenmeyen hata tüm toplamayı durdurmasın
-            errors.append(f"{p.name}: beklenmeyen hata ({exc.__class__.__name__})")
-            log.exception("%s -> %s", target.original, p.name)
+
+            log.warning(
+                "%s -> %s: %s",
+                target.original,
+                p.name,
+                exc,
+            )
+
+        except Exception as exc:
+            # Bir sağlayıcının hatası tüm toplamayı durdurmamalı.
+            errors.append(
+                f"{p.name}: beklenmeyen hata "
+                f"({exc.__class__.__name__})"
+            )
+
+            log.exception(
+                "%s -> %s",
+                target.original,
+                p.name,
+            )
 
     if results and not errors:
         status = "success"
@@ -104,7 +153,7 @@ def collect(target_value: str, assessment_id: str, providers: list[BaseProvider]
     else:
         status = "failed"
 
-    return CollectionEnvelope(
+    record = CollectionEnvelope(
         assessment_id=assessment_id,
         module=MODULE_NAME,
         target=target.original,
@@ -114,10 +163,75 @@ def collect(target_value: str, assessment_id: str, providers: list[BaseProvider]
         error="; ".join(errors) or None,
     ).model_dump()
 
+    return record, results
 
-def save_json(record: dict, folder: Union[str, Path] = "data/reputation") -> Path:
-    """Kaydı ortak standarda göre doğrulayıp <folder>/<collection_id>.json olarak yazar."""
+
+def collect(
+    target_value: str,
+    assessment_id: str,
+    providers: list[BaseProvider],
+) -> dict:
+    """
+    Tek hedef için ortak JSON standardına uygun kayıt üretir.
+
+    Mevcut Collector arayüzüyle geriye dönük
+    uyumluluğu korur.
+    """
+
+    record, _ = _collect_once(
+        target_value,
+        assessment_id,
+        providers,
+    )
+
+    return record
+
+
+def collect_with_evidence(
+    target_value: str,
+    assessment_id: str,
+    providers: list[BaseProvider],
+) -> tuple[dict, ReputationEvidenceContext]:
+    """
+    Ortak JSON kaydını ve sağlayıcı kaynak ilişkilerini
+    içeren kanıt bağlamını birlikte oluşturur.
+
+    Sağlayıcıları yeniden sorgulamaz.
+    Ortak JSON sözleşmesini değiştirmez.
+    """
+
+    record, results = _collect_once(
+        target_value,
+        assessment_id,
+        providers,
+    )
+
+    # Kesinleşmiş kimlik ve toplama zamanını koru.
+    envelope = CollectionEnvelope.model_validate(record)
+
+    # Orijinal sağlayıcı sonuçlarından kanıt oluştur.
+    evidence_context = build_evidence_context(
+        envelope,
+        results,
+    )
+
+    return record, evidence_context
+
+
+def save_json(
+    record: dict,
+    folder: Union[str, Path] = "data/reputation",
+) -> Path:
+    """Kaydı ortak standarda göre doğrulayıp JSON olarak yazar."""
+
     return save_record(record, folder)
 
 
-__all__ = ["PROVIDERS", "build_providers", "collect", "save_json", "new_uuid"]
+__all__ = [
+    "PROVIDERS",
+    "build_providers",
+    "collect",
+    "collect_with_evidence",
+    "save_json",
+    "new_uuid",
+]
