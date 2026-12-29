@@ -1,0 +1,152 @@
+from datetime import datetime, timedelta, timezone
+
+import app.infrastructure.analysis_service as svc
+from app.database.repositories import AnalysisRepository
+from app.infrastructure.analysis_service import CapacityExceeded, request_analysis, run_analysis
+from app.infrastructure.collectors.cymru import CymruAsnClient
+from app.infrastructure.collectors.errors import DnsNoData, DnsTimeout, InvalidDomainError
+from app.infrastructure.collectors.service import InfrastructureCollector
+from app.infrastructure.collectors.transport import AddressAnswer, TxtAnswer
+from tests.fakes import FakeClient
+from tests.fakes_dns import FakeTransport
+
+TABLES = ["evidence_sources", "analyses", "ip_addresses", "asn_records", "collection_errors",
+          "infrastructure_features", "findings", "evidence"]
+ORIGIN = ('"13335 | 1.1.1.0/24 | AU | apnic | 2011-08-11"')
+ASN = '"13335 | US | arin | 2010-07-14 | CLOUDFLARENET, US"'
+
+
+def collector(responses):
+    t = FakeTransport(responses)
+    ns = lambda _: None
+    return InfrastructureCollector(t, CymruAsnClient(t, sleep=ns, retry_attempts=1), retry_attempts=1, sleep=ns)
+
+
+def good(ips=("1.1.1.1", "10.0.0.5")):
+    return collector({("example.com", "A"): AddressAnswer(list(ips), 300), ("example.com", "AAAA"): DnsNoData("x"),
+                      ("1.1.1.1.origin.asn.cymru.com", "TXT"): TxtAnswer([ORIGIN], 14400),
+                      ("AS13335.asn.cymru.com", "TXT"): TxtAnswer([ASN], 86400)})
+
+
+def start(c, domain="example.com"):
+    return request_analysis(c, domain).row
+
+
+def test_run_analysis_success_persists_everything():
+    c = FakeClient(TABLES)
+    row = start(c)
+    assert row["status"] == "pending" and row["domain"] == "example.com"
+    run_analysis(c, good(), row["id"], "example.com")
+    a = AnalysisRepository(c).get(row["id"])
+    assert a["status"] == "completed" and a["started_at"] and a["completed_at"] and a.get("error_message") is None
+    assert a["risk_score"] == 10.0 and a["risk_level"] == "low" and a["assessment_status"] == "assessed"
+    assert a["confidence_score"] is not None and a["confidence_level"] and a["score_model_version"] == "1.0"
+    assert a["data_quality"]["ips_valid"] == 2 and a["score_breakdown"]["risk"]["contributions"]
+    assert len(c.store["ip_addresses"]) == 2 and len(c.store["asn_records"]) == 2
+    codes = {f["code"] for f in c.store["findings"]}
+    assert {"INFRA_PROFILE", "NON_GLOBAL_IP_IN_PUBLIC_DNS", "NO_BASELINE"} <= codes     # ilk analiz: baseline yok
+    assert c.store["evidence"] and all(e["finding_id"] for e in c.store["evidence"])
+    assert c.store["infrastructure_features"][0]["analysis_id"] == row["id"]
+    assert {s["code"] for s in c.store["evidence_sources"]} == {"dns", "team_cymru_dns", "analysis_history"}
+
+
+def test_second_run_uses_history_for_anomaly_detection():
+    c = FakeClient(TABLES)
+    first = start(c)
+    run_analysis(c, good(), first["id"], "example.com")
+    AnalysisRepository(c).update(first["id"], status="completed")
+    other = collector({("example.com", "A"): AddressAnswer(["8.8.8.8"], 300), ("example.com", "AAAA"): DnsNoData("x"),
+                       ("8.8.8.8.origin.asn.cymru.com", "TXT"): TxtAnswer(['"15169 | 8.8.8.0/24 | US | arin | 2000-03-30"'], 14400),
+                       ("AS15169.asn.cymru.com", "TXT"): TxtAnswer(['"15169 | US | arin | 2000-03-30 | GOOGLE, US"'], 86400)})
+    second = request_analysis(c, "example.com", reuse_minutes=0).row
+    assert second["id"] != first["id"]
+    run_analysis(c, other, second["id"], "example.com")
+    codes = {f["code"] for f in c.store["findings"] if f["analysis_id"] == second["id"]}
+    assert "NO_BASELINE" not in codes and "ASN_SET_REPLACED" in codes
+    hist_ev = [e for e in c.store["evidence"] if e["analysis_id"] == second["id"] and e["raw"].get("baseline_analysis_id")]
+    assert hist_ev and hist_ev[0]["raw"]["baseline_analysis_id"] == first["id"]
+
+
+def test_failure_marks_failed_without_leaking_details():
+    class Boom:
+        def collect(self, d):
+            raise RuntimeError("super-secret-token-123")
+    c = FakeClient(TABLES)
+    row = start(c)
+    run_analysis(c, Boom(), row["id"], "example.com")                  # istisna fırlatmamalı
+    a = AnalysisRepository(c).get(row["id"])
+    assert a["status"] == "failed" and "RuntimeError" in a["error_message"] and "secret" not in a["error_message"]
+
+
+def test_dns_error_marks_failed_but_keeps_partial_results():
+    col = collector({("example.com", "A"): DnsTimeout("t"), ("example.com", "AAAA"): DnsTimeout("t")})
+    c = FakeClient(TABLES)
+    row = start(c)
+    run_analysis(c, col, row["id"], "example.com")
+    a = AnalysisRepository(c).get(row["id"])
+    assert a["status"] == "failed" and "DNS" in a["error_message"]
+    assert {f["code"] for f in c.store["findings"]} == {"DNS_RESOLUTION_ERROR", "NO_BASELINE"}
+    assert a["risk_score"] is None and a["assessment_status"] == "not_assessable"
+
+
+def test_nxdomain_completes_with_no_risk_score():
+    c = FakeClient(TABLES)
+    row = start(c, "yok.example")
+    run_analysis(c, collector({}), row["id"], "yok.example")
+    a = AnalysisRepository(c).get(row["id"])
+    assert a["status"] == "completed" and a["risk_score"] is None and a["risk_level"] == "not_assessed"
+
+
+def test_history_failure_does_not_fail_analysis():
+    orig = svc.load_history
+    svc.load_history = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("db"))
+    try:
+        c = FakeClient(TABLES)
+        row = start(c)
+        run_analysis(c, good(), row["id"], "example.com")
+    finally:
+        svc.load_history = orig
+    a = AnalysisRepository(c).get(row["id"])
+    assert a["status"] == "completed"
+    assert "NO_BASELINE" not in {f["code"] for f in c.store["findings"]}      # anomali adımı hiç çalışmadı
+
+
+def test_request_normalizes_and_rejects_invalid():
+    c = FakeClient(TABLES)
+    assert request_analysis(c, "  Example.COM. ").row["domain"] == "example.com"
+    for bad in ("http://x.com", "1.2.3.4", "", "localhost"):
+        try:
+            request_analysis(c, bad); raised = False
+        except InvalidDomainError:
+            raised = True
+        assert raised, bad
+
+
+def test_inflight_reuse_capacity_and_stale():
+    c = FakeClient(TABLES)
+    a = request_analysis(c, "a.com")
+    assert a.reused is False
+    again = request_analysis(c, "A.com")
+    assert again.reused is True and again.row["id"] == a.row["id"]          # aynı domain: aktif analiz yeniden kullanıldı
+    assert len(c.store["analyses"]) == 1
+    b = request_analysis(c, "b.com", max_concurrent=2)
+    assert b.reused is False
+    try:
+        request_analysis(c, "c.com", max_concurrent=2); raised = False
+    except CapacityExceeded:
+        raised = True
+    assert raised and len(c.store["analyses"]) == 2                          # kapasite doluyken kayıt oluşmadı
+    # tamamlanan analiz kapasiteyi boşaltır
+    AnalysisRepository(c).update(a.row["id"], status="completed")
+    assert request_analysis(c, "c.com", max_concurrent=2).reused is False
+    # çok eski (çökmüş) pending kayıtlar aktif sayılmaz
+    old = (datetime.now(timezone.utc) - timedelta(minutes=60)).isoformat()
+    for r in c.store["analyses"]:
+        r["created_at"] = old
+    assert request_analysis(c, "d.com", max_concurrent=1, stale_minutes=15).reused is False
+    # reuse penceresi dışında: aynı domain için yeni kayıt
+    c2 = FakeClient(TABLES)
+    x = request_analysis(c2, "x.com")
+    c2.store["analyses"][0]["created_at"] = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    y = request_analysis(c2, "x.com", reuse_minutes=5, stale_minutes=15)
+    assert y.reused is False and y.row["id"] != x.row["id"]

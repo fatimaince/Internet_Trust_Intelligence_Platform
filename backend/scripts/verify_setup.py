@@ -54,6 +54,33 @@ def check_packages() -> bool:
     return ok
 
 
+def read_env_value(path: Path, key: str) -> str | None:
+    """Basit .env okuyucu (yalnızca KEY=VALUE satırları; tırnaklar kaldırılır). Dosya/anahtar yoksa None."""
+    if not path.exists():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            if k.strip() == key:
+                return v.strip().strip('"').strip("'")
+    return None
+
+
+def check_frontend_env(backend_key: str) -> None:
+    fe = Path("..") / "frontend" / ".env"
+    if not fe.exists():
+        report(WARN, "frontend/.env", "yok (arayüz kullanacaksanız: copy frontend\\.env.example frontend\\.env)")
+        return
+    fk = read_env_value(fe, "API_KEY")
+    if not fk:
+        report(FAIL, "frontend/.env API_KEY", "boş → backend istekleri 401 döner")
+    elif backend_key and fk != backend_key:
+        report(FAIL, "frontend/.env API_KEY", "backend/.env içindeki API_KEY ile AYNI DEĞİL")
+    else:
+        report(OK, "frontend/.env API_KEY", "backend ile eşleşiyor")
+
+
 def check_env():
     env_file = Path(".env")
     report(OK if env_file.exists() else FAIL, ".env dosyası", "var" if env_file.exists() else "yok → copy .env.example .env")
@@ -71,6 +98,7 @@ def check_env():
         report(WARN, "API_KEY", "tanımlı ama çok kısa (en az 16 karakter önerilir)")
     else:
         report(OK, "API_KEY", "tanımlı")
+    check_frontend_env(s.api_key)
     if s.supabase_url and not s.supabase_url.startswith("https://"):
         report(WARN, "SUPABASE_URL biçimi", "https:// ile başlamıyor")
     return s
@@ -110,11 +138,11 @@ def check_db(settings) -> None:
 # ------------------------------------------------------------------ 3. ağ + uçtan uca
 def pipeline_summary(collector, domain: str) -> dict:
     """Toplama → temizleme → feature → analiz → skor → kanıt. Ağ/DB dışı mantık burada (test edilebilir)."""
-    from modules.infrastructure.analyzers.engine import analyze
-    from modules.infrastructure.cleaners.pipeline import clean_collection
-    from modules.infrastructure.evidence.builder import build_evidence
-    from modules.infrastructure.features.extractor import extract_features
-    from modules.infrastructure.scoring.engine import score_infrastructure
+    from app.infrastructure.analyzers.engine import analyze
+    from app.infrastructure.cleaners.pipeline import clean_collection
+    from app.infrastructure.evidence.builder import build_evidence
+    from app.infrastructure.features.extractor import extract_features
+    from app.infrastructure.scoring.engine import score_infrastructure
 
     t0 = time.perf_counter()
     cleaned = clean_collection(collector.collect(domain))
@@ -128,7 +156,7 @@ def pipeline_summary(collector, domain: str) -> dict:
 
 def check_network_and_pipeline(settings, domain: str) -> None:
     try:
-        from modules.infrastructure.collectors.service import build_collector
+        from app.infrastructure.collectors.service import build_collector
         from app.core.config import Settings
         collector = build_collector(settings or Settings())
     except Exception as exc:  # noqa: BLE001
@@ -161,17 +189,9 @@ def check_network_and_pipeline(settings, domain: str) -> None:
 
 
 def run_tests() -> None:
-    repo_root = Path(__file__).resolve().parents[2]
-    tests_dir = repo_root / "tests"
-    if not tests_dir.is_dir():
-        report(FAIL, "pytest", f"Test klasörü bulunamadı: {tests_dir}")
-        return
     try:
-        p = subprocess.run(
-            [sys.executable, "-m", "pytest", str(tests_dir), "-q", "-x", "--no-header",
-             "-p", "no:cacheprovider", "-o", "asyncio_default_fixture_loop_scope=function"],
-            cwd=repo_root, capture_output=True, text=True, timeout=300,
-        )
+        p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider"],
+                           capture_output=True, text=True, timeout=300)
     except Exception as exc:  # noqa: BLE001
         report(FAIL, "pytest", f"çalıştırılamadı ({type(exc).__name__})")
         return

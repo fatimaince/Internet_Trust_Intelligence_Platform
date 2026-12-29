@@ -1,7 +1,7 @@
 from typing import Any
 
 from app.database.repositories import AnalysisRepository
-from modules.infrastructure.scoring.models import InfrastructureScores
+from app.infrastructure.scoring.models import InfrastructureScores
 
 
 def save_scores(client: Any, analysis_id: str, scores: InfrastructureScores) -> dict | None:
