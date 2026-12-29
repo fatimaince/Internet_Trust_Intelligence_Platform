@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => {
   // API anahtarı yalnızca Vite sunucusunda tutulur; tarayıcı paketine aktarılmaz.
-  const env = loadEnv(mode, process.cwd(), "");
+  const env = loadEnv(mode, ".", "");
   const apiKey = env.API_KEY || env.ITI_API_KEY;
   const target = env.BACKEND_URL || "http://localhost:8000";
   const authProxy = {
