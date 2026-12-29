@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { AnalysisPage } from "./pages/AnalysisPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
-import "./infrastructure.css";
+import "./styles/infrastructure.css";
 
 export default function InfrastructureWorkspace({ onExit }: { onExit: () => void }) {
   const route = useHashRoute();

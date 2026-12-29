@@ -4,7 +4,7 @@ import {
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
 import BehaviorWorkspace from "./BehaviorWorkspace";
-import InfrastructureWorkspace from "./InfrastructureWorkspace";
+import InfrastructureWorkspace from "./modules/infrastructure";
 import "./styles.css";
 
 type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior";

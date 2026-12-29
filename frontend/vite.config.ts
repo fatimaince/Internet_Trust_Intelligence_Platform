@@ -31,7 +31,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "jsdom",
       globals: true,
-      environmentMatchGlobs: [["src/lib/**", "node"]],
+      environmentMatchGlobs: [["src/modules/infrastructure/lib/**", "node"]],
     },
   };
 });
