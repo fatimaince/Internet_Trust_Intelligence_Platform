@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
+from app.schemas.behavior import BehaviorAnalyzeResponse
 from modules.behavior.analysis import BehaviorAnalysis
 from app.schemas.integration import EvidenceItem, Finding, ModuleResult
 
+
 def to_behavior_module_result(
-    analysis: BehaviorAnalysis,
+    analysis: BehaviorAnalysis | BehaviorAnalyzeResponse,
     *,
-    evidence_source: str,
+    evidence_source: str = "http_observation",
 ) -> ModuleResult:
     """Map Behavior findings to the shared app-level integration schema.
 
-    Behavior intentionally does not calculate module-level risk or confidence
-    scores. Rule-specific context that is not represented as first-class fields
-    in the current ModuleResult draft is retained in EvidenceItem.raw.
+    Only a full response carries collection quality and a validated risk score.
+    Bare analyses keep the legacy unscored mapping.
     """
 
+    risk_score = None
+    if isinstance(analysis, BehaviorAnalyzeResponse):
+        if analysis.collection_status == "success":
+            risk_score = analysis.risk_score
+        analysis = analysis.analysis
     if not isinstance(analysis, BehaviorAnalysis):
         raise TypeError("analysis bir BehaviorAnalysis olmalı")
     if not isinstance(evidence_source, str) or not evidence_source.strip():
@@ -45,14 +51,14 @@ def to_behavior_module_result(
                 rationale=item.rationale,
                 severity=item.severity,
                 is_anomaly=item.is_anomaly,
-                evidence=[evidence],
+                evidence=[] if item.code == "HTTP_NO_RESPONSE" else [evidence],
             )
         )
 
     return ModuleResult(
         module="behavior",
         entity=analysis.target,
-        risk_score=None,
+        risk_score=risk_score,
         confidence_score=None,
         findings=shared_findings,
         analyzed_at=analysis.analyzed_at,

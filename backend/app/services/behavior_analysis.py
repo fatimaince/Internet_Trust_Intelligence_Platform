@@ -3,8 +3,7 @@
 The service uses the same common CollectionEnvelope as every other module. It
 accepts a caller-owned assessment_id so a future shared orchestrator can run
 Domain, Infrastructure, Behavior and Reputation under one assessment.
-Results are returned immediately; this first vertical slice does not write
-module-specific records into Infrastructure's tables.
+The API layer persists validated results separately from the analysis.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ from modules.behavior.analysis import analyze_behavior_collection, carry_behavio
 from modules.behavior.collector import collect
 from modules.behavior.feature_engineering import engineer_behavior_features
 from modules.behavior.normalization import normalize_behavior_data
+from modules.behavior.scoring import SCORE_MODEL_VERSION, score_v1
 
 
 def run_behavior_analysis(
@@ -40,7 +40,13 @@ def run_behavior_analysis(
     analysis = analyze_behavior_collection(envelope, features=features)
     carried = carry_behavior_analysis(analysis, envelope=envelope)
 
+    risk_score, contributions = score_v1(
+        envelope.collection_status, {item.code for item in analysis.findings}, features["is_html_content"]
+    )
     return BehaviorAnalyzeResponse(
+        risk_score=risk_score,
+        score_model_version=SCORE_MODEL_VERSION,
+        risk_contributions=contributions,
         module="behavior",
         collection_id=carried.collection_id,
         assessment_id=carried.assessment_id,

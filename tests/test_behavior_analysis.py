@@ -76,7 +76,7 @@ def test_normal_response_has_explainable_neutral_findings(cleaned_data):
     result = _analyze(cleaned_data)
     findings = {finding.code: finding for finding in result.findings}
 
-    assert result.rules_version == "1.1"
+    assert result.rules_version == "1.2"
     assert result.target == "https://example.test/"
     assert result.observed_at == OBSERVED_AT
     assert result.analyzed_at == ANALYZED_AT
@@ -530,3 +530,14 @@ def test_low_severity_finding_is_sorted_before_info(cleaned_data):
     assert result.findings[0].entity == result.target
     assert result.findings[0].affected == ["redirect_chain[0]"]
     assert result.findings[0].is_anomaly is False
+
+
+def test_redirect_return_is_an_anomaly(cleaned_data):
+    cleaned_data["redirect_count"] = 2
+    cleaned_data["redirect_chain"] = [
+        {"from": "https://a.test/", "to": "https://b.test/", "status_code": 302},
+        {"from": "https://b.test/", "to": "https://a.test/", "status_code": 302},
+    ]
+    finding = _findings(cleaned_data)["REDIRECT_REVISIT"]
+    assert finding.is_anomaly and finding.category == "anomaly"
+    assert finding.affected == ["redirect_chain[1]"]

@@ -37,31 +37,67 @@ When omitted, the application service creates an assessment UUID. The Behavior c
 
 The common `CollectionEnvelope` is not modified. `normalized_data` and `analysis_result` stay `null` inside it.
 
-## Integration boundary
+## Kayıt ve erişim
 
-This first vertical slice is inside the existing FastAPI + React application. It does not create a second HTML application and it does not alter Infrastructure endpoints, Supabase tables, migrations, Domain or Reputation modules.
+API, analizin ardından ortak Supabase istemcisini alır. HTTP yanıtı veya yönlendirme
+varsa `evidence_sources` içinde `http_observation` kodunu arar. Kaynak bulunamazsa
+kayıt doğrulanamaz. Hiç HTTP gözlemi yoksa kaynak kimliği boş bırakılır.
+`BehaviorResultRepository.save_result` mevcut `build_behavior_record` ile
+013 ve 014 sözleşmelerindeki izinli alanları yazar. URL yolu, sorgu, sayfa başlığı,
+ham başlık ve hata içeriği saklanmaz. Ortak evidence tablosuna satır eklenmez.
 
-The endpoint is synchronous and does not yet persist Behavior-specific rows to Supabase. Infrastructure's existing repositories and stores are typed around Infrastructure models; reusing those tables/stores directly for Behavior would mix module responsibilities. A shared assessment repository/persistence contract is still required before cross-module persistence is implemented.
+| persistence_status | Anlam |
+| --- | --- |
+| saved | Yeni veya birebir aynı satır doğrulandı. analysis_id döner. |
+| failed | Bağlantı, kaynak, yazma veya geri okuma doğrulanamadı. |
+| conflict | Aynı analiz veya toplama kimliğinde farklı kayıt bulundu. Üzerine yazılmadı. |
+| not_attempted | Yalnızca servis çalıştı, kayıt denenmedi. |
 
-`backend/app/services/behavior_result.py` adapts `BehaviorAnalysis` to the current `ModuleResult` draft, but requires an explicit `evidence_source`. No HTTP source identifier is invented or registered by this integration. Until the team chooses the canonical HTTP evidence-source code, the API returns the Behavior-native analysis and does not claim to have written a shared Evidence record or final Trust Engine score.
+HTTP 200 analiz yanıtı üretildiğini gösterir. Toplama kalitesi `collection_status`
+ile ayrıdır. Başarısız toplama da kalite kaydı olarak saklanabilir.
+Her yeni toplama ayrı bir collection_id üretir. Aynı assessment_id tekrar
+kullanıldığında önceki analiz silinmez. UUIDv5 analiz kimliği collection_id
+üzerinden türetilir. Aynı kaydın yeniden yazımı yeni satır oluşturmaz.
+Zamanlar UTC'dir. observed_at toplama, analyzed_at analiz zamanıdır.
 
-Behavior intentionally does not fabricate module `risk_score` or `confidence_score` values. HTTP status 404/500, missing HSTS, or missing CSP are not independently treated as proof that a site is malicious.
+Repository `get`, `list_for_assessment` ve `list_for_host` ile sorgulanır.
+Liste sırası analyzed_at ve ardından analysis_id azalan biçimdedir.
+Varsayılan limit 20, aralık 1–100, offset en az 0'dır. Ortak servis anahtarı
+kullanıcı sahipliği sağlamadığından herkese açık geçmiş rotası yoktur.
 
-## UI
+## HTTP risk puanı ve anomali
 
-The Behavior workspace is a view inside the existing `App.tsx` shell and uses the same API client. The Infrastructure history rail is hidden while Behavior is selected because that rail currently queries Infrastructure analyses only. Existing Domain/Infrastructure screens remain unchanged.
+Aşama 8'deki ortak 0–100 ölçeğinde yüksek puan yüksek risk anlamına gelir.
+Aşağıdaki Behavior ağırlıkları deneysel olup olasılık ifade etmez.
 
-## Validation
+| Bulgu | Puan | Gerekçe |
+| --- | ---: | --- |
+| HTTPS_REDIRECT_DOWNGRADE | 50 | Güvenli başlayan bağlantı bir adımda aktarım korumasını kaybetti. |
+| HTTPS_NOT_USED | 40 | Son yanıt şifresiz. Aynı aktarım riskini iki kez saymamak için düşüş varsa eklenmez. |
+| HSTS_NOT_EFFECTIVE | 10 | HTTPS yanıtı gelecekteki bağlantıları HTTPS kullanmaya zorlamıyor. |
+| CSP_MISSING | 5 | HTML belgesinde ek tarayıcı kaynak kısıtlaması gözlenmedi. |
 
-From the repository root:
+`risk_score` benzersiz `risk_contributions` toplamıdır. Mevcut kurallarla
+üst sınır 65'tir. Kısmi veya başarısız toplamada, durum kodu veya HTTPS
+bilgisi yoksa skor null olur. Sıfır yalnızca değerlendirilen kurallarda
+puan katkısı bulunmadığını gösterir. HTTP hata kodu puan getirmez.
+`REDIRECT_REVISIT` önceki URL'ye birebir dönüşü işaretler. Oturum akışlarında
+da görülebildiğinden puan eklemez. Geçmişe dayalı anomali modeli yoktur.
 
-```powershell
-python -m pytest -q tests -k behavior
-```
+`to_behavior_module_result(response)` hesaplanan puanı ve gözlem zamanını taşır.
+Sadece analysis nesnesi verilirse puan boş kalır. Confidence ve nihai trust
+üretilmez. 013 temel kayıt tablosunu kurar. 014 uygulandıktan sonra
+`risk_score`, `risk_contributions` ve `score_model_version` da saklanır.
+[Geçiş ve eski kayıt davranışı](behavior-risk-storage.md) ayrı belgelenmiştir.
 
-Frontend (from `frontend/`):
+## Arayüz ve doğrulama
 
-```powershell
-npm test
-npm run build
-```
+Dashboard girdisi veya seçilmiş analiz alan adı Behavior açılırken önceden
+doldurulur. Dashboard ortak assessment_id sağlamadığından Infrastructure
+analiz kimliği gönderilmez. Göreli /api yolu Vite proxy üzerinden kullanılır.
+HTTP(S) ve alan adı kabul edilir. Genel IP hedefleri için mevcut sunucu
+kuralları geçerlidir. Özel ağlar ve standart dışı portlar reddedilir.
+
+Sahte istemci ve HTTP yanıtlarıyla `python -m pytest tests -k behavior`
+çalıştırılabilir. Frontend dizininde `npm test` ve `npm run build` kullanılır.
+Canlı bağlantı, migration ve gerçek hedef performansı bu testlerin kapsamı dışındadır.

@@ -1,0 +1,152 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import BehaviorWorkspace from "./BehaviorWorkspace";
+import { analyzeBehavior } from "./services/api";
+import type { BehaviorAnalyzeResponse } from "./types/api";
+
+vi.mock("./services/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./services/api")>();
+  return { ...actual, analyzeBehavior: vi.fn() };
+});
+
+const result: BehaviorAnalyzeResponse = {
+  module: "behavior" as const,
+  collection_id: "7e8d3dc4-9f3d-4a5f-8d6f-0e6ef912b4f0",
+  assessment_id: "9f8b7a8c-4a54-460c-b30c-0f2f1f20ad16",
+  target: "https://example.com/",
+  collection_status: "success" as const,
+  collected_at: "2026-12-26T12:00:00Z",
+  collection_error: null,
+  normalized_data: {
+    status_code: 200,
+    response_time_seconds: 0.21,
+    https_enabled: true,
+    redirect_count: 1,
+    redirect_chain: [{ from: "https://example.com/old", status_code: 301, to: "https://example.com/" }],
+    content_type: { media_type: "text/html", canonical: "text/html; charset=utf-8", parameters: { charset: "utf-8" } },
+    page_title: "Example site",
+    security_headers: { hsts_header: "max-age=31536000", hsts_max_age: "31536000", csp_header: "default-src 'self'" },
+  },
+  features: { uses_https: true },
+  analysis: {
+    target: "https://example.com/",
+    observed_at: "2026-12-26T12:00:00Z",
+    analyzed_at: "2026-12-26T12:00:01Z",
+    rules_version: "1.1",
+    rules_evaluated: ["HTTPS_ENABLED"],
+    findings: [{
+      code: "HTTPS_ENABLED", title: "HTTPS kullanılıyor", category: "characteristic", severity: "info",
+      rationale: "Yanıt HTTPS üzerinden alındı.", entity: "https://example.com/", affected: [], basis: [], details: {}, is_anomaly: false,
+    }],
+  },
+};
+
+describe("BehaviorWorkspace", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("submits a target and renders the API response with an older API response", async () => {
+    vi.mocked(analyzeBehavior).mockResolvedValue(result);
+    render(<BehaviorWorkspace />);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Analiz edilecek URL veya domain" }), {
+      target: { value: "https://example.com/" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını analiz et/ }));
+
+    expect(await screen.findByText("HTTPS kullanılıyor")).toBeTruthy();
+    expect(screen.getByText("200")).toBeTruthy();
+    expect(screen.getByText("210 ms")).toBeTruthy();
+    expect(screen.getByText("31.536.000 sn · 365 gün")).toBeTruthy();
+    const technical = screen.getByText("Teknik ayrıntılar").closest("details")!;
+    expect(technical.open).toBe(false);
+    fireEvent.click(screen.getByText("Teknik ayrıntılar"));
+    expect(technical.open).toBe(true);
+    expect(technical.textContent).toContain(result.collection_id);
+    expect(technical.textContent).toContain(result.assessment_id);
+    expect(screen.getByText("https://example.com/old")).toBeTruthy();
+    expect(screen.getByText("Kayıt durumu bilinmiyor")).toBeTruthy();
+    expect(analyzeBehavior).toHaveBeenCalledWith("https://example.com/");
+  });
+
+  it("uses the dashboard target and distinguishes collection and storage", async () => {
+    vi.mocked(analyzeBehavior).mockResolvedValue({
+      ...result, persistence_status: "failed", risk_score: 10,
+      risk_contributions: { HSTS_NOT_EFFECTIVE: 10 },
+      analysis: { ...result.analysis, findings: [{
+        ...result.analysis.findings[0], code: "HSTS_NOT_EFFECTIVE", title: "HSTS etkin değil",
+        basis: [{ feature: "hsts_header", value: "private-data" }],
+      }] },
+    });
+    render(<BehaviorWorkspace initialTarget="example.com" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(await screen.findByText("Kayıt doğrulanamadı")).toBeTruthy();
+    expect(screen.getByText("10").textContent).toBe("10 / 100");
+    expect(screen.getByText("+10 puan")).toBeTruthy();
+    expect(screen.getByText(/sonraki ziyaretlerde/)).toBeTruthy();
+    expect(screen.queryByText(/private-data/)).toBeNull();
+    expect(analyzeBehavior).toHaveBeenCalledWith("example.com");
+  });
+
+  it("distinguishes unavailable observations from absent headers and zero risk", async () => {
+    vi.mocked(analyzeBehavior).mockResolvedValue({
+      ...result, collection_status: "failed", persistence_status: "saved", risk_score: null,
+      normalized_data: { ...result.normalized_data, status_code: null, response_time_seconds: null,
+        https_enabled: null, redirect_count: 0, redirect_chain: [],
+        security_headers: { hsts_header: null, hsts_max_age: null, csp_header: null } },
+      analysis: { ...result.analysis, findings: [] },
+    });
+    render(<BehaviorWorkspace initialTarget="example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect(await screen.findByText("Değerlendirilemedi")).toBeTruthy();
+    expect(screen.getByText("Veritabanına kaydedildi")).toBeTruthy();
+    expect(screen.getByText("Veri yok")).toBeTruthy();
+    expect(screen.queryByText("Yok")).toBeNull();
+    expect(screen.queryByText("Yönlendirme zinciri")).toBeNull();
+    expect(screen.queryByText("0 ms")).toBeNull();
+  });
+
+  it("lists risk contributions first without mutating the response", async () => {
+    const findings = [result.analysis.findings[0], {
+      ...result.analysis.findings[0], code: "CSP_MISSING", title: "CSP eksik",
+    }];
+    vi.mocked(analyzeBehavior).mockResolvedValue({
+      ...result, analysis: { ...result.analysis, findings }, risk_score: 5,
+      risk_contributions: { CSP_MISSING: 5 },
+    });
+    render(<BehaviorWorkspace initialTarget="example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect((await screen.findAllByRole("article"))[0].textContent).toContain("CSP eksik");
+    expect(findings[0].code).toBe("HTTPS_ENABLED");
+  });
+
+  it("does not offer retry or expose server details for forbidden requests", async () => {
+    vi.mocked(analyzeBehavior).mockRejectedValueOnce(Object.assign(new Error("internal host"), { status: 403 }));
+    render(<BehaviorWorkspace initialTarget="example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("erişim izninizi");
+    expect(screen.queryByText(/internal host/)).toBeNull();
+    expect(screen.queryByText("Tekrar dene")).toBeNull();
+  });
+
+  it("rejects unsupported schemes locally", async () => {
+    render(<BehaviorWorkspace initialTarget="ftp://example.com" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(analyzeBehavior).not.toHaveBeenCalled();
+  });
+
+  it("shows API errors without inventing a result", async () => {
+    vi.mocked(analyzeBehavior).mockRejectedValueOnce(new Error("private connection details")).mockResolvedValueOnce(result);
+    render(<BehaviorWorkspace />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Analiz edilecek URL veya domain" }), {
+      target: { value: "http://127.0.0.1/" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını analiz et/ }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText(/private connection/)).toBeNull();
+    expect(screen.getAllByText("Analiz tamamlanamadı")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Tekrar dene" }));
+    expect(await screen.findByText("210 ms")).toBeTruthy();
+  });
+});

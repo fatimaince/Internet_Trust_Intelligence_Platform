@@ -68,7 +68,7 @@ def test_http_200_success(mock_http):
     assert record["collection_status"] == "success"
     assert record["raw_data"]["status_code"] == 200
     assert record["module"] == "behavior"
-    assert record["sources"] == []
+    assert record["sources"] == ["http_observation"]
 
 
 def test_http_404_is_successful_collection(mock_http):
@@ -112,7 +112,7 @@ def test_security_headers_are_collected(mock_http):
     assert raw["security_headers"]["hsts"] == "max-age=31536000"
     assert raw["security_headers"]["csp"] == "default-src 'self'"
     assert raw["page_title"] == "Test Page"
-    assert record["sources"] == []
+    assert record["sources"] == ["http_observation"]
 
 
 def test_redirect_chain_is_collected(mock_http):
@@ -331,3 +331,16 @@ def test_collector_accepts_explicit_valid_assessment_id(mock_http):
     )
 
     assert record["assessment_id"] == ASSESSMENT_ID
+
+
+def test_partial_redirect_preserves_observed_hop(mock_http):
+    def handler(request):
+        if request.url.path == "/":
+            return httpx.Response(302, headers={"location": "/next"}, request=request)
+        raise httpx.ConnectError("test", request=request)
+
+    result = collect_with_test_assessment("https://example.com/", transport=mock_http(handler))
+    assert result["collection_status"] == "partial"
+    assert result["raw_data"]["status_code"] is None
+    assert result["raw_data"]["redirect_count"] == 1
+    assert result["sources"] == ["http_observation"]
