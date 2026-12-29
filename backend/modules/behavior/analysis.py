@@ -15,7 +15,7 @@ from common.envelope import CollectionEnvelope
 from .feature_engineering import engineer_behavior_features
 from .normalization import BehaviorNormalizedData, normalize_behavior_data
 
-RULES_VERSION = "1.1"
+RULES_VERSION = "1.2"
 
 Severity = Literal["info", "low", "medium", "high", "critical"]
 Category = Literal["data_quality", "characteristic", "indicator", "anomaly"]
@@ -384,7 +384,23 @@ def _https_redirect_downgrade(ctx: RuleContext) -> Outcome | None:
     )
 
 
+def _redirect_revisit(ctx: RuleContext) -> Outcome | None:
+    visited = set()
+    for index, hop in enumerate(ctx.cleaned_data["redirect_chain"]):
+        visited.add(hop["from"])
+        if hop["to"] in visited:
+            return Outcome(
+                "Yönlendirme daha önce ziyaret edilen bir adrese döndü. "
+                "Bu durum oturum açma sırasında veya bir yönlendirme döngüsünde görülebilir.",
+                basis=ctx.basis("redirect_count"),
+                affected=[f"redirect_chain[{index}]"],
+            )
+    return None
+
+
 RULES: tuple[Rule, ...] = (
+    Rule("REDIRECT_REVISIT", "Yönlendirme aynı adrese döndü", "anomaly", "low",
+         "Zincir önceki bir adrese döndü", _redirect_revisit),
     Rule("HTTP_NO_RESPONSE", "HTTP yanıtı alınamadı", "data_quality", "info",
          "Bir HTTP durum kodu yok", _no_http_response),
     Rule("HTTP_STATUS_OBSERVED", "HTTP durum kodu gözlendi", "characteristic", "info",
@@ -515,7 +531,7 @@ class BehaviorAnalyzer:
                     affected=outcome.affected,
                     basis=outcome.basis,
                     details=outcome.details,
-                    is_anomaly=False,
+                    is_anomaly=rule.category == "anomaly",
                 )
             )
 

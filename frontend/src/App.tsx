@@ -588,7 +588,7 @@ export default function App() {
           <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
         </header>
 
-        {tab === "behavior" && <BehaviorWorkspace />}
+        {tab === "behavior" && <BehaviorWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         <section className="hero-intelligence">
           <div className="hero-copy">
             <div className="hero-kicker"><span className="kicker-line" /> DIGITAL TRUST / MODULE 02</div>

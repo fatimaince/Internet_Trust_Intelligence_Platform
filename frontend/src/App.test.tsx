@@ -144,8 +144,9 @@ describe("Infrastructure Analysis UI", () => {
 
   it("opens Behavior Analysis inside the shared dashboard shell", async () => {
     render(<App />);
+    fireEvent.change(screen.getByLabelText("Analiz edilecek alan adı"), { target: { value: "example.test" } });
     fireEvent.click(screen.getByRole("button", { name: /Behavior Analysis/ }));
     expect(await screen.findByRole("heading", { name: "Behavior Analysis" })).toBeTruthy();
-    expect(screen.getByText(/risk\/confidence skoru uydurulmaz/i)).toBeTruthy();
+    expect((screen.getByLabelText("Analiz edilecek URL veya domain") as HTMLInputElement).value).toBe("example.test");
   });
 });

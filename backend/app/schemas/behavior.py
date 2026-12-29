@@ -48,6 +48,10 @@ class BehaviorAnalyzeResponse(BaseModel):
     normalized_data: dict[str, Any]
     features: dict[str, Any]
     analysis: BehaviorAnalysis
+    analysis_id: UUID | None = None
+    persistence_status: Literal["not_attempted", "saved", "failed", "conflict"] = "not_attempted"
+    risk_score: int | None = Field(default=None, ge=0, le=100)
+    risk_contributions: dict[str, int] = Field(default_factory=dict)
 
     @field_validator("target")
     @classmethod

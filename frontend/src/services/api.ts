@@ -128,6 +128,10 @@ export interface BehaviorFinding {
 
 export interface BehaviorAnalyzeResponse {
   module: "behavior";
+  analysis_id?: string | null;
+  persistence_status?: "not_attempted" | "saved" | "failed" | "conflict";
+  risk_score?: number | null;
+  risk_contributions?: Record<string, number>;
   collection_id: string;
   assessment_id: string;
   target: string;

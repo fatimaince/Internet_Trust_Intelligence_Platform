@@ -3,8 +3,7 @@
 The service uses the same common CollectionEnvelope as every other module. It
 accepts a caller-owned assessment_id so a future shared orchestrator can run
 Domain, Infrastructure, Behavior and Reputation under one assessment.
-Results are returned immediately; this first vertical slice does not write
-module-specific records into Infrastructure's tables.
+The API layer persists validated results separately from the analysis.
 """
 
 from __future__ import annotations
@@ -40,7 +39,27 @@ def run_behavior_analysis(
     analysis = analyze_behavior_collection(envelope, features=features)
     carried = carry_behavior_analysis(analysis, envelope=envelope)
 
+    contributions = {}
+    codes = {item.code for item in analysis.findings}
+    assessable = (
+        envelope.collection_status == "success"
+        and "HTTP_STATUS_OBSERVED" in codes
+        and bool(codes & {"HTTPS_USED", "HTTPS_NOT_USED"})
+    )
+    if assessable:
+        # Count transport exposure once, even when a downgrade ends on HTTP.
+        if "HTTPS_REDIRECT_DOWNGRADE" in codes:
+            contributions["HTTPS_REDIRECT_DOWNGRADE"] = 50
+        elif "HTTPS_NOT_USED" in codes:
+            contributions["HTTPS_NOT_USED"] = 40
+        if "HTTPS_USED" in codes and "HSTS_NOT_EFFECTIVE" in codes:
+            contributions["HSTS_NOT_EFFECTIVE"] = 10
+        if features["is_html_content"] and "CSP_MISSING" in codes:
+            contributions["CSP_MISSING"] = 5
+
     return BehaviorAnalyzeResponse(
+        risk_score=sum(contributions.values()) if assessable else None,
+        risk_contributions=contributions,
         module="behavior",
         collection_id=carried.collection_id,
         assessment_id=carried.assessment_id,

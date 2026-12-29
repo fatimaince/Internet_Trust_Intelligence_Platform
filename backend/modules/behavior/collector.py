@@ -233,14 +233,12 @@ def collect(
             f"{type(exc).__name__}: {exc}"
         )
 
-        logger.warning(
-            "Behavior collection failed for %s: %s",
-            target.original,
-            exc,
-        )
+        logger.warning("Behavior collection failed (%s)", type(exc).__name__)
 
     # Toplanan ham verileri ortak Behavior şablonuna aktar.
     raw_data["status_code"] = final_status
+    raw_data["redirect_count"] = len(redirect_chain)
+    raw_data["redirect_chain"] = redirect_chain
 
     if final_status is not None:
         raw_data["response_time_seconds"] = round(
@@ -254,9 +252,6 @@ def collect(
         raw_data["content_type"] = final_headers.get(
             "content-type"
         )
-
-        raw_data["redirect_count"] = len(redirect_chain)
-        raw_data["redirect_chain"] = redirect_chain
 
         raw_data["security_headers"] = {
             "hsts": final_headers.get(
@@ -305,9 +300,7 @@ def collect(
         assessment_id=assessment_id,
         module=MODULE_NAME,
         target=target.original,
-        # Contract v1.0 has not yet defined the canonical source name for an
-        # HTTP observation. Do not report implementation libraries as sources.
-        sources=[],
+        sources=["http_observation"] if final_status is not None or redirect_chain else [],
         collection_status=status,
         raw_data=validated_raw_data,
         error=error_message,
