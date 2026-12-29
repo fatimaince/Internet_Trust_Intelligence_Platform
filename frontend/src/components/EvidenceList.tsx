@@ -5,62 +5,72 @@ import { formatRaw, groupEvidence } from "../lib/evidence.ts";
 import type { EvidenceResponse } from "../types/api.ts";
 import { SeverityBadge } from "./Badges.tsx";
 
+const SOURCE_HELP: Record<string, string> = {
+  dns: "Alan adının hangi IP adreslerine yönlendiğini gösteren DNS yanıtı.",
+  team_cymru_dns: "IP adresini internete duyuran ağ numarası ve ağ aralığı bilgisi. Bu kaynak fiziksel konum tespiti yapmaz.",
+  analysis_history: "Bu alan adının önceki kontrollerinden alınan karşılaştırma bilgisi.",
+};
+
 export function EvidenceList({ data }: { data: EvidenceResponse }) {
   const [source, setSource] = useState("");
-  const sources = useMemo(() => [...new Set(data.items.map((i) => i.source).filter((s): s is NonNullable<typeof s> => !!s))], [data.items]);
-  const groups = useMemo(() => groupEvidence(data.items.filter((i) => !source || i.source === source)), [data.items, source]);
+  const sources = useMemo(
+    () => [...new Set(data.items.map((item) => item.source).filter((value): value is NonNullable<typeof value> => !!value))],
+    [data.items],
+  );
+  const groups = useMemo(
+    () => groupEvidence(data.items.filter((item) => !source || item.source === source)),
+    [data.items, source],
+  );
 
   return (
-    <section aria-label="Kanıtlar">
-      <p className="muted">
-        Her kanıt; hangi kaynaktan, ne zaman ve hangi varlık için elde edildiğini gösterir. Ham veri yalnızca bulguyu doğrulamaya yetecek kadardır.
+    <section aria-label="Analiz kanıtları">
+      <p className="plain-intro">
+        Kanıtlar, sistemin hangi gerçek kaydı gördüğünü gösterir. Bir bulgunun neden yazıldığını doğrulamak için kullanılır;
+        tek bir kayıt tek başına sitenin zararlı olduğunu kanıtlamaz.
       </p>
 
       {data.source_summary.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <caption>Kaynak kullanım özeti</caption>
-            <thead><tr><th>Kaynak</th><th>Kanıt</th><th>Varlık</th><th>İlk gözlem</th><th>Son gözlem</th></tr></thead>
-            <tbody>
-              {data.source_summary.map((s) => (
-                <tr key={s.source_code}>
-                  <td>{sourceLabel(s.source_code)}</td><td>{s.evidence_count}</td><td>{s.entity_count}</td>
-                  <td>{formatDateTime(s.first_observed_at)}</td><td>{formatDateTime(s.last_observed_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="source-summary-grid">
+          {data.source_summary.map((item) => (
+            <article key={item.source_code}>
+              <span>{sourceLabel(item.source_code)}</span>
+              <strong>{item.evidence_count}</strong>
+              <small>{item.entity_count} farklı adres veya kayıt</small>
+              <p>{SOURCE_HELP[item.source_code] ?? "Analizde kullanılan veri kaynağı."}</p>
+              <small>İlk kayıt: {formatDateTime(item.first_observed_at)} · Son kayıt: {formatDateTime(item.last_observed_at)}</small>
+            </article>
+          ))}
         </div>
       )}
 
       <div className="filters">
         <div className="field">
-          <label htmlFor="f-source">Kaynak</label>
-          <select id="f-source" value={source} onChange={(e: ChangeEvent<HTMLSelectElement>) => setSource(e.target.value)}>
-            <option value="">Tümü</option>
-            {sources.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
+          <label htmlFor="f-source">Kaynağa göre göster</label>
+          <select id="f-source" value={source} onChange={(event: ChangeEvent<HTMLSelectElement>) => setSource(event.target.value)}>
+            <option value="">Tüm kaynaklar</option>
+            {sources.map((value) => <option key={value} value={value}>{sourceLabel(value)}</option>)}
           </select>
         </div>
       </div>
 
       {groups.length === 0 && <p className="empty">Gösterilecek kanıt yok.</p>}
-      {groups.map((g) => (
-        <section key={g.findingId ?? g.findingCode} className="evidence-group" aria-label={`${g.findingCode} kanıtları`}>
-          <h4><code>{g.findingCode}</code> <span className="muted">({g.items.length} kanıt)</span></h4>
+      {groups.map((group) => (
+        <section key={group.findingId ?? group.findingCode} className="evidence-group" aria-label="Bir bulguya ait kanıtlar">
+          <h4>{group.items[0]?.finding_code ? "Bulgu: " + group.items[0].finding_code : "İlişkilendirilmiş bulgu yok"} <span className="muted">({group.items.length} kayıt)</span></h4>
           <ul className="cards">
-            {g.items.map((e) => {
-              const raw = formatRaw(e.raw);
+            {group.items.map((item) => {
+              const raw = formatRaw(item.raw);
               return (
-                <li key={e.id}>
+                <li key={item.id}>
                   <article className="card evidence">
                     <header>
-                      <span className={`tag source-${e.source ?? "unknown"}`}>{sourceLabel(e.source)}</span>
-                      <SeverityBadge severity={e.severity} />
-                      <code className="code">{e.entity}</code>
+                      <span className="tag">{sourceLabel(item.source)}</span>
+                      <SeverityBadge severity={item.severity} />
+                      <code className="code">{item.entity}</code>
                     </header>
-                    <p>{e.description}</p>
-                    <p className="muted">Gözlem zamanı: {formatDateTime(e.observed_at)}</p>
-                    {raw && <details><summary>Ham veri</summary><pre>{raw}</pre></details>}
+                    <p>{item.description}</p>
+                    <p className="muted">Kayıt zamanı: {formatDateTime(item.observed_at)}</p>
+                    {raw && <details><summary>Ham veri kaydını göster</summary><pre>{raw}</pre></details>}
                   </article>
                 </li>
               );

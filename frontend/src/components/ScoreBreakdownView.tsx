@@ -1,59 +1,58 @@
-import { componentLabel, formatScore, severityLabel } from "../lib/format.ts";
+import { componentLabel, formatScore } from "../lib/format.ts";
+import { plainRuleLabel } from "../lib/explanations.ts";
 import type { ScoreBreakdown } from "../types/api.ts";
 import { SeverityBadge } from "./Badges.tsx";
 
 export function ScoreBreakdownView({ breakdown }: { breakdown: ScoreBreakdown }) {
   const { risk, confidence } = breakdown;
   return (
-    <details className="breakdown">
-      <summary>Skorlar nasıl hesaplandı?</summary>
+    <details className="breakdown friendly-breakdown">
+      <summary>Puanlar hangi kurallara göre hesaplandı? (teknik açıklama)</summary>
 
-      <h4>Risk skoruna katkılar</h4>
+      <h4>Risk puanına katkı veren işaretler</h4>
       {risk.contributions.length === 0 ? (
-        <p className="muted">Risk puanı taşıyan bulgu yok. Eksik veri ve nötr özellikler riski artırmaz.</p>
+        <p className="muted">Risk puanı oluşturan bir bulgu yok. Veri eksikliği ve normal altyapı özellikleri risk puanını artırmaz.</p>
       ) : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Bulgu</th><th>Önem</th><th>Puan</th><th>Katkı</th><th>Not</th></tr></thead>
+            <thead><tr><th>Bulgu</th><th>Önem</th><th>Ham puan</th><th>Toplam puana etkisi</th><th>Açıklama</th></tr></thead>
             <tbody>
-              {risk.contributions.map((c) => (
-                <tr key={c.code}>
-                  <td><code>{c.code}</code></td>
-                  <td><SeverityBadge severity={c.severity} /></td>
-                  <td>{formatScore(c.points)}</td>
-                  <td>{c.counted ? formatScore(c.marginal) : "sayılmadı"}</td>
-                  <td>{c.note || "—"}</td>
+              {risk.contributions.map((item) => (
+                <tr key={item.code}>
+                  <td>{plainRuleLabel(item.code)}</td>
+                  <td><SeverityBadge severity={item.severity} /></td>
+                  <td>{formatScore(item.points)}</td>
+                  <td>{item.counted ? formatScore(item.marginal) : "Aynı kanıt nedeniyle tekrar sayılmadı"}</td>
+                  <td>{item.note || "Puanlama kuralına göre hesaba katıldı."}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {risk.notes.map((n) => <p key={n} className="muted">{n}</p>)}
+      {risk.notes.map((note) => <p key={note} className="muted">{note}</p>)}
 
-      <h4>Güven skorunun bileşenleri</h4>
+      <h4>Veri güvenilirliği puanının bileşenleri</h4>
+      <p className="muted">Bu bileşenler risk puanını değil, analizde kullanılan verinin kapsamını ve tutarlılığını etkiler.</p>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Bileşen</th><th>Değer (0–1)</th><th>Etkin ağırlık</th><th>Puan</th><th>Not</th></tr></thead>
+          <thead><tr><th>Kontrol edilen konu</th><th>Değerlendirme</th><th>Ağırlık</th><th>Puan</th><th>Açıklama</th></tr></thead>
           <tbody>
-            {confidence.components.map((c) => (
-              <tr key={c.name}>
-                <td>{componentLabel(c.name)}</td>
-                <td>{c.value === null ? "uygulanamaz" : formatScore(c.value)}</td>
-                <td>{formatScore(c.effective_weight)}</td>
-                <td>{formatScore(c.points)}</td>
-                <td>{c.note || "—"}</td>
+            {confidence.components.map((item) => (
+              <tr key={item.name}>
+                <td>{componentLabel(item.name)}</td>
+                <td>{item.value === null ? "Uygulanamadı" : formatScore(item.value)}</td>
+                <td>{formatScore(item.effective_weight)}</td>
+                <td>{formatScore(item.points)}</td>
+                <td>{item.note || "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       {confidence.caps_applied.length > 0 && (
-        <p className="muted">
-          Güven skoru {formatScore(confidence.uncapped_score)} iken veri yetersizliği nedeniyle tavanla sınırlandı ({confidence.caps_applied.join(", ")}).
-        </p>
+        <p className="muted">Veri eksikliği nedeniyle güven puanına bir üst sınır uygulandı. Bu, eldeki bilginin sonucu kesinleştirmeye yetmediğini gösterir.</p>
       )}
-      <p className="muted">Önem düzeyleri: {["info", "low", "medium", "high", "critical"].map(severityLabel).join(" < ")}.</p>
     </details>
   );
 }

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
-import { categoryLabel, severityLabel, SEVERITY_ORDER } from "../lib/format.ts";
-import { countBySeverity, describeValue, filterFindings } from "../lib/findings.ts";
+import { severityLabel, SEVERITY_ORDER } from "../lib/format.ts";
+import { countBySeverity, filterFindings } from "../lib/findings.ts";
+import { explainFinding, plainCategoryLabel } from "../lib/explanations.ts";
 import type { Category, FindingView, Severity } from "../types/api.ts";
 import { SeverityBadge } from "./Badges.tsx";
 
@@ -12,74 +13,102 @@ export function FindingsList({ findings }: { findings: FindingView[] }) {
   const [category, setCategory] = useState<Category | "">("");
   const [anomaliesOnly, setAnomaliesOnly] = useState(false);
   const [text, setText] = useState("");
-  const shown = useMemo(() => filterFindings(findings, { severity, category, anomaliesOnly, text }), [findings, severity, category, anomaliesOnly, text]);
+  const shown = useMemo(
+    () => filterFindings(findings, { severity, category, anomaliesOnly, text }),
+    [findings, severity, category, anomaliesOnly, text],
+  );
   const counts = countBySeverity(findings);
 
   return (
-    <section aria-label="Bulgular">
-      <p className="muted">
-        Bulgular tek başına kötü niyet kanıtı değildir; her biri gerekçesi ve kanıtıyla birlikte, bağlamı içinde değerlendirilmelidir.
+    <section aria-label="Açıklamalı bulgular">
+      <p className="plain-intro">
+        Her kayıt için önce günlük dille açıklamayı, ardından neden bu sonucun çıktığını ve ne yapabileceğinizi görebilirsiniz.
+        Teknik kodlar ve ham açıklamalar en altta isteğe bağlıdır.
       </p>
-      <div className="counts" role="group" aria-label="Önem düzeyine göre sayılar">
-        {[...SEVERITY_ORDER].reverse().map((s) => (
-          <span key={s} className={`badge sev-${s}`}>{severityLabel(s)}: {counts[s]}</span>
+
+      <div className="counts friendly-counts" role="group" aria-label="Önem derecesine göre bulgu sayıları">
+        {[...SEVERITY_ORDER].reverse().map((level) => (
+          <span key={level} className={"badge sev-" + level}>{severityLabel(level)}: {counts[level]}</span>
         ))}
       </div>
 
-      <div className="filters">
+      <div className="filters friendly-filters">
         <div className="field">
-          <label htmlFor="f-severity">Önem</label>
-          <select id="f-severity" value={severity} onChange={(e: ChangeEvent<HTMLSelectElement>) => setSeverity(e.target.value as Severity | "")}>
-            <option value="">Tümü</option>
-            {SEVERITY_ORDER.map((s) => <option key={s} value={s}>{severityLabel(s)}</option>)}
+          <label htmlFor="f-severity">Önem derecesi</label>
+          <select id="f-severity" value={severity} onChange={(event: ChangeEvent<HTMLSelectElement>) => setSeverity(event.target.value as Severity | "")}>
+            <option value="">Tüm dereceler</option>
+            {SEVERITY_ORDER.map((level) => <option key={level} value={level}>{severityLabel(level)}</option>)}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="f-category">Kategori</label>
-          <select id="f-category" value={category} onChange={(e: ChangeEvent<HTMLSelectElement>) => setCategory(e.target.value as Category | "")}>
-            <option value="">Tümü</option>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
+          <label htmlFor="f-category">Bulgu türü</label>
+          <select id="f-category" value={category} onChange={(event: ChangeEvent<HTMLSelectElement>) => setCategory(event.target.value as Category | "")}>
+            <option value="">Tüm türler</option>
+            {CATEGORIES.map((item) => <option key={item} value={item}>{plainCategoryLabel(item)}</option>)}
           </select>
         </div>
-        <div className="field">
-          <label htmlFor="f-text">Ara</label>
-          <input id="f-text" type="search" value={text} onChange={(e: ChangeEvent<HTMLInputElement>) => setText(e.target.value)} placeholder="başlık veya gerekçe" />
+        <div className="field search-field">
+          <label htmlFor="f-text">Bulgu ara</label>
+          <input id="f-text" type="search" value={text} onChange={(event: ChangeEvent<HTMLInputElement>) => setText(event.target.value)} placeholder="Açıklamada kelime ara" />
         </div>
         <label className="check" htmlFor="f-anom">
-          <input id="f-anom" type="checkbox" checked={anomaliesOnly} onChange={(e: ChangeEvent<HTMLInputElement>) => setAnomaliesOnly(e.target.checked)} />
-          Yalnızca anomaliler
+          <input id="f-anom" type="checkbox" checked={anomaliesOnly} onChange={(event: ChangeEvent<HTMLInputElement>) => setAnomaliesOnly(event.target.checked)} />
+          Önceki analizlere göre değişenler
         </label>
       </div>
 
-      <p className="muted" aria-live="polite">{shown.length} / {findings.length} bulgu gösteriliyor.</p>
-      {shown.length === 0 && <p className="empty">Bu filtrelerle eşleşen bulgu yok.</p>}
-      <ul className="cards">
-        {shown.map((f) => (
-          <li key={f.id}>
-            <article className={`card finding sev-${f.severity}`}>
-              <header>
-                <SeverityBadge severity={f.severity} />
-                {f.category !== "anomaly" && <span className="tag">{categoryLabel(f.category)}</span>}
-                {f.is_anomaly && <span className="tag tag-anomaly">Anomali</span>}
-                <code className="code">{f.code}</code>
-              </header>
-              <h4>{f.title}</h4>
-              <p>{f.rationale}</p>
-              {f.affected.length > 0 && (
-                <p className="chips" aria-label="İlgili varlıklar">{f.affected.map((a) => <span key={describeValue(a)} className="chip">{describeValue(a)}</span>)}</p>
+      <p className="muted" aria-live="polite">{shown.length} / {findings.length} kayıt gösteriliyor.</p>
+      {shown.length === 0 && <p className="empty">Bu seçimlerle eşleşen bulgu yok.</p>}
+
+      <div className="friendly-finding-list">
+        {shown.map((finding, index) => {
+          const explanation = explainFinding(finding);
+          return (
+            <article className={"friendly-finding kind-" + explanation.kind} key={finding.id}>
+              <div className="friendly-finding-top">
+                <span className="finding-number">{String(index + 1).padStart(2, "0")}</span>
+                <div className="finding-tags">
+                  <SeverityBadge severity={finding.severity} />
+                  <span className="tag">{plainCategoryLabel(finding.category)}</span>
+                  {finding.is_anomaly && <span className="tag tag-anomaly">Zaman içindeki değişim</span>}
+                </div>
+              </div>
+              <h3>{explanation.heading}</h3>
+              <p className="finding-meaning">{explanation.meaning}</p>
+
+              <div className="finding-help-grid">
+                <section>
+                  <h4>Neden bu sonucu gördüm?</h4>
+                  <p>{explanation.why}</p>
+                </section>
+                <section>
+                  <h4>Ne yapmalıyım?</h4>
+                  <p>{explanation.nextStep}</p>
+                </section>
+              </div>
+
+              <p className={"finding-risk-note kind-" + explanation.kind}>{explanation.riskNote}</p>
+
+              {finding.affected.length > 0 && (
+                <p className="affected-values"><strong>İlgili adresler:</strong> {finding.affected.map((value) => String(value)).join(", ")}</p>
               )}
-              {f.basis.length > 0 && (
-                <details>
-                  <summary>Dayanak (feature değerleri)</summary>
+
+              <details className="technical-details">
+                <summary>Teknik açıklama ve ham dayanak</summary>
+                <p>{finding.rationale}</p>
+                <p><strong>Kontrol kodu:</strong> <code>{finding.code}</code></p>
+                {finding.basis.length > 0 && (
                   <dl className="facts">
-                    {f.basis.map((b) => <div key={b.feature}><dt><code>{b.feature}</code></dt><dd>{describeValue(b.value)}</dd></div>)}
+                    {finding.basis.map((item) => (
+                      <div key={item.feature}><dt><code>{item.feature}</code></dt><dd>{String(item.value ?? "—")}</dd></div>
+                    ))}
                   </dl>
-                </details>
-              )}
+                )}
+              </details>
             </article>
-          </li>
-        ))}
-      </ul>
+          );
+        })}
+      </div>
     </section>
   );
 }

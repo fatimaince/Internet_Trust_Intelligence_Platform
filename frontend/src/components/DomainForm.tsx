@@ -7,30 +7,31 @@ export function DomainForm({ onSubmit, busy }: { onSubmit: (domain: string) => v
   const [error, setError] = useState<string | null>(null);
   const suggestion = suggestDomain(value);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const err = validateDomainInput(value);
-    if (err) { setError(err); return; }
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const message = validateDomainInput(value);
+    if (message) { setError(message); return; }
     setError(null);
     onSubmit(value.trim());
   };
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setValue(e.target.value);
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setValue(event.target.value);
     if (error) setError(null);
   };
 
   return (
-    <form className="domain-form" onSubmit={handleSubmit} noValidate>
-      <label htmlFor="domain-input">Alan adı</label>
+    <form className="domain-form friendly-domain-form" onSubmit={handleSubmit} noValidate>
+      <label htmlFor="domain-input">İncelemek istediğiniz alan adı</label>
       <div className="row">
         <input
           id="domain-input" name="domain" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false}
-          placeholder="example.com" value={value} onChange={handleChange} disabled={busy}
-          aria-invalid={error ? true : undefined} aria-describedby={error ? "domain-help domain-error" : "domain-help"}
+          aria-describedby="domain-help" aria-invalid={!!error}
+          placeholder="ornek.com" value={value} onChange={handleChange}
         />
-        <button type="submit" disabled={busy}>{busy ? "Başlatılıyor…" : "Analiz et"}</button>
+        <button type="submit" disabled={busy}>{busy ? "Kontrol başlatılıyor…" : "Altyapıyı incele"}</button>
       </div>
-      <p id="domain-help" className="help">Yalnızca alan adı girin (URL, yol veya IP adresi değil). Analiz DNS ve IP/ASN altyapısını inceler.</p>
+      <p id="domain-help" className="help">Örneğin <strong>ornek.com</strong>. Tam bağlantı, sayfa yolu veya IP adresi yerine alan adını girin.</p>
       {error && <p id="domain-error" className="field-error" role="alert">{error}</p>}
       {suggestion && (
         <button type="button" className="link" onClick={() => { setValue(suggestion); setError(null); }}>
