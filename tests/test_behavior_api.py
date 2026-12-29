@@ -192,6 +192,8 @@ def test_database_outage_preserves_analysis(client, monkeypatch):
     response = client.post("/api/behavior/analyze", json={"target": "example.test"})
     assert response.status_code == 200
     assert response.json()["persistence_status"] == "failed"
+    assert response.json()["risk_score"] == 0
+    assert response.json()["score_model_version"] == "1.0"
     assert response.json()["analysis_id"] is None
     assert response.json()["normalized_data"]["status_code"] == 200
     assert "secret" not in response.text
@@ -234,6 +236,11 @@ def test_http_risk(client, monkeypatch, https, downgrade, expected):
     monkeypatch.setattr(behavior_service, "collect", collect)
     payload = client.post("/api/behavior/analyze", json={"target": "example.test"}).json()
     assert payload["risk_score"] == sum(payload["risk_contributions"].values()) == expected
+    assert payload["persistence_status"] == "saved"
+    row, = client.db.store["behavior_results"]
+    for key in ("risk_score", "risk_contributions", "score_model_version"):
+        assert row[key] == payload[key]
+    assert row["score_model_version"] == "1.0"
 
 
 def test_missing_source_and_partial_response(client, monkeypatch):

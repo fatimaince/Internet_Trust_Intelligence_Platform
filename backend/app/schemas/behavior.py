@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from modules.behavior.analysis import BehaviorAnalysis
+from modules.behavior.scoring import RiskPoints, RiskScore
 
 
 class BehaviorAnalyzeRequest(BaseModel):
@@ -50,8 +51,9 @@ class BehaviorAnalyzeResponse(BaseModel):
     analysis: BehaviorAnalysis
     analysis_id: UUID | None = None
     persistence_status: Literal["not_attempted", "saved", "failed", "conflict"] = "not_attempted"
-    risk_score: int | None = Field(default=None, ge=0, le=100)
-    risk_contributions: dict[str, int] = Field(default_factory=dict)
+    risk_score: RiskScore | None = None
+    score_model_version: str | None = None
+    risk_contributions: dict[str, RiskPoints] = Field(default_factory=dict)
 
     @field_validator("target")
     @classmethod

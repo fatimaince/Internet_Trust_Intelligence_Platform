@@ -19,16 +19,26 @@ class BehaviorRecordConflict(BehaviorRepositoryError):
     """Aynı analiz veya collection kimliği farklı bir kayda ait."""
 
 
+_RISK_FIELDS = {"risk_score", "risk_contributions", "score_model_version"}
+
+
+def _read_record(row: dict[str, Any]) -> BehaviorResultRecord:
+    # 013 projections omit all three columns. A partial projection is corrupt.
+    if not isinstance(row, dict):
+        raise TypeError("Invalid Behavior row")
+    fields = BehaviorResultRecord.model_fields.keys()
+    if _RISK_FIELDS.isdisjoint(row):
+        fields = fields - _RISK_FIELDS
+    return BehaviorResultRecord.model_validate({key: row[key] for key in fields})
+
+
 def _records(response: Any) -> list[BehaviorResultRecord]:
     rows = getattr(response, "data", None)
     if not isinstance(rows, list):
         raise BehaviorRepositoryError("Behavior sorgu yanıtı geçersiz.")
     try:
         # created_at veritabanına aittir. Karşılaştırma yalnızca kayıt sözleşmesini kapsar.
-        return [
-            BehaviorResultRecord.model_validate({key: row[key] for key in BehaviorResultRecord.model_fields})
-            for row in rows
-        ]
+        return [_read_record(row) for row in rows]
     except (KeyError, TypeError, ValueError):
         raise BehaviorRepositoryError("Behavior kaydı doğrulanamadı.") from None
 

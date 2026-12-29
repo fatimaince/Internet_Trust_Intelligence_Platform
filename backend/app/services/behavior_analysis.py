@@ -16,6 +16,7 @@ from modules.behavior.analysis import analyze_behavior_collection, carry_behavio
 from modules.behavior.collector import collect
 from modules.behavior.feature_engineering import engineer_behavior_features
 from modules.behavior.normalization import normalize_behavior_data
+from modules.behavior.scoring import SCORE_MODEL_VERSION, score_v1
 
 
 def run_behavior_analysis(
@@ -39,26 +40,12 @@ def run_behavior_analysis(
     analysis = analyze_behavior_collection(envelope, features=features)
     carried = carry_behavior_analysis(analysis, envelope=envelope)
 
-    contributions = {}
-    codes = {item.code for item in analysis.findings}
-    assessable = (
-        envelope.collection_status == "success"
-        and "HTTP_STATUS_OBSERVED" in codes
-        and bool(codes & {"HTTPS_USED", "HTTPS_NOT_USED"})
+    risk_score, contributions = score_v1(
+        envelope.collection_status, {item.code for item in analysis.findings}, features["is_html_content"]
     )
-    if assessable:
-        # Count transport exposure once, even when a downgrade ends on HTTP.
-        if "HTTPS_REDIRECT_DOWNGRADE" in codes:
-            contributions["HTTPS_REDIRECT_DOWNGRADE"] = 50
-        elif "HTTPS_NOT_USED" in codes:
-            contributions["HTTPS_NOT_USED"] = 40
-        if "HTTPS_USED" in codes and "HSTS_NOT_EFFECTIVE" in codes:
-            contributions["HSTS_NOT_EFFECTIVE"] = 10
-        if features["is_html_content"] and "CSP_MISSING" in codes:
-            contributions["CSP_MISSING"] = 5
-
     return BehaviorAnalyzeResponse(
-        risk_score=sum(contributions.values()) if assessable else None,
+        risk_score=risk_score,
+        score_model_version=SCORE_MODEL_VERSION,
         risk_contributions=contributions,
         module="behavior",
         collection_id=carried.collection_id,

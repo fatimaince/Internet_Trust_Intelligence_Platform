@@ -43,7 +43,7 @@ API, analizin ardından ortak Supabase istemcisini alır. HTTP yanıtı veya yö
 varsa `evidence_sources` içinde `http_observation` kodunu arar. Kaynak bulunamazsa
 kayıt doğrulanamaz. Hiç HTTP gözlemi yoksa kaynak kimliği boş bırakılır.
 `BehaviorResultRepository.save_result` mevcut `build_behavior_record` ile
-sadece 013 sözleşmesindeki alanları yazar. URL yolu, sorgu, sayfa başlığı,
+013 ve 014 sözleşmelerindeki izinli alanları yazar. URL yolu, sorgu, sayfa başlığı,
 ham başlık ve hata içeriği saklanmaz. Ortak evidence tablosuna satır eklenmez.
 
 | persistence_status | Anlam |
@@ -86,8 +86,9 @@ da görülebildiğinden puan eklemez. Geçmişe dayalı anomali modeli yoktur.
 
 `to_behavior_module_result(response)` hesaplanan puanı ve gözlem zamanını taşır.
 Sadece analysis nesnesi verilirse puan boş kalır. Confidence ve nihai trust
-üretilmez. 013 puan sütunu içermez. Veritabanı kural sürümü, bulgu özeti
-ve türetilmiş özellikleri saklar.
+üretilmez. 013 temel kayıt tablosunu kurar. 014 uygulandıktan sonra
+`risk_score`, `risk_contributions` ve `score_model_version` da saklanır.
+[Geçiş ve eski kayıt davranışı](behavior-risk-storage.md) ayrı belgelenmiştir.
 
 ## Arayüz ve doğrulama
 

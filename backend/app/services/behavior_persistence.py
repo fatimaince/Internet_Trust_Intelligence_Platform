@@ -24,6 +24,8 @@ def build_behavior_record(
     """Tek collection için aynı analiz kimliğini üretir. Kaynak kimliği isteğe bağlıdır."""
     if not isinstance(result, BehaviorAnalyzeResponse):
         raise TypeError("BehaviorAnalyzeResponse bekleniyor")
+    if result.score_model_version is None:
+        raise ValueError("Yeni Behavior kaydı için puan modeli sürümü gerekli")
     analysis = result.analysis
     if result.module != "behavior" or analysis.target != result.target:
         raise ValueError("Behavior analiz hedefi yanıtla eşleşmiyor")
@@ -78,6 +80,9 @@ def build_behavior_record(
         }[result.collection_status],
         observation=observation,
         derived_features=derived,
+        risk_score=result.risk_score,
+        risk_contributions=result.risk_contributions,
+        score_model_version=result.score_model_version,
         rules_version=analysis.rules_version,
         rules_evaluated=tuple(analysis.rules_evaluated),
         findings_snapshot=findings,

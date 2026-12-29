@@ -202,3 +202,47 @@ def test_invalid_stored_record_is_not_returned(repo, result):
     repo.client.store["behavior_results"][0]["target"] = "https://example.test/?token=private"
     with pytest.raises(BehaviorRepositoryError):
         repo.get(saved.analysis_id)
+
+
+def test_risk_snapshot_preserved_on_read_and_replay(repo, result):
+    saved = repo.save_result(result)
+    row, = repo.client.store["behavior_results"]
+    assert row["risk_score"] == 10
+    assert row["risk_contributions"] == {"HSTS_NOT_EFFECTIVE": 10}
+    assert row["score_model_version"] == "1.0"
+    assert "private" not in json.dumps(row, allow_nan=False)
+    assert repo.get(saved.analysis_id) == saved
+    assert repo.save_result(result) == saved
+    assert len(repo.client.store["behavior_results"]) == 1
+
+
+@pytest.mark.parametrize("missing", [True, False])
+def test_legacy_projection_and_migrated_nulls_are_not_rescored(repo, result, missing):
+    original = repo.save_result(result)
+    row, = repo.client.store["behavior_results"]
+    for field in ("risk_score", "risk_contributions", "score_model_version"):
+        if missing:
+            row.pop(field)
+        else:
+            row[field] = None
+    legacy = repo.get(original.analysis_id)
+    assert legacy.risk_score is legacy.risk_contributions is legacy.score_model_version is None
+    assert repo.list_for_assessment(result.assessment_id) == [legacy]
+    assert repo.save(legacy) == legacy
+    with pytest.raises(BehaviorRecordConflict):
+        repo.save_result(result)
+    assert repo.get(original.analysis_id) == legacy
+
+
+def test_partial_projection_cannot_be_mistaken_for_legacy(repo, result):
+    original = repo.save_result(result)
+    repo.client.store["behavior_results"][0].pop("risk_score")
+    with pytest.raises(BehaviorRepositoryError):
+        repo.get(original.analysis_id)
+
+
+def test_tampered_score_is_not_reported_as_success(repo, result):
+    repo.save_result(result)
+    repo.client.store["behavior_results"][0]["risk_score"] = 0
+    with pytest.raises(BehaviorRepositoryError):
+        repo.save_result(result)

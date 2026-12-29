@@ -12,6 +12,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validat
 
 from common.envelope import CollectionStatus
 from modules.behavior.analysis import RULES, Category, Severity
+from modules.behavior.scoring import RiskPoints, RiskScore, score_v1
 from modules.behavior.targets import BLOCKED_HOSTNAMES, BLOCKED_SUFFIXES, normalize_host
 
 TargetType = Literal["domain", "url", "ip"]
@@ -121,6 +122,9 @@ class BehaviorResultRecord(_RecordModel):
     rules_version: str = Field(pattern=r"^[0-9]+(\.[0-9]+)*$", max_length=32)
     rules_evaluated: tuple[RuleCode, ...]
     findings_snapshot: tuple[BehaviorFindingSnapshot, ...]
+    risk_score: RiskScore | None = None
+    risk_contributions: dict[RuleCode, RiskPoints] | None = None
+    score_model_version: Literal["1.0"] | None = None
     schema_version: Literal["1.0"] = "1.0"
     observed_at: datetime
     analyzed_at: datetime
@@ -151,6 +155,19 @@ class BehaviorResultRecord(_RecordModel):
             raise ValueError("Tekrarlanan kural veya bulgu kodu")
         if not set(codes).issubset(self.rules_evaluated):
             raise ValueError("Bulgu değerlendirilen kurallar arasında olmalı")
+        if self.score_model_version is None:
+            if self.risk_score is not None or self.risk_contributions is not None:
+                raise ValueError("Sürümsüz eski kayıtta risk alanları boş olmalı")
+            return self
+
+        # Validate against the stored version. Never replace persisted values on read.
+        if self.risk_score is not None and (
+            self.observation.status_code is None or self.observation.https_enabled is None
+        ):
+            raise ValueError("Eksik gözleme risk puanı verilemez")
+        expected = score_v1(self.collection_status, set(codes), self.derived_features.is_html_content)
+        if (self.risk_score, self.risk_contributions) != expected:
+            raise ValueError("Risk puanı veya katkılar kayıtlı bulgularla uyumsuz")
         return self
 
     def to_row(self) -> dict[str, Any]:

@@ -79,7 +79,10 @@ def test_record_json_round_trip_and_privacy(analyze, status):
     assert row["rules_evaluated"] == result.analysis.rules_evaluated
     assert [f["code"] for f in row["findings_snapshot"]] == [f.code for f in result.analysis.findings]
     assert not set(row["observation"]).intersection(row["derived_features"])
-    assert not {"created_at", "risk_score", "confidence_score", "raw_data", "analysis"} & row.keys()
+    assert row["risk_score"] == (0 if status == "success" else None)
+    assert row["risk_contributions"] == {}
+    assert row["score_model_version"] == "1.0"
+    assert not {"created_at", "confidence_score", "raw_data", "analysis"} & row.keys()
     assert "private" not in payload and "10.0.0.42" not in payload
 
 
@@ -230,3 +233,53 @@ def test_direct_row_validation_rejects_unredacted_values(analyze):
     ]:
         with pytest.raises(ValidationError):
             BehaviorResultRecord.model_validate({**row, field: value})
+
+
+@pytest.mark.parametrize("score", [0, 100])
+def test_integer_score_contract_includes_endpoints(analyze, score):
+    response = analyze().model_dump()
+    assert BehaviorAnalyzeResponse.model_validate({**response, "risk_score": score}).risk_score == score
+
+
+@pytest.mark.parametrize("invalid", [-1, 101, True, False, "10", 1.5, 0.0, float("nan")])
+def test_score_is_strict_integer_in_api_and_storage(analyze, invalid):
+    response = analyze()
+    row = build_behavior_record(response).to_row()
+    with pytest.raises(ValidationError):
+        BehaviorAnalyzeResponse.model_validate({**response.model_dump(), "risk_score": invalid})
+    with pytest.raises(ValidationError):
+        BehaviorResultRecord.model_validate({**row, "risk_score": invalid})
+
+
+@pytest.mark.parametrize("bad", [
+    [], None, "{}", {"private-query": 5}, {"CSP_MISSING": {"url": "private"}},
+    {"CSP_MISSING": True}, {"CSP_MISSING": 5.0}, {"CSP_MISSING": "5"},
+    {"CSP_MISSING": -1}, {"CSP_MISSING": 0}, {"CSP_MISSING": 101},
+    {"CSP_MISSING": 5}, {"HTTPS_USED": 1},
+])
+def test_invalid_or_unrelated_contributions(analyze, bad):
+    row = build_behavior_record(analyze()).to_row()
+    with pytest.raises(ValidationError):
+        BehaviorResultRecord.model_validate({**row, "risk_contributions": bad})
+
+
+def test_score_snapshot_rejects_inconsistent_version_and_total(analyze):
+    result = analyze()
+    for changes in (
+        {"score_model_version": None}, {"score_model_version": "private"},
+        {"risk_score": 100}, {"risk_score": None}, {"risk_score": 5, "risk_contributions": {"CSP_MISSING": 5}},
+    ):
+        with pytest.raises(ValueError):
+            build_behavior_record(result.model_copy(update=changes))
+    with pytest.raises(ValueError):
+        build_behavior_record(analyze("partial").model_copy(update={"risk_score": 0}))
+
+
+def test_v1_maximum_is_not_rescaled():
+    from modules.behavior.scoring import score_v1
+
+    codes = {"HTTP_STATUS_OBSERVED", "HTTPS_USED", "HTTPS_REDIRECT_DOWNGRADE",
+             "HSTS_NOT_EFFECTIVE", "CSP_MISSING"}
+    assert score_v1("success", codes, True) == (65, {
+        "HTTPS_REDIRECT_DOWNGRADE": 50, "HSTS_NOT_EFFECTIVE": 10, "CSP_MISSING": 5,
+    })
