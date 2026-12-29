@@ -138,11 +138,11 @@ def check_db(settings) -> None:
 # ------------------------------------------------------------------ 3. ağ + uçtan uca
 def pipeline_summary(collector, domain: str) -> dict:
     """Toplama → temizleme → feature → analiz → skor → kanıt. Ağ/DB dışı mantık burada (test edilebilir)."""
-    from app.infrastructure.analyzers.engine import analyze
-    from app.infrastructure.cleaners.pipeline import clean_collection
-    from app.infrastructure.evidence.builder import build_evidence
-    from app.infrastructure.features.extractor import extract_features
-    from app.infrastructure.scoring.engine import score_infrastructure
+    from modules.infrastructure.analyzers.engine import analyze
+    from modules.infrastructure.cleaners.pipeline import clean_collection
+    from modules.infrastructure.evidence.builder import build_evidence
+    from modules.infrastructure.features.extractor import extract_features
+    from modules.infrastructure.scoring.engine import score_infrastructure
 
     t0 = time.perf_counter()
     cleaned = clean_collection(collector.collect(domain))
@@ -156,7 +156,7 @@ def pipeline_summary(collector, domain: str) -> dict:
 
 def check_network_and_pipeline(settings, domain: str) -> None:
     try:
-        from app.infrastructure.collectors.service import build_collector
+        from modules.infrastructure.collectors.service import build_collector
         from app.core.config import Settings
         collector = build_collector(settings or Settings())
     except Exception as exc:  # noqa: BLE001

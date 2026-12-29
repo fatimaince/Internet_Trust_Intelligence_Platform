@@ -9,15 +9,15 @@ import json
 import sys
 
 from app.core.config import get_settings
-from app.infrastructure.analyzers.engine import analyze
-from app.infrastructure.cleaners.pipeline import clean_collection
-from app.infrastructure.collectors.errors import InvalidDomainError
-from app.infrastructure.collectors.service import build_collector
-from app.infrastructure.evidence.builder import build_evidence
-from app.infrastructure.evidence.sources import ensure_sources, summarize_sources
-from app.infrastructure.anomaly.history import load_history
-from app.infrastructure.features.extractor import extract_features
-from app.infrastructure.scoring.engine import score_infrastructure
+from modules.infrastructure.analyzers.engine import analyze
+from modules.infrastructure.cleaners.pipeline import clean_collection
+from modules.infrastructure.collectors.errors import InvalidDomainError
+from modules.infrastructure.collectors.service import build_collector
+from modules.infrastructure.evidence.builder import build_evidence
+from app.services.infrastructure_evidence_sources import ensure_sources, summarize_sources
+from app.services.infrastructure_history import load_history
+from modules.infrastructure.features.extractor import extract_features
+from modules.infrastructure.scoring.engine import score_infrastructure
 
 
 def main() -> int:
@@ -39,7 +39,7 @@ def main() -> int:
     if settings.supabase_configured and not args.no_history:
         try:
             from app.database.client import get_supabase
-            from app.infrastructure.analyzers.config import AnalyzerConfig
+            from modules.infrastructure.analyzers.config import AnalyzerConfig
             history = load_history(get_supabase(), cleaned.domain, limit=AnalyzerConfig().history_limit)
         except Exception as exc:  # noqa: BLE001 - geçmiş okunamazsa anomali adımı atlanır
             print(f"UYARI: Geçmiş analizler okunamadı, anomali adımı atlandı: {type(exc).__name__}: {exc}", file=sys.stderr)
