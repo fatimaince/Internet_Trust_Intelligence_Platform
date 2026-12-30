@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.schemas.behavior import BehaviorAnalyzeResponse
 from modules.behavior.analysis import BehaviorAnalysis
+from modules.behavior.privacy import public_data
 from app.schemas.integration import EvidenceItem, Finding, ModuleResult
 
 
@@ -28,6 +29,7 @@ def to_behavior_module_result(
     if not isinstance(evidence_source, str) or not evidence_source.strip():
         raise ValueError("evidence_source boş olmayan bir metin olmalı")
 
+    analysis = BehaviorAnalysis.model_validate(public_data(analysis.model_dump()))
     shared_findings: list[Finding] = []
     for item in analysis.findings:
         evidence = EvidenceItem(

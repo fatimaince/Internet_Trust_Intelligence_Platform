@@ -13,6 +13,7 @@ from app.database.repositories import EvidenceSourceRepository
 from app.schemas.behavior import BehaviorAnalyzeRequest, BehaviorAnalyzeResponse
 from app.services.behavior_analysis import run_behavior_analysis
 from modules.behavior.analysis import BehaviorFeatureValidationError
+from modules.behavior.privacy import public_data
 from modules.behavior.normalization import BehaviorNormalizationError
 
 log = logging.getLogger("itintel.behavior")
@@ -67,4 +68,4 @@ def analyze_behavior_target(body: BehaviorAnalyzeRequest) -> BehaviorAnalyzeResp
     else:
         result.analysis_id = record.analysis_id
         result.persistence_status = "saved"
-    return result
+    return BehaviorAnalyzeResponse.model_validate(public_data(result.model_dump()))

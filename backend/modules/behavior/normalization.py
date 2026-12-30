@@ -20,6 +20,9 @@ class BehaviorNormalizationError(ValueError):
     """Behavior verisi kayıpsız ve güvenli biçimde normalize edilemedi."""
 
 
+BLOCKED_DESTINATION = "[blocked]"
+
+
 class NormalizedRedirectEntry(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
@@ -214,8 +217,14 @@ def _normalize_csp(value: str | None) -> str | None:
     return " ".join(value.split()) or None
 
 
-def normalize_behavior_data(cleaned_data: dict[str, Any]) -> BehaviorNormalizedData:
-    """Temiz veriyi MIME, URL, HSTS ve redirect tutarlılığıyla normalize eder."""
+def normalize_behavior_data(
+    cleaned_data: dict[str, Any], *, issues: list[str] | None = None
+) -> BehaviorNormalizedData:
+    """Normalize strictly unless a caller collects recoverable HTTP field errors.
+
+    Structural errors always fail. A caller supplying issues must mark degraded
+    observations partial before scoring.
+    """
 
     cleaned = clean_behavior_raw_data(cleaned_data)
     redirect_chain = cleaned["redirect_chain"]
@@ -230,9 +239,16 @@ def normalize_behavior_data(cleaned_data: dict[str, Any]) -> BehaviorNormalizedD
         source_url = normalize_http_url(
             redirect["from"], field_name=f"redirect_chain[{index}].from"
         )
-        destination_url = normalize_http_url(
-            redirect["to"], field_name=f"redirect_chain[{index}].to"
-        )
+        try:
+            destination_url = normalize_http_url(
+                redirect["to"], field_name=f"redirect_chain[{index}].to"
+            )
+        except BehaviorNormalizationError:
+            # Only the observed Location is untrusted. Never repair a broken source or chain.
+            if issues is None:
+                raise
+            issues.append("redirect_target_invalid")
+            destination_url = BLOCKED_DESTINATION
         normalized_redirects.append(
             NormalizedRedirectEntry(
                 **{
@@ -246,13 +262,21 @@ def normalize_behavior_data(cleaned_data: dict[str, Any]) -> BehaviorNormalizedD
     hsts_header, hsts_max_age = _normalize_hsts(
         cleaned["security_headers"]["hsts"]
     )
+    try:
+        content_type = _normalize_content_type(cleaned["content_type"])
+    except BehaviorNormalizationError:
+        if issues is None:
+            raise
+        issues.append("content_type_invalid")
+        content_type = None
+
     return BehaviorNormalizedData(
         status_code=cleaned["status_code"],
         response_time_seconds=cleaned["response_time_seconds"],
         https_enabled=cleaned["https_enabled"],
         redirect_count=redirect_count,
         redirect_chain=normalized_redirects,
-        content_type=_normalize_content_type(cleaned["content_type"]),
+        content_type=content_type,
         page_title=cleaned["page_title"],
         security_headers=NormalizedSecurityHeaders(
             hsts_header=hsts_header,

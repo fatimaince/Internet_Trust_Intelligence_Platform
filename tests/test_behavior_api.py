@@ -1,6 +1,8 @@
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from uuid import UUID
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -8,6 +10,8 @@ from fastapi.testclient import TestClient
 from app.api.behavior import router
 from app.api.deps import require_api_key
 from app.services import behavior_analysis as behavior_service
+from app.services.behavior_result import to_behavior_module_result
+from modules.behavior import collector, targets
 from common.envelope import CollectionEnvelope, empty_raw_data, new_uuid
 
 
@@ -174,7 +178,8 @@ def test_failed_collection_is_returned_as_data_quality_not_malicious(client, mon
     assert payload["risk_score"] is None
     assert payload["persistence_status"] == "saved"
     assert client.db.store["behavior_results"][0]["source_id"] is None
-    assert payload["collection_error"] == "ConnectError: test transport failure"
+    assert payload["collection_error"] == "collection_failed"
+    assert "test transport failure" not in response.text
     assert payload["normalized_data"]["status_code"] is None
     assert any(item["category"] == "data_quality" for item in payload["analysis"]["findings"])
 
@@ -254,4 +259,137 @@ def test_missing_source_and_partial_response(client, monkeypatch):
     payload = client.post("/api/behavior/analyze", json={"target": "example.test"}).json()
     assert payload["risk_score"] is None
     assert payload["persistence_status"] == "failed"
+    assert not client.db.store["behavior_results"]
+
+
+@pytest.fixture
+def observed_http(monkeypatch):
+    """Keep the real collector, target validation and fake database; replace DNS and I/O."""
+    calls = []
+    monkeypatch.setattr(targets, "resolve_allowed_addresses", lambda *_: ("8.8.8.8",))
+
+    def install(status, headers):
+        @contextmanager
+        def stream(self, target, **kwargs):
+            calls.append(target.url)
+            assert len(calls) == 1, "A rejected Location must never be followed"
+            yield httpx.Response(
+                status, headers=headers, request=httpx.Request("GET", target.url), content=b"ok"
+            )
+
+        monkeypatch.setattr(collector.HttpxPinnedTransport, "stream", stream)
+        return calls
+
+    return install
+
+
+@pytest.mark.parametrize("mime", ["invalid", "text/html; charset=utf-8; charset=ascii"])
+def test_bad_mime_preserves_http_without_inventing_html_or_risk(client, observed_http, mime):
+    observed_http(200, {"content-type": mime, "strict-transport-security": "max-age=123"})
+    response = client.post("/api/behavior/analyze", json={"target": "https://example.test/"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["collection_status"] == "partial"
+    assert data["collection_error"] == "content_type_invalid"
+    assert data["normalized_data"]["content_type"] is None
+    assert data["features"]["is_html_content"] is None
+    assert data["features"]["has_hsts"] is True
+    assert data["risk_score"] is None and not data["risk_contributions"]
+    assert data["persistence_status"] == "saved"
+    row, = client.db.store["behavior_results"]
+    assert row["observation"]["status_code"] == 200
+    assert row["risk_score"] is None and row["collection_error"] == "collection_partial"
+
+
+@pytest.mark.parametrize("location", [
+    "ftp://example.test/path?key=hidden", "mailto:hidden@example.test",
+    "https://user:hidden@example.test/", "https://[broken",
+])
+def test_rejected_location_preserves_redirect_without_following(client, observed_http, location):
+    calls = observed_http(302, {"location": location})
+    response = client.post("/api/behavior/analyze", json={"target": "https://example.test/"})
+    assert response.status_code == 200
+    assert calls == ["https://example.test/"]
+    data = response.json()
+    assert "hidden" not in response.text
+    assert data["collection_status"] == "partial"
+    assert data["risk_score"] is None
+    assert data["normalized_data"]["redirect_chain"] == [
+        {"from": calls[0], "to": "[blocked]", "status_code": 302}
+    ]
+    assert data["features"]["has_https_downgrade"] is None
+    assert data["persistence_status"] == "saved"
+    row, = client.db.store["behavior_results"]
+    assert row["observation"]["redirect_count"] == 1
+    assert row["observation"]["status_code"] == 302
+
+
+def test_urls_redacted_after_analysis_including_evidence(client, monkeypatch):
+    target = "https://example.test/go?token=hidden1#hidden2"
+    destination = "https://example.test/go?ticket=hidden3#hidden4"
+
+    def collect(value, assessment_id):
+        assert value == target
+        record = _success_record(value, assessment_id)
+        raw = record["raw_data"]
+        raw.update(redirect_count=1, redirect_chain=[
+            {"from": target, "to": destination, "status_code": 302}
+        ], page_title="Visit " + target)
+        raw["security_headers"]["csp"] = "report-uri /report?session=hidden5 " + destination
+        return record
+
+    monkeypatch.setattr(behavior_service, "collect", collect)
+    response = client.post("/api/behavior/analyze", json={"target": target})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["target"] == data["analysis"]["target"] == "https://example.test/go"
+    assert data["normalized_data"]["redirect_chain"][0]["to"] == "https://example.test/go"
+    assert "hidden" not in response.text
+    assert "REDIRECT_REVISIT" not in {item["code"] for item in data["analysis"]["findings"]}
+    assert data["risk_score"] == 0 and data["persistence_status"] == "saved"
+
+    result = behavior_service.run_behavior_analysis(target)
+    result.analysis.findings[0].details["links"] = [{"url": destination}]
+    result.analysis.findings[0].basis.append({"value": target})
+    for source in (result, result.analysis):
+        shared = to_behavior_module_result(source)
+        assert shared.entity == "https://example.test/go"
+        assert "hidden" not in shared.model_dump_json()
+    assert result.target == target
+
+
+def test_real_collector_failure_does_not_echo_request_or_exception(client, monkeypatch):
+    monkeypatch.setattr(targets, "resolve_allowed_addresses", lambda *_: ("8.8.8.8",))
+
+    def fail(*args, **kwargs):
+        raise httpx.ConnectError("hidden connection details")
+
+    monkeypatch.setattr(collector.HttpxPinnedTransport, "stream", fail)
+    response = client.post("/api/behavior/analyze", json={
+        "target": "https://example.test/path?token=hidden#hidden"
+    })
+    assert response.status_code == 200
+    assert "hidden" not in response.text and "ConnectError" not in response.text
+    assert response.json()["collection_error"] == "collection_failed"
+    assert response.json()["persistence_status"] == "saved"
+
+
+def test_invalid_credentials_are_not_echoed(client):
+    response = client.post("/api/behavior/analyze", json={
+        "target": "https://hidden:password@example.test/path?token=hidden#hidden"
+    })
+    assert response.status_code == 200
+    assert "hidden" not in response.text and "password" not in response.text
+    assert response.json()["collection_status"] == "failed"
+
+
+def test_partial_with_bad_mime_survives_save_failure(client, observed_http):
+    observed_http(200, {"content-type": "invalid"})
+    client.db.store["evidence_sources"].clear()
+    response = client.post("/api/behavior/analyze", json={"target": "https://example.test/"})
+    data = response.json()
+    assert data["persistence_status"] == "failed"
+    assert data["normalized_data"]["status_code"] == 200
+    assert data["collection_status"] == "partial"
+    assert data["risk_score"] is None
     assert not client.db.store["behavior_results"]

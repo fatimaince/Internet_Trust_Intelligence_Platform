@@ -113,11 +113,11 @@ def collect(
     try:
         target = parse_target(target_value)
 
-    except InvalidTarget as exc:
+    except InvalidTarget:
         return _error_record(
             target_value,
             assessment_id,
-            f"Geçersiz hedef: {exc}",
+            "Geçersiz hedef.",
         )
 
     raw_data = empty_raw_data(MODULE_NAME)
@@ -157,50 +157,35 @@ def collect(
                 # Yönlendirme varsa yeni hedefi kontrol et.
                 if status_code in REDIRECT_CODES and location:
 
-                    next_url = urljoin(
-                        str(response.url),
-                        location,
-                    )
+                    try:
+                        next_url = urljoin(str(response.url), location)
+                        # parse_target accepts bare domains, but Location must resolve to HTTP(S).
+                        if urlsplit(next_url).scheme not in ("http", "https"):
+                            next_url = ""
+                    except ValueError:
+                        next_url = ""
 
-                    # Zincir, gözlenen tüm yönlendirme yanıtlarını içerir.
-                    # Sınırda veya engellenen hedefte de son adım korunur.
                     redirect_chain.append({
                         "from": str(response.url),
                         "status_code": status_code,
                         "to": next_url,
                     })
 
+                    # Only a validated target advances the loop. For every other case
+                    # retain this response using the normal final-response path below.
                     if hop >= max_redirects:
-                        errors.append(
-                            "Maksimum yönlendirme sayısına ulaşıldı."
-                        )
-                        final_status = status_code
-                        final_url = str(response.url)
-                        final_headers = dict(response.headers)
-                        final_encoding = response.encoding or "utf-8"
-                        final_body, body_truncated = _read_limited_body(response)
-                        total_response_time += time.perf_counter() - start_time
-                        if body_truncated:
-                            errors.append("Yanıt gövdesi 1 MB okuma sınırına ulaştı.")
-                        break
-
-                    try:
-                        next_target = parse_target(next_url)
-                    except InvalidTarget as exc:
-                        errors.append(f"Yönlendirme hedefi reddedildi: {exc}")
-                        final_status = status_code
-                        final_url = str(response.url)
-                        final_headers = dict(response.headers)
-                        final_encoding = response.encoding or "utf-8"
-                        final_body, body_truncated = _read_limited_body(response)
-                        total_response_time += time.perf_counter() - start_time
-                        if body_truncated:
-                            errors.append("Yanıt gövdesi 1 MB okuma sınırına ulaştı.")
-                        break
-
-                    total_response_time += time.perf_counter() - start_time
-                    current_target = next_target
-                    continue
+                        errors.append("Maksimum yönlendirme sayısına ulaşıldı.")
+                    elif not next_url:
+                        errors.append("Yönlendirme hedefi reddedildi.")
+                    else:
+                        try:
+                            next_target = parse_target(next_url)
+                        except InvalidTarget:
+                            errors.append("Yönlendirme hedefi reddedildi.")
+                        else:
+                            total_response_time += time.perf_counter() - start_time
+                            current_target = next_target
+                            continue
 
                 # Son HTTP yanıtını kaydet.
                 final_status = status_code
@@ -229,9 +214,7 @@ def collect(
 
     except (httpx.HTTPError, InvalidTarget, OSError) as exc:
 
-        errors.append(
-            f"{type(exc).__name__}: {exc}"
-        )
+        errors.append("HTTP isteği tamamlanamadı.")
 
         logger.warning("Behavior collection failed (%s)", type(exc).__name__)
 
@@ -268,10 +251,11 @@ def collect(
             "text/html" in content_type.lower()
             or "application/xhtml+xml" in content_type.lower()
         ):
-            html = final_body.decode(
-                final_encoding,
-                errors="replace",
-            )
+            try:
+                html = final_body.decode(final_encoding, errors="replace")
+            except (LookupError, UnicodeError, ValueError):
+                errors.append("Yanıt karakter kodlaması geçersiz.")
+                html = ""
 
             soup = BeautifulSoup(html, "html.parser")
 

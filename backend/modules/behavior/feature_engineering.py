@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from .normalization import BehaviorNormalizedData, normalize_behavior_data
+from .normalization import BLOCKED_DESTINATION, BehaviorNormalizedData, normalize_behavior_data
 
 
 def engineer_behavior_features(
@@ -84,6 +84,10 @@ def engineer_behavior_features(
             if redirect.source_url.startswith("https://")
             and redirect.destination_url.startswith("http://")
         ]
+        if not https_downgrade_hops and any(
+            hop.destination_url == BLOCKED_DESTINATION for hop in normalized.redirect_chain
+        ):
+            https_downgrade_hops = None
     has_https_downgrade = (
         None if https_downgrade_hops is None else bool(https_downgrade_hops)
     )
