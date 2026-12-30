@@ -12,7 +12,7 @@ from uuid import UUID
 
 from app.schemas.behavior import BehaviorAnalyzeResponse
 from common.envelope import CollectionEnvelope, new_uuid
-from modules.behavior.analysis import analyze_behavior_collection, carry_behavior_analysis
+from modules.behavior.analysis import BehaviorAnalyzer, carry_behavior_analysis
 from modules.behavior.collector import collect
 from modules.behavior.feature_engineering import engineer_behavior_features
 from modules.behavior.normalization import normalize_behavior_data
@@ -35,13 +35,24 @@ def run_behavior_analysis(
     if envelope.assessment_id != resolved_assessment_id:
         raise ValueError("Collector assessment_id değerini değiştirdi")
 
-    normalized = normalize_behavior_data(envelope.raw_data)
+    # Keep structural validation strict while isolating bad server-supplied fields.
+    issues: list[str] = []
+    normalized = normalize_behavior_data(envelope.raw_data, issues=issues)
+    status = envelope.collection_status
+    if issues and status == "success":
+        status = "partial"
+    # The raw envelope error may contain exception text or request credentials.
+    error = None if status == "success" else f"collection_{status}"
+    if issues:
+        error = ", ".join(issues)
     features = engineer_behavior_features(normalized)
-    analysis = analyze_behavior_collection(envelope, features=features)
+    analysis = BehaviorAnalyzer().analyze(
+        normalized, target=envelope.target, observed_at=envelope.collected_at, features=features
+    )
     carried = carry_behavior_analysis(analysis, envelope=envelope)
 
     risk_score, contributions = score_v1(
-        envelope.collection_status, {item.code for item in analysis.findings}, features["is_html_content"]
+        status, {item.code for item in analysis.findings}, features["is_html_content"]
     )
     return BehaviorAnalyzeResponse(
         risk_score=risk_score,
@@ -51,9 +62,9 @@ def run_behavior_analysis(
         collection_id=carried.collection_id,
         assessment_id=carried.assessment_id,
         target=envelope.target,
-        collection_status=envelope.collection_status,
+        collection_status=status,
         collected_at=envelope.collected_at,
-        collection_error=envelope.error,
+        collection_error=error,
         normalized_data=normalized.model_dump(mode="json", by_alias=True),
         features=features,
         analysis=analysis,

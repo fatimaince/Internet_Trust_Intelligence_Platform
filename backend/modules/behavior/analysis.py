@@ -497,13 +497,16 @@ class BehaviorAnalyzer:
 
     def analyze(
         self,
-        cleaned_data: dict[str, Any],
+        cleaned_data: dict[str, Any] | BehaviorNormalizedData,
         *,
         target: str,
         observed_at: datetime | str,
         features: Mapping[str, Any] | None = None,
     ) -> BehaviorAnalysis:
-        normalized: BehaviorNormalizedData = normalize_behavior_data(cleaned_data)
+        normalized = (
+            cleaned_data if isinstance(cleaned_data, BehaviorNormalizedData)
+            else normalize_behavior_data(cleaned_data)
+        )
         calculated_features = engineer_behavior_features(normalized)
         evaluated_features = (
             calculated_features
