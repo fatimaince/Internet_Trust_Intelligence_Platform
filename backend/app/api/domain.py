@@ -124,7 +124,7 @@ def get_finished_analysis(
 ) -> dict:
     """Alt kaynak uç noktaları için tamamlanmış analiz kaydını döndürür."""
 
-    row = AnalysisRepository(client).get(str(analysis_id))
+    row = AnalysisRepository(client).get_for_module(str(analysis_id), "domain")
 
     if row is None:
         raise api_error(
@@ -197,7 +197,7 @@ def analyze_domain(
             request.analysis_id,
         )
 
-    analysis_row = AnalysisRepository(client).get(request.analysis_id)
+    analysis_row = AnalysisRepository(client).get_for_module(request.analysis_id, "domain")
 
     if analysis_row is None:
         raise api_error(
