@@ -124,12 +124,14 @@ def execute_infrastructure(
     execution_status = "completed" if final_row["status"] == "completed" else "failed"
     envelopes = load_saved_envelopes(collection_ids)
 
+    # Keep every persisted reference, including partial writes on failed runs.
+    finding_ids = _reference_ids(FindingRepository(client).list_for_analysis(row["id"]))
+    evidence_ids = _reference_ids(EvidenceRepository(client).list_for_analysis(row["id"]))
+
     # Failed/incomplete executions must not expose a stale or partially written
     # score as an assessable result. A genuine zero on a completed run survives.
     if execution_status == "completed":
         result = ModuleResult.model_validate(infrastructure_read.get_module_result(client, final_row))
-        finding_ids = _reference_ids(FindingRepository(client).list_for_analysis(row["id"]))
-        evidence_ids = _reference_ids(EvidenceRepository(client).list_for_analysis(row["id"]))
         data_quality = "partial" if _collection_status(envelopes) == "partial" else "sufficient"
         persistence_status = "saved"
         error_code = None
@@ -141,8 +143,6 @@ def execute_infrastructure(
             confidence_score=None,
             analyzed_at=_parse_datetime(final_row.get("completed_at")) or datetime.now(timezone.utc),
         )
-        finding_ids = ()
-        evidence_ids = ()
         data_quality = "insufficient"
         persistence_status = "failed"
         error_code = "analysis_failed"
