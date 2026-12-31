@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
+import pytest
+
 import app.services.infrastructure_analysis as svc
 from app.schemas.assessment import AssessmentModuleRun
 from app.services.infrastructure_assessment import build_assessment_module_run
