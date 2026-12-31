@@ -1,0 +1,90 @@
+"""Public contracts for a single Reputation analysis."""
+from datetime import datetime, timezone
+from typing import Literal, Self
+from uuid import UUID
+
+from pydantic import (
+    AwareDatetime, BaseModel, ConfigDict, Field, SecretStr,
+    field_validator, model_validator,
+)
+
+from common.envelope import CollectionStatus
+from .integration import ModuleResult
+
+CollectionError = Literal["collection_partial", "collection_failed"]
+
+
+def collection_error(status: CollectionStatus) -> CollectionError | None:
+    if status == "partial":
+        return "collection_partial"
+    if status == "failed":
+        return "collection_failed"
+    return None
+
+
+class ReputationAnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    target: SecretStr = Field(min_length=1, max_length=2048)
+    assessment_id: UUID | None = None
+
+    @field_validator("target")
+    @classmethod
+    def require_target(cls, value: SecretStr) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError("A target is required")
+        return value
+
+
+class ReputationAnalyzeResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    assessment_id: UUID
+    collection_id: UUID
+    collection_status: CollectionStatus
+    collected_at: AwareDatetime
+    score_model_version: str = Field(min_length=1)
+    persistence_status: Literal["not_attempted"] = "not_attempted"
+    error_code: CollectionError | None = None
+    module_result: ModuleResult
+
+    @field_validator("collected_at")
+    @classmethod
+    def utc_time(cls, value: datetime) -> datetime:
+        if value.utcoffset() is None:
+            raise ValueError("A timezone is required")
+        return value.astimezone(timezone.utc)
+
+    @field_validator("module_result")
+    @classmethod
+    def utc_result(cls, result: ModuleResult) -> ModuleResult:
+        # Work on an independent tree, including nested evidence and raw fields.
+        public = result.model_copy(deep=True)
+        public.analyzed_at = cls.utc_time(public.analyzed_at)
+        for finding in public.findings:
+            for item in finding.evidence:
+                item.observed_at = cls.utc_time(item.observed_at)
+        return public
+
+    @field_validator("score_model_version")
+    @classmethod
+    def require_version(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Missing scoring version")
+        return value
+
+    @model_validator(mode="after")
+    def validate_result(self) -> Self:
+        result = self.module_result
+        if result.module != "reputation":
+            raise ValueError("Expected a reputation result")
+        if self.error_code != collection_error(self.collection_status):
+            raise ValueError("Error code does not match collection status")
+        if self.collection_status == "failed" and (
+            result.risk_score is not None or result.confidence_score != 0
+        ):
+            raise ValueError("Failed collection requires no risk score and zero confidence")
+        for score in (result.risk_score, result.confidence_score):
+            if score is not None and not 0 <= score <= 100:
+                raise ValueError("Invalid score")
+        return self

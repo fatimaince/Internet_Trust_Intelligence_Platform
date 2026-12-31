@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import time
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -14,6 +15,19 @@ from ..targets import Target
 log = logging.getLogger(__name__)
 
 USER_AGENT = "InternetTrustIntelligence/0.2 (student project)"
+
+# urllib3 can include the full request path (including encoded targets) in
+# debug and retry records. Filter at the emitting logger, before any handler.
+_private_http = ContextVar("reputation_private_http", default=False)
+
+
+def _allow_transport_record(record: logging.LogRecord) -> bool:
+    return not _private_http.get()
+
+
+for _name in ("urllib3", "urllib3.connectionpool", "urllib3.connection",
+              "urllib3.poolmanager", "urllib3.util.retry", "urllib3.response"):
+    logging.getLogger(_name).addFilter(_allow_transport_record)
 
 
 class ProviderError(Exception):
@@ -84,7 +98,11 @@ class BaseProvider(ABC):
         for attempt in range(1, self.max_retries + 1):
             self._throttle()
             try:
-                resp = self.session.request(method, url, timeout=self.timeout, **kwargs)
+                token = _private_http.set(True)
+                try:
+                    resp = self.session.request(method, url, timeout=self.timeout, **kwargs)
+                finally:
+                    _private_http.reset(token)
             except requests.RequestException as exc:
                 last = f"bağlantı hatası: {exc.__class__.__name__}"
             else:
