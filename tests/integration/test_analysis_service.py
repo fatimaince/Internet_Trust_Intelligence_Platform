@@ -304,8 +304,18 @@ def test_infrastructure_assessment_adapter_preserves_scores_and_real_references(
         client, good(), row["id"], "example.com", assessment_id=assessment_id
     )
     now = datetime.now(timezone.utc)
-    finding_id = uuid4()
-    evidence_id = uuid4()
+    finding_ids = tuple(
+        UUID(record["id"])
+        for record in client.store["findings"]
+        if record["analysis_id"] == row["id"]
+    )
+    evidence_ids = tuple(
+        UUID(record["id"])
+        for record in client.store["evidence"]
+        if record["analysis_id"] == row["id"]
+    )
+    assert finding_ids
+    assert evidence_ids
     result = ModuleResult(
         module="infrastructure",
         entity="example.com",
@@ -326,8 +336,8 @@ def test_infrastructure_assessment_adapter_preserves_scores_and_real_references(
         persistence_status="saved",
         data_quality="sufficient",
         score_model_version="1.0",
-        finding_ids=(finding_id,),
-        evidence_ids=(evidence_id,),
+        finding_ids=finding_ids,
+        evidence_ids=evidence_ids,
     )
 
     assert run.module == "infrastructure"
@@ -337,8 +347,8 @@ def test_infrastructure_assessment_adapter_preserves_scores_and_real_references(
     assert run.risk_score == 0.0
     assert run.confidence_score == 87.5
     assert run.score_model_version == "1.0"
-    assert run.finding_ids == (finding_id,)
-    assert run.evidence_ids == (evidence_id,)
+    assert run.finding_ids == finding_ids
+    assert run.evidence_ids == evidence_ids
 
 
 def test_infrastructure_assessment_adapter_rejects_foreign_module_and_envelope():
@@ -396,6 +406,7 @@ def test_infrastructure_assessment_adapter_preserves_unassessable_none():
         completed_at=now,
         persistence_status="failed",
         data_quality="insufficient",
+        collection_status="failed",
         error_code="collection_failed",
     )
 
