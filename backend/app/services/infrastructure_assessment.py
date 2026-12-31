@@ -7,10 +7,10 @@ ortak sözleşmenin izin verdiği referans ve skor alanlarını taşır.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Iterable
+from typing import Iterable, Literal
 from uuid import UUID
 
-from app.schemas.assessment import AssessmentModuleRun, RunStatus
+from app.schemas.assessment import AssessmentModuleRun, ErrorCode, RunStatus
 from app.schemas.integration import ModuleResult
 from common.envelope import CollectionEnvelope, CollectionStatus
 
@@ -25,12 +25,13 @@ def build_assessment_module_run(
     execution_status: RunStatus,
     started_at: datetime | None,
     completed_at: datetime | None,
-    persistence_status: str = "saved",
-    data_quality: str = "unknown",
+    collection_status: CollectionStatus | None = None,
+    persistence_status: Literal["not_attempted", "saved", "failed", "conflict"] = "saved",
+    data_quality: Literal["unknown", "sufficient", "partial", "insufficient"] = "unknown",
     score_model_version: str | None = None,
     finding_ids: tuple[UUID, ...] = (),
     evidence_ids: tuple[UUID, ...] = (),
-    error_code: str | None = None,
+    error_code: ErrorCode | None = None,
 ) -> AssessmentModuleRun:
     """Build a validated shared run from existing Infrastructure outputs.
 
@@ -58,6 +59,7 @@ def build_assessment_module_run(
         module_run_id=module_run_id,
         analysis_id=analysis_id,
         execution_status=execution_status,
+        **({"collection_status": collection_status} if not envelopes and collection_status is not None else {}),
         started_at=started_at,
         completed_at=completed_at,
         persistence_status=persistence_status,
