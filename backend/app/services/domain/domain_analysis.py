@@ -199,6 +199,7 @@ def request_analysis(
 
         active_for_domain = repository.list_active(
             domain=parsed.hostname,
+            module="domain",
             since=cutoff,
         )
 
@@ -212,6 +213,7 @@ def request_analysis(
             )
 
         all_active = repository.list_active(
+            module="domain",
             since=now - timedelta(minutes=60),
         )
 
@@ -220,7 +222,7 @@ def request_analysis(
                 "Etkin Domain analiz kapasitesi dolu."
             )
 
-        created = repository.create(parsed.hostname)
+        created = repository.create(parsed.hostname, module="domain")
 
         if not isinstance(created, dict) or not created.get("id"):
             raise AnalysisStateError(
@@ -272,6 +274,12 @@ def run_analysis(
             raise AnalysisStateError(
                 "Analiz kaydı bulunamadı."
             )
+
+        # Null module is accepted only for an already-running legacy background job.
+        # New Domain requests are always tagged at creation time.
+        if analysis.get("module") not in (None, "domain"):
+            logger.warning("Domain dışı analiz çalıştırılmadı: %s", analysis_id)
+            return
 
         if analysis.get("status") != "pending":
             logger.info(
