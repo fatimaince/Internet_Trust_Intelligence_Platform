@@ -28,7 +28,7 @@ def load_history(client: Any, domain: str, *, exclude_analysis_id: str | None = 
     analyses = AnalysisRepository(client)
     features = FeatureRepository(client)
     out: list[Snapshot] = []
-    for row in analyses.list_recent(limit=limit * 3 + 5, domain=domain):
+    for row in analyses.list_recent(limit=limit * 3 + 5, domain=domain, module="infrastructure"):
         if len(out) >= limit:
             break
         if row.get("status") != "completed" or row.get("id") == exclude_analysis_id:
