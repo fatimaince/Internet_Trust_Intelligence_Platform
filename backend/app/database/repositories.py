@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 ANALYSIS_STATUSES = ("pending", "running", "completed", "failed")
+ANALYSIS_MODULES = ("domain", "infrastructure", "behavior", "reputation")
 _ANALYSIS_UPDATABLE = {
     "status", "risk_score", "risk_level", "confidence_score",
     "score_model_version", "error_message", "started_at", "completed_at", "data_quality",
@@ -62,26 +63,48 @@ class AnalysisRepository:
     def __init__(self, client: Any):
         self.client = client
 
-    def create(self, domain: str, requested_by: str | None = None) -> dict:
-        row = {"domain": domain, "status": "pending", "requested_by": requested_by}
+    def create(self, domain: str, requested_by: str | None = None, *, module: str | None = None) -> dict:
+        if module is not None and module not in ANALYSIS_MODULES:
+            raise ValueError(f"Geçersiz analiz modülü: {module}")
+        row = {"domain": domain, "status": "pending", "requested_by": requested_by, "module": module}
         return _first(self.client.table(self.TABLE).insert(row).execute())  # type: ignore[return-value]
 
     def get(self, analysis_id: str) -> Optional[dict]:
         return _first(self.client.table(self.TABLE).select("*").eq("id", analysis_id).limit(1).execute())
 
-    def list_recent(self, limit: int = 20, domain: str | None = None) -> list[dict]:
+    def get_for_module(self, analysis_id: str, module: str) -> Optional[dict]:
+        if module not in ANALYSIS_MODULES:
+            raise ValueError(f"Geçersiz analiz modülü: {module}")
+        return _first(
+            self.client.table(self.TABLE).select("*")
+            .eq("id", analysis_id).eq("module", module).limit(1).execute()
+        )
+
+    def list_recent(
+        self, limit: int = 20, domain: str | None = None, *, module: str | None = None
+    ) -> list[dict]:
+        if module is not None and module not in ANALYSIS_MODULES:
+            raise ValueError(f"Geçersiz analiz modülü: {module}")
         q = self.client.table(self.TABLE).select("*")
         if domain:
             q = q.eq("domain", domain)
+        if module is not None:
+            q = q.eq("module", module)
         return q.order("created_at", desc=True).limit(limit).execute().data or []
 
-    def list_active(self, *, domain: str | None = None, since: datetime | None = None) -> list[dict]:
+    def list_active(
+        self, *, domain: str | None = None, module: str | None = None, since: datetime | None = None
+    ) -> list[dict]:
         """pending/running analizler (en yeni önce). `since`'den eski kayıtlar çökmüş sayılıp dışlanır."""
         rows: list[dict] = []
         for status in ("pending", "running"):
             q = self.client.table(self.TABLE).select("*").eq("status", status)
             if domain:
                 q = q.eq("domain", domain)
+            if module is not None:
+                if module not in ANALYSIS_MODULES:
+                    raise ValueError(f"Geçersiz analiz modülü: {module}")
+                q = q.eq("module", module)
             rows += q.execute().data or []
         if since is not None:
             rows = [r for r in rows if (parse_ts(r.get("created_at")) or since) >= since]

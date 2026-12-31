@@ -3,8 +3,10 @@ FastAPI'den bağımsızdır; API katmanı yalnızca bunları çağırır (test e
 from __future__ import annotations
 
 import logging
+from uuid import UUID
+
 from modules.infrastructure.envelope_adapter import build_envelopes
-from common.envelope import save_record
+from common.envelope import new_uuid, save_record
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -50,14 +52,14 @@ def request_analysis(client: Any, raw_domain: str, *, requested_by: str = "api",
     domain = normalize_domain(raw_domain)
     repo = AnalysisRepository(client)
     t = now()
-    active = repo.list_active(since=t - timedelta(minutes=stale_minutes))
+    active = repo.list_active(module="infrastructure", since=t - timedelta(minutes=stale_minutes))
     reusable = [r for r in active if r["domain"] == domain and
                 (_ts(r) or t) >= t - timedelta(minutes=reuse_minutes)]
     if reusable:
         return AnalysisRequest(reusable[0], reused=True)
     if len(active) >= max_concurrent:
         raise CapacityExceeded(f"Aktif analiz sayısı sınıra ulaştı ({max_concurrent}).")
-    return AnalysisRequest(repo.create(domain, requested_by=requested_by), reused=False)
+    return AnalysisRequest(repo.create(domain, requested_by=requested_by, module="infrastructure"), reused=False)
 
 
 def _ts(row: dict):
@@ -65,20 +67,43 @@ def _ts(row: dict):
     return parse_ts(row.get("created_at"))
 
 
-def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, history_limit: int = 5,
-                 analyzer_config: AnalyzerConfig | None = None, score_config: ScoreConfig | None = None) -> None:
-    """Tam boru hattı: toplama → temizleme → feature → (geçmiş) → analiz → skor → kanıt → kayıt.
-    Hiçbir koşulda istisna fırlatmaz (arka plan görevi): hata durumunda analiz 'failed' olur ve genel bir mesaj yazılır;
-    ayrıntı sunucu günlüğündedir (iç bilgi/anahtar sızdırılmaz)."""
+def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, assessment_id: str | UUID | None = None,
+                 history_limit: int = 5, analyzer_config: AnalyzerConfig | None = None,
+                 score_config: ScoreConfig | None = None) -> tuple[str, ...]:
+    """Tam boru hattını çalıştırır.
+
+    analysis_id Infrastructure veritabanı kaydının kimliğidir. assessment_id
+    ortak değerlendirme kimliğidir ve hiçbir zaman bu yerel kimlikle karıştırılmaz.
+    Merkezi orchestrator kimlik vermezse bağımsız bir UUID üretilir.
+
+    Arka plan görevi davranışını korumak için hataları dışarı fırlatmaz; analizi
+    failed olarak işaretler ve hata öncesinde başarıyla kaydedilmiş collection
+    kimliklerini döndürür. Hiç envelope kaydedilmediyse tuple boştur.
+    """
     repo = AnalysisRepository(client)
+    collection_ids: list[str] = []
     try:
+        local_analysis_id = str(UUID(str(analysis_id)))
+        if assessment_id is not None:
+            resolved_assessment_id = str(UUID(str(assessment_id)))
+            if resolved_assessment_id == local_analysis_id:
+                raise ValueError("assessment_id and analysis_id must be distinct")
+        else:
+            resolved_assessment_id = new_uuid()
+            while resolved_assessment_id == local_analysis_id:
+                resolved_assessment_id = new_uuid()
+
+        existing = repo.get(analysis_id)
+        if existing and existing.get("module") not in (None, "infrastructure"):
+            log.warning("Infrastructure dışı analiz çalıştırılmadı (analysis_id=%s)", analysis_id)
+            return ()
         repo.mark_running(analysis_id)
         ensure_sources(client)
 
-        history = None                      # None: anomali adımı yok (confidence'ta 'istenmedi' sayılır)
+        history = None
         try:
             history = load_history(client, domain, exclude_analysis_id=analysis_id, limit=history_limit)
-        except Exception:  # noqa: BLE001 - geçmiş okunamazsa analiz yine de yapılır
+        except Exception:  # noqa: BLE001
             log.exception("Geçmiş analizler okunamadı (analysis_id=%s)", analysis_id)
 
         cleaned = clean_collection(collector.collect(domain))
@@ -88,8 +113,11 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
         evidence = build_evidence(cleaned, analysis)
 
         persist_collection(client, analysis_id, cleaned)
-        for envelope in build_envelopes(cleaned, analysis_id):
-          save_record(envelope)
+        envelopes = build_envelopes(cleaned, resolved_assessment_id)
+        for envelope in envelopes:
+            save_record(envelope)
+            collection_ids.append(envelope["collection_id"])
+
         save_features(client, analysis_id, features)
         finding_rows = save_findings(client, analysis_id, analysis)
         save_evidence(client, analysis_id, evidence, finding_rows)
@@ -97,11 +125,13 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
 
         if cleaned.dns_status == "error":
             repo.mark_failed(analysis_id, "DNS çözümlemesi başarısız oldu; elde edilen kısmi sonuçlar kaydedildi.")
-        else:
-            repo.update(analysis_id, status="completed", completed_at=_now().isoformat())
+            return tuple(collection_ids)
+        repo.update(analysis_id, status="completed", completed_at=_now().isoformat())
+        return tuple(collection_ids)
     except Exception as exc:  # noqa: BLE001
         log.exception("Analiz başarısız (analysis_id=%s, domain=%s)", analysis_id, domain)
         try:
             repo.mark_failed(analysis_id, f"Analiz sırasında beklenmeyen hata ({type(exc).__name__}). Ayrıntı için sunucu günlüklerine bakın.")
         except Exception:  # noqa: BLE001
             log.exception("Analiz durumu 'failed' olarak işaretlenemedi (analysis_id=%s)", analysis_id)
+        return tuple(collection_ids)
