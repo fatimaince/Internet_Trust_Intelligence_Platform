@@ -52,14 +52,14 @@ def request_analysis(client: Any, raw_domain: str, *, requested_by: str = "api",
     domain = normalize_domain(raw_domain)
     repo = AnalysisRepository(client)
     t = now()
-    active = repo.list_active(since=t - timedelta(minutes=stale_minutes))
+    active = repo.list_active(module="infrastructure", since=t - timedelta(minutes=stale_minutes))
     reusable = [r for r in active if r["domain"] == domain and
                 (_ts(r) or t) >= t - timedelta(minutes=reuse_minutes)]
     if reusable:
         return AnalysisRequest(reusable[0], reused=True)
     if len(active) >= max_concurrent:
         raise CapacityExceeded(f"Aktif analiz sayısı sınıra ulaştı ({max_concurrent}).")
-    return AnalysisRequest(repo.create(domain, requested_by=requested_by), reused=False)
+    return AnalysisRequest(repo.create(domain, requested_by=requested_by, module="infrastructure"), reused=False)
 
 
 def _ts(row: dict):
@@ -93,6 +93,10 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
             while resolved_assessment_id == local_analysis_id:
                 resolved_assessment_id = new_uuid()
 
+        existing = repo.get(analysis_id)
+        if existing and existing.get("module") not in (None, "infrastructure"):
+            log.warning("Infrastructure dışı analiz çalıştırılmadı (analysis_id=%s)", analysis_id)
+            return ()
         repo.mark_running(analysis_id)
         ensure_sources(client)
 

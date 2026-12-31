@@ -117,7 +117,7 @@ def execute_infrastructure(
         history_limit=history_limit,
     )
 
-    final_row = AnalysisRepository(client).get(row["id"])
+    final_row = AnalysisRepository(client).get_for_module(row["id"], "infrastructure")
     if final_row is None:
         raise RuntimeError("Infrastructure analysis record disappeared during execution")
 

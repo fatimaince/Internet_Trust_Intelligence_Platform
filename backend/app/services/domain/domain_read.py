@@ -180,6 +180,7 @@ def list_analyses(
     rows = repository.list_recent(
         limit=limit,
         domain=domain,
+        module="domain",
     )
 
     return [

@@ -133,6 +133,7 @@ def test_list_analyses_returns_summaries():
     repository.list_recent.assert_called_once_with(
         limit=10,
         domain=None,
+        module="domain",
     )
 
 

@@ -35,7 +35,7 @@ def analysis_summary(row: dict) -> dict:
 
 
 def get_analysis_row(client: Any, analysis_id: str) -> Optional[dict]:
-    return AnalysisRepository(client).get(analysis_id)
+    return AnalysisRepository(client).get_for_module(analysis_id, "infrastructure")
 
 
 def get_analysis_view(client: Any, analysis_id: str, include: tuple[str, ...] = ()) -> Optional[dict]:
@@ -52,7 +52,7 @@ def get_analysis_view(client: Any, analysis_id: str, include: tuple[str, ...] = 
 
 
 def list_analyses(client: Any, domain: str | None = None, limit: int = 20) -> list[dict]:
-    return [analysis_summary(r) for r in AnalysisRepository(client).list_recent(limit=limit, domain=domain)]
+    return [analysis_summary(r) for r in AnalysisRepository(client).list_recent(limit=limit, domain=domain, module="infrastructure")]
 
 
 def _finding_view(r: dict) -> dict:
