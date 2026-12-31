@@ -127,9 +127,38 @@ def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monk
     assessment_id = uuid4()
     envelope = _envelope(assessment_id, status="failed")
 
+    source_id = str(uuid4())
+    client.store["evidence_sources"].append({"id": source_id, "code": "dns"})
+    persisted = {}
+
     def fake_failed_analysis(db, collector, analysis_id, domain, *, assessment_id, history_limit):
         repo = AnalysisRepository(db)
         repo.mark_running(analysis_id)
+        finding = FindingRepository(db).add_many([{
+            "analysis_id": analysis_id,
+            "code": "PARTIAL_DNS_FINDING",
+            "title": "Partial DNS finding",
+            "rationale": "A finding was persisted before a later pipeline failure.",
+            "severity": "low",
+            "is_anomaly": False,
+            "entity": domain,
+            "category": "data_quality",
+            "details": {},
+            "rule_version": "1.0",
+        }])[0]
+        evidence = EvidenceRepository(db).add_many([{
+            "analysis_id": analysis_id,
+            "finding_id": finding["id"],
+            "source_id": source_id,
+            "entity": domain,
+            "observed_at": datetime.now(timezone.utc).isoformat(),
+            "collected_at": datetime.now(timezone.utc).isoformat(),
+            "description": "Partial DNS evidence",
+            "severity": "low",
+            "raw": {},
+        }])[0]
+        persisted["finding_id"] = finding["id"]
+        persisted["evidence_id"] = evidence["id"]
         repo.mark_failed(analysis_id, "DNS failed")
         return (envelope.collection_id,)
 
@@ -146,3 +175,5 @@ def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monk
     assert result.confidence_score is None
     assert result.persistence_status == "failed"
     assert result.error_code == "analysis_failed"
+    assert result.finding_ids == (UUID(persisted["finding_id"]),)
+    assert result.evidence_ids == (UUID(persisted["evidence_id"]),)
