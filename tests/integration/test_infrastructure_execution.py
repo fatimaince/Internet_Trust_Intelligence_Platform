@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 
 from app.database.repositories import AnalysisRepository, EvidenceRepository, FindingRepository
 from app.services import infrastructure_execution as execution
+from app.services.infrastructure_analysis import request_analysis
 from common.envelope import CollectionEnvelope
 from tests.fakes import FakeClient
 
@@ -104,19 +105,17 @@ def test_execute_infrastructure_reused_pending_analysis_returns_pending_run(monk
     client = FakeClient(TABLES)
     assessment_id = uuid4()
 
+    request_analysis(client, "example.com")
+
     def unexpected_run(*args, **kwargs):
         raise AssertionError("A reused pending analysis must not run twice")
 
     monkeypatch.setattr(execution, "run_analysis", unexpected_run)
 
-    first = execution.execute_infrastructure(
-        client, object(), "example.com", assessment_id=assessment_id
-    )
     second = execution.execute_infrastructure(
         client, object(), "example.com", assessment_id=assessment_id
     )
 
-    assert first.execution_status == "completed" or first.execution_status == "failed"
     assert second.execution_status == "pending"
     assert second.persistence_status == "not_attempted"
     assert second.risk_score is None
