@@ -9,9 +9,7 @@ export default function DomainHero({ children }: DomainHeroProps) {
       <div className="domain-hero-content">
         <div className="domain-eyebrow">
           <span className="domain-eyebrow-dot" />
-          INTERNET TRUST INTELLIGENCE
-          <span className="domain-eyebrow-divider">/</span>
-          DOMAIN MODULE
+          DOMAIN INTELLIGENCE
         </div>
 
         <h1>

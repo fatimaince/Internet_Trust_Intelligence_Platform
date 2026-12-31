@@ -40,13 +40,7 @@ export default function DomainCapabilities() {
           <span className="domain-section-kicker">
             INTELLIGENCE LAYERS
           </span>
-          <h2>One domain. Multiple perspectives.</h2>
         </div>
-
-        <p>
-          Explore the technical and security signals
-          that reveal the trust behind a domain.
-        </p>
       </div>
 
       <div className="domain-capabilities">
