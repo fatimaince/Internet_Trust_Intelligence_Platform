@@ -3,6 +3,7 @@ from uuid import UUID, uuid4
 
 import app.services.infrastructure_analysis as svc
 from app.schemas.assessment import AssessmentModuleRun
+from app.services.infrastructure_assessment import build_assessment_module_run
 from app.schemas.integration import ModuleResult
 from common.envelope import CollectionEnvelope
 from app.database.repositories import AnalysisRepository
@@ -287,3 +288,116 @@ def test_run_analysis_returns_collection_ids_for_dns_partial_failure(monkeypatch
     assert saved
     assert set(collection_ids) == {record["collection_id"] for record in saved}
     assert all(record["collection_status"] == "failed" for record in saved)
+
+
+
+def test_infrastructure_assessment_adapter_preserves_scores_and_real_references(monkeypatch):
+    client = FakeClient(TABLES)
+    row = start(client)
+    assessment_id = uuid4()
+    saved = []
+    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+
+    collection_ids = run_analysis(
+        client, good(), row["id"], "example.com", assessment_id=assessment_id
+    )
+    now = datetime.now(timezone.utc)
+    finding_id = uuid4()
+    evidence_id = uuid4()
+    result = ModuleResult(
+        module="infrastructure",
+        entity="example.com",
+        risk_score=0.0,
+        confidence_score=87.5,
+        analyzed_at=now,
+    )
+
+    run = build_assessment_module_run(
+        result=result,
+        assessment_id=assessment_id,
+        module_run_id=uuid4(),
+        analysis_id=UUID(row["id"]),
+        collection_records=saved,
+        execution_status="completed",
+        started_at=now,
+        completed_at=now,
+        persistence_status="saved",
+        data_quality="sufficient",
+        score_model_version="1.0",
+        finding_ids=(finding_id,),
+        evidence_ids=(evidence_id,),
+    )
+
+    assert run.module == "infrastructure"
+    assert run.assessment_id == assessment_id
+    assert run.analysis_id == UUID(row["id"])
+    assert {str(value) for value in run.collection_ids} == set(collection_ids)
+    assert run.risk_score == 0.0
+    assert run.confidence_score == 87.5
+    assert run.score_model_version == "1.0"
+    assert run.finding_ids == (finding_id,)
+    assert run.evidence_ids == (evidence_id,)
+
+
+def test_infrastructure_assessment_adapter_rejects_foreign_module_and_envelope():
+    now = datetime.now(timezone.utc)
+    assessment_id = uuid4()
+    result = ModuleResult(
+        module="infrastructure",
+        entity="example.com",
+        risk_score=None,
+        confidence_score=None,
+        analyzed_at=now,
+    )
+    foreign = CollectionEnvelope(
+        assessment_id=str(assessment_id),
+        module="domain",
+        target="example.com",
+        sources=["dns"],
+        collection_status="success",
+        raw_data={},
+    )
+
+    with pytest.raises(ValueError, match="Infrastructure dışı"):
+        build_assessment_module_run(
+            result=result,
+            assessment_id=assessment_id,
+            module_run_id=uuid4(),
+            analysis_id=uuid4(),
+            collection_records=(foreign,),
+            execution_status="completed",
+            started_at=now,
+            completed_at=now,
+            persistence_status="saved",
+        )
+
+
+def test_infrastructure_assessment_adapter_preserves_unassessable_none():
+    now = datetime.now(timezone.utc)
+    assessment_id = uuid4()
+    result = ModuleResult(
+        module="infrastructure",
+        entity="example.com",
+        risk_score=None,
+        confidence_score=None,
+        analyzed_at=now,
+    )
+
+    run = build_assessment_module_run(
+        result=result,
+        assessment_id=assessment_id,
+        module_run_id=uuid4(),
+        analysis_id=uuid4(),
+        collection_records=(),
+        execution_status="failed",
+        started_at=now,
+        completed_at=now,
+        persistence_status="failed",
+        data_quality="insufficient",
+        error_code="collection_failed",
+    )
+
+    assert run.risk_score is None
+    assert run.confidence_score is None
+    assert run.collection_ids == ()
+    assert run.execution_status == "failed"
