@@ -2,6 +2,9 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 import app.services.infrastructure_analysis as svc
+from app.schemas.assessment import AssessmentModuleRun
+from app.schemas.integration import ModuleResult
+from common.envelope import CollectionEnvelope
 from app.database.repositories import AnalysisRepository
 from app.services.infrastructure_analysis import CapacityExceeded, request_analysis, run_analysis
 from modules.infrastructure.collectors.cymru import CymruAsnClient
@@ -187,4 +190,64 @@ def test_run_analysis_generates_assessment_id_when_called_standalone(monkeypatch
     generated_assessment_id = assessment_ids.pop()
     assert UUID(generated_assessment_id)
     assert generated_assessment_id != row["id"]
+    assert set(collection_ids) == {record["collection_id"] for record in saved}
+
+
+
+def test_run_analysis_output_projects_into_shared_module_run(monkeypatch):
+    c = FakeClient(TABLES)
+    row = start(c)
+    assessment_id = uuid4()
+    saved = []
+    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+
+    collection_ids = run_analysis(
+        c, good(), row["id"], "example.com", assessment_id=assessment_id
+    )
+    now = datetime.now(timezone.utc)
+    result = ModuleResult(
+        module="infrastructure",
+        entity="example.com",
+        risk_score=10.0,
+        confidence_score=90.0,
+        analyzed_at=now,
+    )
+    run = AssessmentModuleRun.from_result(
+        result,
+        assessment_id=assessment_id,
+        envelopes=tuple(CollectionEnvelope.model_validate(record) for record in saved),
+        module_run_id=uuid4(),
+        analysis_id=UUID(row["id"]),
+        execution_status="completed",
+        started_at=now,
+        completed_at=now,
+        persistence_status="saved",
+    )
+
+    assert {str(value) for value in run.collection_ids} == set(collection_ids)
+    assert run.assessment_id == assessment_id
+    assert run.analysis_id == UUID(row["id"])
+    assert run.risk_score == 10.0
+    assert run.persistence_status == "saved"
+
+
+def test_run_analysis_preserves_saved_collection_ids_when_later_persistence_fails(monkeypatch):
+    c = FakeClient(TABLES)
+    row = start(c)
+    assessment_id = uuid4()
+    saved = []
+    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+
+    def fail_features(*args, **kwargs):
+        raise RuntimeError("feature persistence failed")
+
+    monkeypatch.setattr(svc, "save_features", fail_features)
+
+    collection_ids = run_analysis(
+        c, good(), row["id"], "example.com", assessment_id=assessment_id
+    )
+
+    analysis = AnalysisRepository(c).get(row["id"])
+    assert analysis["status"] == "failed"
+    assert len(collection_ids) == len(saved)
     assert set(collection_ids) == {record["collection_id"] for record in saved}
