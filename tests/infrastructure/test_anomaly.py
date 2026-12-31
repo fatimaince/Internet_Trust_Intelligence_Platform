@@ -201,7 +201,7 @@ TABLES = ["evidence_sources", "ip_addresses", "asn_records", "collection_errors"
 
 
 def _persist(c, cleaned, created_at, status="completed"):
-    a = AnalysisRepository(c).create(cleaned.domain)
+    a = AnalysisRepository(c).create(cleaned.domain, module="infrastructure")
     persist_collection(c, a["id"], cleaned)
     save_features(c, a["id"], extract_features(cleaned))
     AnalysisRepository(c).update(a["id"], status=status)
