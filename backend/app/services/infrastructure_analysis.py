@@ -113,7 +113,7 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
 
         if cleaned.dns_status == "error":
             repo.mark_failed(analysis_id, "DNS çözümlemesi başarısız oldu; elde edilen kısmi sonuçlar kaydedildi.")
-            return ()
+            return collection_ids
         repo.update(analysis_id, status="completed", completed_at=_now().isoformat())
         return collection_ids
     except Exception as exc:  # noqa: BLE001
