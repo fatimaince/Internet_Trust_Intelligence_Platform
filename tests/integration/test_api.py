@@ -96,7 +96,7 @@ def test_inflight_reuse_and_capacity():
 def test_not_found_and_not_ready():
     c, db = make()
     assert c.get(f"{BASE}/analyses/00000000-0000-4000-8000-000000000000", headers=H).status_code == 404
-    pend = AnalysisRepository(db).create("pending.com")
+    pend = AnalysisRepository(db).create("pending.com", module="infrastructure")
     for sub in ("findings", "evidence", "network", "module-result"):
         r = c.get(f"{BASE}/analyses/{pend['id']}/{sub}", headers=H)
         assert r.status_code == 409 and err(r) == "analysis_not_ready", sub
