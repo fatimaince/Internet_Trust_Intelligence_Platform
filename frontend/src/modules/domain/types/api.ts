@@ -1,4 +1,4 @@
-import type { Severity } from "../../../types/api";
+export type Severity = "info" | "low" | "medium" | "high" | "critical";
 
 export type AnalysisStatus =
   | "pending"
