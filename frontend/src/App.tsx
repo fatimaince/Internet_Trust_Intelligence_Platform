@@ -5,9 +5,10 @@ import {
 } from "./services/api";
 import BehaviorWorkspace from "./modules/behavior";
 import InfrastructureWorkspace from "./modules/infrastructure";
+import DomainWorkspace from "./modules/domain";
 import "./styles.css";
 
-type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior";
+type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
@@ -582,6 +583,7 @@ export default function App() {
   };
 
   if (tab === "infrastructure") return <InfrastructureWorkspace onExit={() => setTab("overview")} />;
+  if (tab === "domain") return <DomainWorkspace onExit={() => setTab("overview")} />;
 
   return (
     <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : "")}>
@@ -601,7 +603,7 @@ export default function App() {
           <div className="sidebar-section-label">WORKSPACE</div>
           <nav className="iti-nav" aria-label="Ana gezinme">
             <button aria-current={tab === "overview" ? "page" : undefined} className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
-            <button className={tab === "behavior" ? "" : "nav-active"} onClick={() => navigate("overview")}><NavIcon type="globe" /> Domain Analysis {tab !== "behavior" && <span className="nav-live" />}</button>
+            <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
             <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
             <button onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
