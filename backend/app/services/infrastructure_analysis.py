@@ -76,8 +76,9 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
     ortak değerlendirme kimliğidir ve hiçbir zaman bu yerel kimlikle karıştırılmaz.
     Merkezi orchestrator kimlik vermezse bağımsız bir UUID üretilir.
 
-    Arka plan görevi davranışını korumak için hataları dışarı fırlatmaz; başarısız
-    durumda boş collection ID tuple'ı döndürür ve analizi failed olarak işaretler.
+    Arka plan görevi davranışını korumak için hataları dışarı fırlatmaz; analizi
+    failed olarak işaretler ve hata öncesinde başarıyla kaydedilmiş collection
+    kimliklerini döndürür. Hiç envelope kaydedilmediyse tuple boştur.
     """
     repo = AnalysisRepository(client)
     collection_ids: list[str] = []
