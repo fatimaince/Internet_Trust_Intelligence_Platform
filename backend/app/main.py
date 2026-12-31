@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.database.client import DatabaseNotConfiguredError, get_supabase
 from app.database.health import check_database
 from app.api.domain import router as domain_router
+from app.api.reputation import router as reputation_router
 
 
 def create_app() -> FastAPI:
@@ -28,6 +29,7 @@ def create_app() -> FastAPI:
     app.include_router(infrastructure_router)
     app.include_router(domain_router)
     app.include_router(behavior_router)
+    app.include_router(reputation_router)
 
     @app.get("/health", tags=["system"])
     def health() -> dict:

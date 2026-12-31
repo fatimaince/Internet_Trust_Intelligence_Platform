@@ -113,12 +113,7 @@ def _collect_once(
             result = p.lookup(target)
             results.append(result)
 
-            log.info(
-                "%s -> %s: %s",
-                target.original,
-                p.name,
-                result.verdict,
-            )
+            log.info("Reputation provider lookup completed")
 
         except NotApplicable:
             continue
@@ -126,12 +121,7 @@ def _collect_once(
         except ProviderError as exc:
             errors.append(f"{p.name}: {exc}")
 
-            log.warning(
-                "%s -> %s: %s",
-                target.original,
-                p.name,
-                exc,
-            )
+            log.warning("Reputation provider lookup failed")
 
         except Exception as exc:
             # Bir sağlayıcının hatası tüm toplamayı durdurmamalı.
@@ -140,11 +130,7 @@ def _collect_once(
                 f"({exc.__class__.__name__})"
             )
 
-            log.exception(
-                "%s -> %s",
-                target.original,
-                p.name,
-            )
+            log.error("Unexpected reputation provider failure")
 
     if results and not errors:
         status = "success"
