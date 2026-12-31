@@ -16,10 +16,10 @@ export default function DomainOverview({
   confidenceScore,
 }: DomainOverviewProps) {
   const statusLabels: Record<AnalysisStatus, string> = {
-    pending: "Bekliyor",
-    running: "Analiz ediliyor",
-    completed: "Tamamlandı",
-    failed: "Başarısız",
+    pending: "Pending",
+    running: "Analyzing",
+    completed: "Completed",
+    failed: "Failed",
   };
 
   return (
@@ -34,12 +34,12 @@ export default function DomainOverview({
 
       <div className="domain-overview-scores">
         <article>
-          <span>Risk skoru</span>
+          <span>Risk Score</span>
           <strong>{formatScore(riskScore)}</strong>
         </article>
 
         <article>
-          <span>Güven skoru</span>
+          <span>Confidence Score</span>
           <strong>{formatScore(confidenceScore)}</strong>
         </article>
       </div>
