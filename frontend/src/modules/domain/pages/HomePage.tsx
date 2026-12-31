@@ -4,11 +4,17 @@ import { domainApi } from "../services/api";
 import { getErrorMessage } from "../lib/errors";
 import { isValidDomain, normalizeDomain } from "../lib/domain";
 
+import DomainHero from "../components/DomainHero";
+import DomainSearch from "../components/DomainSearch";
+import DomainCapabilities from "../components/DomainCapabilities";
+
 interface HomePageProps {
   onAnalysisStarted?: (analysisId: string) => void;
 }
 
-export default function HomePage({ onAnalysisStarted }: HomePageProps) {
+export default function HomePage({
+  onAnalysisStarted,
+}: HomePageProps) {
   const [domain, setDomain] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -19,7 +25,7 @@ export default function HomePage({ onAnalysisStarted }: HomePageProps) {
     const normalizedDomain = normalizeDomain(domain);
 
     if (!normalizedDomain || !isValidDomain(normalizedDomain)) {
-      setError("Lütfen geçerli bir alan adı girin. Örnek: example.com");
+      setError("Please enter a valid domain name. Example: example.com");
       return;
     }
 
@@ -37,47 +43,25 @@ export default function HomePage({ onAnalysisStarted }: HomePageProps) {
   }
 
   return (
-    <section className="domain-home">
-      <p className="domain-eyebrow">DOMAIN INTELLIGENCE PLATFORM</p>
-
-      <h1>
-        Understand the trust
-        <br />
-        behind every domain.
-      </h1>
-
-      <p className="domain-description">
-        Alan adlarının teknik altyapısını, güven sinyallerini ve olası risklerini
-        tek bir analiz ekranında keşfedin.
-      </p>
-
-      <form className="domain-search" onSubmit={handleSubmit}>
-        <input
-          type="text"
-          value={domain}
-          onChange={(event) => setDomain(event.target.value)}
-          placeholder="example.com"
-          aria-label="Analiz edilecek alan adı"
-          disabled={loading}
+    <main className="domain-home">
+      <DomainHero>
+        <DomainSearch
+          domain={domain}
+          loading={loading}
+          error={error}
+          onDomainChange={(value) => {
+            setDomain(value);
+            setError("");
+          }}
+          onSubmit={handleSubmit}
         />
+      </DomainHero>
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Analiz başlatılıyor..." : "Analyze domain →"}
-        </button>
-      </form>
+      <DomainCapabilities />
 
-      {error && (
-        <p className="domain-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className="domain-capabilities">
-        <span>DNS INTELLIGENCE</span>
-        <span>RDAP LOOKUP</span>
-        <span>TLS ANALYSIS</span>
-        <span>CERTIFICATE TRANSPARENCY</span>
-      </div>
-    </section>
+      <footer className="domain-home-footer">
+        <span>INTERNET TRUST INTELLIGENCE PLATFORM</span>
+      </footer>
+    </main>
   );
 }

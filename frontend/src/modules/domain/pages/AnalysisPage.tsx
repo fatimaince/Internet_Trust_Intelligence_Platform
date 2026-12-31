@@ -4,6 +4,7 @@ import type {
   DomainEvidenceView,
   DomainFindingView,
 } from "../types/api";
+
 import DomainOverview from "../components/DomainOverview";
 import DnsRecords from "../components/DnsRecords";
 import { formatDate } from "../lib/format";
@@ -63,7 +64,7 @@ export default function AnalysisPage({ id }: AnalysisPageProps) {
   if (loading) {
     return (
       <main className="domain-result-state">
-        Domain analizi yükleniyor...
+        Loading domain analysis...
       </main>
     );
   }
@@ -71,7 +72,7 @@ export default function AnalysisPage({ id }: AnalysisPageProps) {
   if (analysisError) {
     return (
       <main className="domain-result-state">
-        <h2>Analiz yüklenemedi</h2>
+        <h2>Analysis could not be loaded</h2>
         <p>{analysisError}</p>
       </main>
     );
@@ -80,7 +81,7 @@ export default function AnalysisPage({ id }: AnalysisPageProps) {
   if (!analysis) {
     return (
       <main className="domain-result-state">
-        Analiz bulunamadı.
+        Analysis not found.
       </main>
     );
   }
@@ -94,22 +95,25 @@ export default function AnalysisPage({ id }: AnalysisPageProps) {
         confidenceScore={analysis.confidence?.score}
       />
 
-      {analysis.status === "pending" || analysis.status === "running" ? (
+      {(analysis.status === "pending" ||
+        analysis.status === "running") && (
         <p className="domain-result-state">
-          Analiz devam ediyor. Sonuçlar otomatik güncellenecek.
+          Analysis in progress. Results will update automatically.
         </p>
-      ) : null}
+      )}
 
       {analysis.status === "failed" && (
         <p className="domain-error">
-          {analysis.error_message || "Domain analizi başarısız oldu."}
+          {analysis.error_message || "Domain analysis failed."}
         </p>
       )}
 
       {analysis.status === "completed" && (
         <>
           {detailsLoading && (
-            <p className="domain-result-state">Analiz detayları yükleniyor...</p>
+            <p className="domain-result-state">
+              Loading analysis details...
+            </p>
           )}
 
           {detailsError && (
@@ -120,7 +124,7 @@ export default function AnalysisPage({ id }: AnalysisPageProps) {
             <h2>Findings</h2>
 
             {findings.length === 0 ? (
-              <p>Henüz bulgu bulunmuyor.</p>
+              <p>No findings available yet.</p>
             ) : (
               findings.map((finding) => (
                 <article className="domain-finding" key={finding.id}>
@@ -143,11 +147,11 @@ export default function AnalysisPage({ id }: AnalysisPageProps) {
             <h2>Evidence</h2>
 
             {evidence.length === 0 ? (
-              <p>Henüz kanıt verisi bulunmuyor.</p>
+              <p>No evidence data available yet.</p>
             ) : (
               evidence.map((item) => (
                 <article className="domain-evidence" key={item.id}>
-                  <strong>{item.source}</strong>
+                  <strong>{item.source || "Unknown source"}</strong>
                   <p>{item.description}</p>
                   <small>{formatDate(item.observed_at)}</small>
                 </article>
