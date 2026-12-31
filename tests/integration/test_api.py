@@ -84,11 +84,11 @@ def test_analyze_then_poll_result():
 
 def test_inflight_reuse_and_capacity():
     c, db = make()
-    pend = AnalysisRepository(db).create("pending.com")
+    pend = AnalysisRepository(db).create("pending.com", module="infrastructure")
     r = c.post(f"{BASE}/analyze", json={"domain": "pending.com"}, headers=H)
     assert r.status_code == 202 and r.json()["reused"] is True and r.json()["analysis_id"] == pend["id"]
     c2, db2 = make(max_concurrent_analyses=1)
-    AnalysisRepository(db2).create("other.com")
+    AnalysisRepository(db2).create("other.com", module="infrastructure")
     r = c2.post(f"{BASE}/analyze", json={"domain": "new.com"}, headers=H)
     assert r.status_code == 429 and err(r) == "too_many_active_analyses" and r.headers["retry-after"] == "30"
 
@@ -135,7 +135,7 @@ def test_evidence_network_and_module_result():
 def test_history_listing():
     c, _ = make()
     run_one(c)
-    AnalysisRepository(c.app.dependency_overrides[get_db]()).create("other.com")
+    AnalysisRepository(c.app.dependency_overrides[get_db]()).create("other.com", module="infrastructure")
     assert len(c.get(f"{BASE}/analyses", headers=H).json()) == 2
     only = c.get(f"{BASE}/analyses?domain=Example.com", headers=H).json()
     assert [a["domain"] for a in only] == ["example.com"]
