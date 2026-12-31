@@ -251,3 +251,39 @@ def test_run_analysis_preserves_saved_collection_ids_when_later_persistence_fail
     assert analysis["status"] == "failed"
     assert len(collection_ids) == len(saved)
     assert set(collection_ids) == {record["collection_id"] for record in saved}
+
+
+
+def test_run_analysis_rejects_assessment_id_equal_to_local_analysis_id(monkeypatch):
+    client = FakeClient(TABLES)
+    row = start(client)
+    saved = []
+    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+
+    collection_ids = run_analysis(
+        client, good(), row["id"], "example.com", assessment_id=row["id"]
+    )
+
+    analysis = AnalysisRepository(client).get(row["id"])
+    assert collection_ids == ()
+    assert saved == []
+    assert analysis["status"] == "failed"
+
+
+def test_run_analysis_returns_collection_ids_for_dns_partial_failure(monkeypatch):
+    client = FakeClient(TABLES)
+    row = start(client)
+    saved = []
+    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    col = collector({
+        ("example.com", "A"): DnsTimeout("timeout"),
+        ("example.com", "AAAA"): DnsTimeout("timeout"),
+    })
+
+    collection_ids = run_analysis(client, col, row["id"], "example.com")
+
+    analysis = AnalysisRepository(client).get(row["id"])
+    assert analysis["status"] == "failed"
+    assert saved
+    assert set(collection_ids) == {record["collection_id"] for record in saved}
+    assert all(record["collection_status"] == "failed" for record in saved)
