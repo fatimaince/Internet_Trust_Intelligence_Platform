@@ -7,7 +7,7 @@ persisted output into AssessmentModuleRun.
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -95,7 +95,7 @@ def execute_infrastructure(
                 entity=row["domain"],
                 risk_score=None,
                 confidence_score=None,
-                analyzed_at=_parse_datetime(row.get("created_at")) or datetime.now().astimezone(),
+                analyzed_at=_parse_datetime(row.get("created_at")) or datetime.now(timezone.utc),
             ),
             assessment_id=assessment_id,
             module_run_id=module_run_id,
@@ -108,7 +108,7 @@ def execute_infrastructure(
             data_quality="unknown",
         )
 
-    run_analysis(
+    collection_ids = run_analysis(
         client,
         collector,
         row["id"],
@@ -122,10 +122,6 @@ def execute_infrastructure(
         raise RuntimeError("Infrastructure analysis record disappeared during execution")
 
     execution_status = "completed" if final_row["status"] == "completed" else "failed"
-    collection_ids = tuple(
-        str(item["collection_id"])
-        for item in load_saved_envelopes_for_analysis_id(client, row["id"])
-    )
     envelopes = load_saved_envelopes(collection_ids)
 
     # Failed/incomplete executions must not expose a stale or partially written
@@ -143,7 +139,7 @@ def execute_infrastructure(
             entity=final_row["domain"],
             risk_score=None,
             confidence_score=None,
-            analyzed_at=_parse_datetime(final_row.get("completed_at")) or datetime.now().astimezone(),
+            analyzed_at=_parse_datetime(final_row.get("completed_at")) or datetime.now(timezone.utc),
         )
         finding_ids = ()
         evidence_ids = ()
@@ -172,37 +168,6 @@ def execute_infrastructure(
         evidence_ids=evidence_ids,
         error_code=error_code,
     )
-
-
-def load_saved_envelopes_for_analysis_id(client: Any, analysis_id: str) -> tuple[dict, ...]:
-    """Find envelopes associated with this local analysis through its shared assessment.
-
-    The analysis row stores no assessment_id yet, so this helper intentionally
-    relies on the envelope files created during the just-finished run. It is
-    replaced by a durable DB lookup when the collection persistence schema is
-    extended in the dedicated storage-isolation phase.
-    """
-    # Collection IDs are not currently persisted on the analyses row. Scan only
-    # Infrastructure envelope files and match their target to this analysis.
-    row = AnalysisRepository(client).get(analysis_id)
-    if row is None:
-        return ()
-    root = Path("data") / "infrastructure"
-    matches: list[dict] = []
-    if not root.exists():
-        return ()
-    for path in root.glob("*.json"):
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if record.get("module") == "infrastructure" and record.get("target") == row["domain"]:
-            # Only retain records created at/after this analysis started.
-            collected_at = _parse_datetime(record.get("collected_at"))
-            started_at = _parse_datetime(row.get("started_at"))
-            if collected_at and started_at and collected_at >= started_at:
-                matches.append(record)
-    return tuple(matches)
 
 
 __all__ = ["execute_infrastructure", "load_saved_envelopes"]
