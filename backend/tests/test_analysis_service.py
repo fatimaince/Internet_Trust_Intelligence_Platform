@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
 
 import app.services.infrastructure_analysis as svc
 from app.database.repositories import AnalysisRepository
@@ -150,3 +151,40 @@ def test_inflight_reuse_capacity_and_stale():
     c2.store["analyses"][0]["created_at"] = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
     y = request_analysis(c2, "x.com", reuse_minutes=5, stale_minutes=15)
     assert y.reused is False and y.row["id"] != x.row["id"]
+
+
+def test_run_analysis_uses_distinct_shared_assessment_id(monkeypatch):
+    c = FakeClient(TABLES)
+    row = start(c)
+    assessment_id = str(uuid4())
+    saved = []
+    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+
+    collection_ids = run_analysis(
+        c, good(), row["id"], "example.com", assessment_id=assessment_id
+    )
+
+    assert saved
+    assert {record["assessment_id"] for record in saved} == {assessment_id}
+    assert all(record["module"] == "infrastructure" for record in saved)
+    assert len(collection_ids) == len(saved)
+    assert set(collection_ids) == {record["collection_id"] for record in saved}
+    assert all(UUID(value) for value in collection_ids)
+    assert assessment_id != row["id"]
+
+
+def test_run_analysis_generates_assessment_id_when_called_standalone(monkeypatch):
+    c = FakeClient(TABLES)
+    row = start(c)
+    saved = []
+    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+
+    collection_ids = run_analysis(c, good(), row["id"], "example.com")
+
+    assert saved
+    assessment_ids = {record["assessment_id"] for record in saved}
+    assert len(assessment_ids) == 1
+    generated_assessment_id = assessment_ids.pop()
+    assert UUID(generated_assessment_id)
+    assert generated_assessment_id != row["id"]
+    assert set(collection_ids) == {record["collection_id"] for record in saved}
