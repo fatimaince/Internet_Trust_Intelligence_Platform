@@ -80,8 +80,11 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
     durumda boş collection ID tuple'ı döndürür ve analizi failed olarak işaretler.
     """
     repo = AnalysisRepository(client)
+    collection_ids: list[str] = []
     try:
         resolved_assessment_id = str(UUID(str(assessment_id))) if assessment_id is not None else new_uuid()
+        while resolved_assessment_id == str(UUID(str(analysis_id))):
+            resolved_assessment_id = new_uuid()
         if resolved_assessment_id == str(UUID(str(analysis_id))):
             raise ValueError("assessment_id and analysis_id must be distinct")
 
@@ -104,7 +107,7 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
         envelopes = build_envelopes(cleaned, resolved_assessment_id)
         for envelope in envelopes:
             save_record(envelope)
-        collection_ids = tuple(envelope["collection_id"] for envelope in envelopes)
+            collection_ids.append(envelope["collection_id"])
 
         save_features(client, analysis_id, features)
         finding_rows = save_findings(client, analysis_id, analysis)
@@ -113,13 +116,13 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
 
         if cleaned.dns_status == "error":
             repo.mark_failed(analysis_id, "DNS çözümlemesi başarısız oldu; elde edilen kısmi sonuçlar kaydedildi.")
-            return collection_ids
+            return tuple(collection_ids)
         repo.update(analysis_id, status="completed", completed_at=_now().isoformat())
-        return collection_ids
+        return tuple(collection_ids)
     except Exception as exc:  # noqa: BLE001
         log.exception("Analiz başarısız (analysis_id=%s, domain=%s)", analysis_id, domain)
         try:
             repo.mark_failed(analysis_id, f"Analiz sırasında beklenmeyen hata ({type(exc).__name__}). Ayrıntı için sunucu günlüklerine bakın.")
         except Exception:  # noqa: BLE001
             log.exception("Analiz durumu 'failed' olarak işaretlenemedi (analysis_id=%s)", analysis_id)
-        return ()
+        return tuple(collection_ids)
