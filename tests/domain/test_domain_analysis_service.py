@@ -15,13 +15,14 @@ class FakeAnalysisRepository:
     def __init__(self, client):
         self.client = client
 
-    def list_active(self, domain=None, since=None):
+    def list_active(self, domain=None, module=None, since=None):
         if domain is not None:
             return self.client.domain_active_analyses
         return self.client.all_active_analyses
 
-    def create(self, domain):
+    def create(self, domain, module=None):
         self.client.created_domain = domain
+        self.client.created_module = module
         return {"id": self.client.created_id}
 
     def get(self, analysis_id):
