@@ -1,7 +1,8 @@
+
 import { useState, type FormEvent } from "react";
 import { domainApi } from "../services/api";
 import { getErrorMessage } from "../lib/errors";
-import { formatDomain } from "../lib/format";
+import { isValidDomain, normalizeDomain } from "../lib/domain";
 
 interface HomePageProps {
   onAnalysisStarted?: (analysisId: string) => void;
@@ -15,9 +16,9 @@ export default function HomePage({ onAnalysisStarted }: HomePageProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const normalizedDomain = formatDomain(domain);
+    const normalizedDomain = normalizeDomain(domain);
 
-    if (!normalizedDomain || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(normalizedDomain)) {
+    if (!normalizedDomain || !isValidDomain(normalizedDomain)) {
       setError("Lütfen geçerli bir alan adı girin. Örnek: example.com");
       return;
     }
@@ -65,7 +66,11 @@ export default function HomePage({ onAnalysisStarted }: HomePageProps) {
         </button>
       </form>
 
-      {error && <p className="domain-error" role="alert">{error}</p>}
+      {error && (
+        <p className="domain-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="domain-capabilities">
         <span>DNS INTELLIGENCE</span>
