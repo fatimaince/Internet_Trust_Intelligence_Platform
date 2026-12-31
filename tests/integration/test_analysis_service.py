@@ -403,3 +403,4 @@ def test_infrastructure_assessment_adapter_preserves_unassessable_none():
     assert run.confidence_score is None
     assert run.collection_ids == ()
     assert run.execution_status == "failed"
+
