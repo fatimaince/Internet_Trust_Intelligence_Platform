@@ -1,4 +1,4 @@
-"Analiz yaşam döngüsü: istek kabulü (kapasite/yeniden kullanım) ve tam boru hattının çalıştırılması.
+"""Analiz yaşam döngüsü: istek kabulü (kapasite/yeniden kullanım) ve tam boru hattının çalıştırılması.
 FastAPI'den bağımsızdır; API katmanı yalnızca bunları çağırır (test edilebilirlik)."""
 from __future__ import annotations
 
