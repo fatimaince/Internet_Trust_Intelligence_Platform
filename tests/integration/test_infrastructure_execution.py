@@ -74,7 +74,7 @@ def test_execute_infrastructure_returns_shared_run_with_persisted_references(mon
             "severity": "info",
             "raw": {},
         }])
-        assert UUID(assessment_id) == UUID(envelope.assessment_id)
+        assert assessment_id == UUID(envelope.assessment_id)
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_run_analysis)
