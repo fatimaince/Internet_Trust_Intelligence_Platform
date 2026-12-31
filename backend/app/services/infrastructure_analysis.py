@@ -83,11 +83,15 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
     repo = AnalysisRepository(client)
     collection_ids: list[str] = []
     try:
-        resolved_assessment_id = str(UUID(str(assessment_id))) if assessment_id is not None else new_uuid()
-        while resolved_assessment_id == str(UUID(str(analysis_id))):
+        local_analysis_id = str(UUID(str(analysis_id)))
+        if assessment_id is not None:
+            resolved_assessment_id = str(UUID(str(assessment_id)))
+            if resolved_assessment_id == local_analysis_id:
+                raise ValueError("assessment_id and analysis_id must be distinct")
+        else:
             resolved_assessment_id = new_uuid()
-        if resolved_assessment_id == str(UUID(str(analysis_id))):
-            raise ValueError("assessment_id and analysis_id must be distinct")
+            while resolved_assessment_id == local_analysis_id:
+                resolved_assessment_id = new_uuid()
 
         repo.mark_running(analysis_id)
         ensure_sources(client)
