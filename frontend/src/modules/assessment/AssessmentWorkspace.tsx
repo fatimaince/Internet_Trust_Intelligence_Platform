@@ -186,7 +186,7 @@ export default function AssessmentWorkspace({
           </header>
           {detail.error_code === "storage_failed" && (
             <p className="shared-error" role="alert">
-              Modül analizleri tamamlandı ve sonuçlar aşağıda görüntüleniyor. Ancak ortak değerlendirme geçmişine kaydedilemedi; bu ekrandan ayrılırsanız bu ortak sonuç geçmişte görünmeyecek.
+              Modül analizleri tamamlandı ve sonuçlar aşağıda görüntüleniyor. Ancak ortak değerlendirmenin geçmişe kaydedildiği doğrulanamadı; bu nedenle geçmişte görünmeyebilir. Bu ekrandan ayrılmadan önce sonucu not alın.
             </p>
           )}
           <div className="shared-trust-grid">
