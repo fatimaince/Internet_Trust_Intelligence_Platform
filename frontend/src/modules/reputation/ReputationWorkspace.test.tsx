@@ -74,7 +74,7 @@ describe("Reputation Analysis", () => {
     }]);
 
     expect(await screen.findByText("Risk arttı")).toBeTruthy();
-    expect(screen.getByText("12,5 puan")).toBeTruthy();
+    expect(screen.getByText("+12,5 puan")).toBeTruthy();
     expect(screen.getByText("30 / 100")).toBeTruthy();
   });
 
