@@ -51,7 +51,7 @@ curl -fsS http://localhost:8080/health
 curl -fsS -H "X-API-Key: $(cat secrets/api_key.txt)" http://localhost:8080/health/db
 ```
 
-- GitHub Actions backend/frontend testlerine ek olarak PostgreSQL 16 üzerinde bütün migration zincirini uygular ve assessment admission/lease/persistence SQL smoke testini çalıştırır. Docker CI job'u da iki image'ı kurup Compose stack'ini ayağa kaldırır ve Nginx'in protected endpoint'e API anahtarını eklediğini kontrol eder.
+- GitHub Actions backend/frontend testlerine ek olarak PostgreSQL 16 üzerinde bütün migration zincirini uygular ve assessment admission/lease ve Infrastructure collection envelope SQL smoke testini çalıştırır. Docker CI job'u da iki image'ı kurup Compose stack'ini ayağa kaldırır ve Nginx'in protected endpoint'e API anahtarını eklediğini kontrol eder.
 
 ## Kalıcılık ve operasyon
 
