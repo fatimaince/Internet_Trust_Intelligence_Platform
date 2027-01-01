@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import require_api_key
 from app.api.errors import api_error, register_error_handlers
+from app.api.assessments import router as assessments_router
 from app.api.behavior import router as behavior_router
 from app.api.infrastructure import router as infrastructure_router
 from app.core.config import get_settings
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(infrastructure_router)
     app.include_router(domain_router)
     app.include_router(behavior_router)
+    app.include_router(assessments_router)
     app.include_router(reputation_router)
 
     @app.get("/health", tags=["system"])
