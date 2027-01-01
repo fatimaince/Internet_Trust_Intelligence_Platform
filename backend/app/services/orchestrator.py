@@ -85,6 +85,7 @@ def _reputation(target, parent, run_id, start):
     status = response.collection_status
     return AssessmentModuleRun(
         assessment_id=parent, module_run_id=run_id, module="reputation",
+        analysis_id=response.analysis_id,
         collection_ids=(response.collection_id,), started_at=start, completed_at=_now(),
         execution_status="completed" if status == "success" else status,
         collection_status=status, persistence_status=persistence_status,
