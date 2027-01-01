@@ -14,7 +14,7 @@ from app.services.domain import domain_analysis, domain_read
 from app.services.infrastructure_analysis import CapacityExceeded
 from app.services.infrastructure_execution import execute_infrastructure
 from app.services.reputation_analysis import run_reputation_analysis
-from app.services.trust_engine import calculate_trust_summary
+from app.services.trust_engine import calculate_trust
 from modules.reputation.targets import InvalidTarget
 
 
@@ -162,5 +162,5 @@ def execute_assessment(host: str, target: str, settings: Settings) -> Assessment
     return AssessmentDetail(
         assessment_id=parent, display_target=host, target_type="url" if "://" in target else "domain",
         started_at=start, completed_at=_now(), status=status, modules=tuple(runs),
-        trust=calculate_trust_summary(runs),
+        trust=calculate_trust(runs),
     )
