@@ -8,6 +8,9 @@ services:
         required: false
     environment:
       APP_ENV: production
+      API_KEY_FILE: /run/secrets/api_key
+    secrets:
+      - api_key
     expose:
       - "8000"
     volumes:
@@ -33,6 +36,10 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    environment:
+      API_KEY_FILE: /run/secrets/api_key
+    secrets:
+      - api_key
     depends_on:
       api:
         condition: service_healthy
@@ -44,6 +51,10 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+secrets:
+  api_key:
+    file: ./secrets/api_key.txt
 
 volumes:
   backend_data:
