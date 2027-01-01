@@ -145,7 +145,7 @@ def test_failed_collection_requires_unknown_risk_and_zero_confidence(field, valu
 
 @pytest.mark.parametrize(("field", "value"), [
     ("module", "reputation"), ("raw_data", {}), ("error", "internal"),
-    ("persistence_status", "saved"), ("assessment_id", "invalid"),
+    ("persistence_status", "unknown"), ("assessment_id", "invalid"),
     ("collection_id", "invalid"), ("collected_at", "2026-01-02T09:30:00"),
     ("module_result.module", "domain"),
 ])
