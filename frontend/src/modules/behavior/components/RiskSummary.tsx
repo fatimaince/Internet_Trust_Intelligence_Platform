@@ -1,4 +1,4 @@
-import type { BehaviorAnalyzeResponse } from "../types/api";
+import type { BehaviorReport } from "../types/api";
 
 const storageLabels = {
   saved: "Veritabanına kaydedildi",
@@ -14,7 +14,7 @@ const riskReasons: Record<string, string> = {
   CSP_MISSING: "Sayfanın yükleyebileceği kodları sınırlayan CSP başlığı bulunamadı.",
 };
 
-export function RiskSummary({ result }: { result: BehaviorAnalyzeResponse }) {
+export function RiskSummary({ result }: { result: BehaviorReport }) {
   const contributions = Object.entries(result.risk_contributions ?? {});
   const findings = result.analysis.findings;
   return (

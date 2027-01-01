@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.behavior_record import BehaviorFindingSnapshot, BehaviorObservation
 from modules.behavior.analysis import BehaviorAnalysis
 from modules.behavior.scoring import RiskPoints, RiskScore
 
@@ -61,3 +63,36 @@ class BehaviorAnalyzeResponse(BaseModel):
         if not value.strip():
             raise ValueError("response target boş olamaz")
         return value
+
+
+class SavedFinding(BehaviorFindingSnapshot):
+    title: str
+
+
+class SavedAnalysis(BaseModel):
+    observed_at: datetime
+    analyzed_at: datetime
+    rules_version: str
+    rules_evaluated: tuple[str, ...]
+    findings: list[SavedFinding]
+
+
+class SavedBehaviorResponse(BaseModel):
+    """Only persisted report fields. Never expose raw HTTP data or source IDs."""
+
+    module: Literal["behavior"] = "behavior"
+    snapshot: Literal[True] = True
+    persistence_status: Literal["saved"] = "saved"
+    analysis_id: UUID
+    assessment_id: UUID
+    collection_id: UUID
+    target: str
+    collection_status: Literal["success", "partial", "failed"]
+    collection_error: Literal["collection_partial", "collection_failed"] | None
+    risk_score: RiskScore | None
+    risk_contributions: dict[str, RiskPoints] | None
+    score_model_version: str | None
+    normalized_data: BehaviorObservation
+    has_hsts: bool | None
+    has_csp: bool | None
+    analysis: SavedAnalysis
