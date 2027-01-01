@@ -27,7 +27,7 @@ def _envelope(assessment_id: UUID, status: str = "success") -> CollectionEnvelop
         assessment_id=str(assessment_id),
         module="infrastructure",
         target="example.com",
-        sources=["dns", "team_cymru_dns"],
+        sources=["dns", "cymru"],
         collection_status=status,
         raw_data={},
     )
@@ -226,7 +226,6 @@ def test_execute_infrastructure_partial_collection_returns_partial_run(monkeypat
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_partial_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client,
