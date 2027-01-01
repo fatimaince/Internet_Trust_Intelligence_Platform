@@ -14,3 +14,10 @@ def test_missing_table_reported():
     assert r["ok"] is False
     assert r["tables"]["evidence"].startswith("error")
     assert r["tables"]["analyses"] == "ok"
+
+
+def test_behavior_results_is_required_for_platform_readiness():
+    tables = [t for t in REQUIRED_TABLES if t != "behavior_results"]
+    r = check_database(FakeClient(tables))
+    assert r["ok"] is False
+    assert r["tables"]["behavior_results"].startswith("error")
