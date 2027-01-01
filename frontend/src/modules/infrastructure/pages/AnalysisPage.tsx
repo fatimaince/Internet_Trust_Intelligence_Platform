@@ -41,7 +41,7 @@ export function AnalysisPage({ id }: { id: string }) {
     { id: "summary", label: "Kolay anlatım" },
     { id: "findings", label: "Bulgu açıklamaları" },
     { id: "evidence", label: "Kanıtlar" },
-    { id: "network", label: "Ağ bilgileri" },
+    { id: "network", label: "IP / ASN ağı" },
     { id: "technical", label: "Teknik ayrıntılar" },
   ];
 
@@ -141,7 +141,7 @@ export function AnalysisPage({ id }: { id: string }) {
 
             {tab === "network" && (
               <div className="technical-section">
-                <div className="section-heading"><div><p className="eyebrow">SİTE NASIL BAĞLANIYOR?</p><h3>Ağ bilgileri</h3></div></div>
+                <div className="section-heading"><div><p className="eyebrow">SİTE NASIL BAĞLANIYOR?</p><h3>IP adresleri ve ağ kuruluşları</h3></div></div>
                 {results.network ? <NetworkTable rows={results.network} /> : <p className="empty">Ağ bilgileri alınamadı.</p>}
               </div>
             )}
