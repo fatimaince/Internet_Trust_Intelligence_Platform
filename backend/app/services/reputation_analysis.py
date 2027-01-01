@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from app.schemas.reputation import ReputationAnalyzeResponse, collection_error
 from modules.reputation.analyzers.engine import analyze_reputation
+from modules.reputation.analyzers.config import RULES_VERSION
 from modules.reputation.collector import build_providers, collect_with_evidence
 from modules.reputation.integration import to_reputation_module_result
 from modules.reputation.providers import BaseProvider
@@ -117,11 +118,14 @@ def run_reputation_analysis(
     scores = score_reputation(analysis, context)
     result = to_reputation_module_result(analysis, context, scores, history=None)
     return ReputationAnalyzeResponse(
+        analysis_id=uuid4(),
         assessment_id=assessment,
         collection_id=context.collection_id,
         collection_status=context.collection_status,
         collected_at=context.observed_at,
+        rules_version=analysis.rules_version or RULES_VERSION,
         score_model_version=scores.scoring_version,
+        sources=tuple(record.get("sources", ())),
         error_code=collection_error(context.collection_status),
         module_result=result,
     )
