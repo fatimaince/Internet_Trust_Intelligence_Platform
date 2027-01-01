@@ -785,6 +785,7 @@
 
 /* REDUCED MOTION */
 
+/* REDUCED MOTION */
 @media (prefers-reduced-motion: reduce) {
   .domain-spinner,
   .domain-capability-card,
@@ -792,4 +793,164 @@
     animation: none;
     transition: none;
   }
+}
+
+/* =========================================================
+   DOMAIN ANALYSIS REPORT — Turkish intelligence dashboard
+   ========================================================= */
+.domain-report-modern {
+  width: min(1680px, calc(100% - 48px));
+  min-height: calc(100vh - 64px);
+  margin: 0 auto;
+  padding: 18px 0 24px;
+  display: flex;
+  flex-direction: column;
+  color: #eaf4ff;
+  box-sizing: border-box;
+}
+.domain-report-modern *,
+.domain-report-modern *::before,
+.domain-report-modern *::after { box-sizing: border-box; }
+
+.domain-report-header {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 14px;
+  padding: 20px 24px;
+  overflow: hidden;
+  border: 1px solid rgba(48, 180, 221, .34);
+  border-radius: 17px;
+  background: radial-gradient(ellipse at 78% 100%, rgba(0,190,205,.12), transparent 34%), linear-gradient(120deg,#0c2941,#10263d 58%,#0b1d31);
+  box-shadow: 0 12px 30px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.025);
+}
+.domain-report-header::after { content:""; position:absolute; right:28%; bottom:-48px; width:260px; height:100px; border-top:2px solid rgba(27,197,216,.2); transform:rotate(-17deg); pointer-events:none; }
+.domain-report-identity { display:flex; align-items:center; gap:16px; min-width:0; position:relative; z-index:1; }
+.domain-report-globe { display:grid; place-items:center; flex:0 0 58px; width:58px; height:58px; border:1px solid rgba(76,195,235,.2); border-radius:15px; background:linear-gradient(145deg,rgba(28,126,178,.28),rgba(14,58,91,.5)); color:#58d5f4; font-size:29px; }
+.domain-report-eyebrow { margin:0 0 5px; color:#53d9ef; font-size:10px; font-weight:800; letter-spacing:.14em; }
+.domain-report-domain { margin:0; color:#f4f8ff; font-size:clamp(23px,2.2vw,31px); line-height:1.12; letter-spacing:-.035em; overflow-wrap:anywhere; }
+.domain-report-subtitle { margin:6px 0 0; color:#a8bfd3; font-size:12px; }
+.domain-report-meta { display:flex; align-items:center; justify-content:flex-end; gap:0; position:relative; z-index:1; }
+.domain-report-meta-item { display:grid; gap:5px; min-width:130px; padding:4px 16px; border-left:1px solid rgba(135,181,212,.17); }
+.domain-report-meta-label { color:#8eaac2; font-size:10px; }
+.domain-report-meta-value { color:#edf6ff; font-size:11px; font-weight:650; overflow-wrap:anywhere; }
+.domain-report-status-pill { display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border:1px solid rgba(28,211,157,.3); border-radius:999px; background:rgba(0,173,127,.13); color:#4ce5b4; font-size:11px; font-weight:750; white-space:nowrap; }
+.domain-report-status-pill::before { content:"✓"; display:grid; place-items:center; width:17px; height:17px; border:1px solid currentColor; border-radius:50%; font-size:10px; }
+.domain-report-status-pill.is-running { color:#6bd5f5; border-color:rgba(66,192,238,.3); background:rgba(45,153,204,.12); }
+.domain-report-status-pill.is-failed { color:#ff8997; border-color:rgba(255,110,130,.3); background:rgba(190,50,75,.12); }
+
+.domain-report-score-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+.domain-report-score-card { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:16px; min-width:0; padding:17px 20px; border:1px solid rgba(64,154,199,.24); border-radius:15px; background:linear-gradient(135deg,#0d263c,#0c1e32); box-shadow:0 8px 22px rgba(0,0,0,.12); }
+.domain-report-score-icon { display:grid; place-items:center; width:52px; height:52px; border-radius:14px; background:rgba(31,196,158,.12); color:#43e0b2; font-size:25px; }
+.domain-report-score-card.confidence .domain-report-score-icon { background:rgba(53,174,229,.13); color:#62d0f5; }
+.domain-report-score-content { min-width:0; }
+.domain-report-score-top { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.domain-report-score-label { color:#d9e9f8; font-size:12px; font-weight:700; }
+.domain-report-score-value { margin-top:3px; color:#f4f8ff; font-size:clamp(25px,2.2vw,32px); font-weight:800; line-height:1.1; letter-spacing:-.035em; }
+.domain-report-score-value span { color:#9db5ca; font-size:15px; font-weight:600; }
+.domain-report-score-tag { padding:5px 10px; border:1px solid rgba(39,210,165,.22); border-radius:999px; background:rgba(22,181,139,.13); color:#4be0b4; font-size:10px; font-weight:750; }
+.domain-report-score-track { height:7px; margin-top:11px; overflow:hidden; border-radius:99px; background:rgba(125,164,194,.2); }
+.domain-report-score-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#2de0b0,#36c9e7); }
+.domain-report-score-card.confidence .domain-report-score-track span { background:linear-gradient(90deg,#28c8e6,#55e1ed); }
+.domain-report-score-note { margin:5px 0 0; color:#91abc2; font-size:10px; }
+
+.domain-report-four-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:stretch; gap:14px; flex:1 0 auto; }
+.domain-report-panel { position:relative; display:flex; flex-direction:column; min-width:0; min-height:440px; padding:20px; overflow:hidden; border:1px solid rgba(43,159,199,.32); border-radius:16px; background:linear-gradient(155deg,#0d2940 0%,#0b2035 100%); box-shadow:0 10px 25px rgba(0,0,0,.14); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.domain-report-panel::before { content:""; position:absolute; top:0; left:14px; width:48px; height:3px; border-radius:0 0 4px 4px; background:linear-gradient(90deg,#31d9e7,#168cc4); box-shadow:0 0 12px rgba(49,217,231,.35); }
+.domain-report-panel:hover { transform:translateY(-2px); border-color:rgba(64,202,221,.48); box-shadow:0 14px 28px rgba(0,0,0,.2); }
+.domain-report-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:16px; }
+.domain-report-kicker { color:#5ed8e9; font-size:9px; font-weight:800; letter-spacing:.12em; }
+.domain-report-count,.domain-report-index { flex:0 0 auto; padding:5px 8px; border:1px solid rgba(70,177,210,.2); border-radius:7px; background:rgba(35,116,151,.14); color:#80d8ed; font-size:8px; font-weight:800; letter-spacing:.03em; }
+.domain-report-panel h2 { margin:0 0 10px; color:#f0f6ff; font-size:17px; line-height:1.35; letter-spacing:-.02em; }
+.domain-report-panel > p { margin:0; color:#b4c8d9; font-size:12px; line-height:1.65; overflow-wrap:anywhere; }
+.domain-report-summary-panel { justify-content:flex-start; }
+.domain-report-summary-panel > p { max-width:42ch; }
+.domain-report-summary-facts { display:grid; gap:0; margin-top:18px; border-top:1px solid rgba(130,177,205,.14); }
+.domain-report-summary-facts > div { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid rgba(130,177,205,.12); color:#c8d9e7; font-size:10px; }
+.domain-report-summary-facts strong { color:#dceaf6; font-size:10px; }
+.domain-report-summary-facts b { color:#4ce0b5; font-size:10px; text-align:right; }
+.domain-report-summary-facts > div > span:last-child:not(.domain-report-fact-icon) { max-width:115px; color:#a8bfd2; text-align:right; line-height:1.45; }
+.domain-report-fact-icon { color:#39d5e5; font-size:15px; }
+.domain-report-panel-footer { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:14px; color:#9cb4c8; font-size:9px; font-weight:750; letter-spacing:.04em; }
+.domain-report-status-dot { width:7px; height:7px; border-radius:50%; background:#3ee0b3; box-shadow:0 0 10px rgba(62,224,179,.65); }
+
+.domain-report-donut-layout { display:grid; grid-template-columns:minmax(90px,.9fr) minmax(0,1.1fr); align-items:center; gap:12px; margin:12px 0 16px; }
+.domain-report-donut { display:grid; place-items:center; width:min(100%,142px); aspect-ratio:1; margin:auto; border-radius:50%; }
+.domain-report-donut > div { display:grid; place-content:center; width:68%; aspect-ratio:1; border:1px solid rgba(89,163,197,.2); border-radius:50%; background:#0c2439; text-align:center; }
+.domain-report-donut strong { color:#f3f8ff; font-size:24px; line-height:1.1; }
+.domain-report-donut span { margin-top:3px; color:#9db6ca; font-size:10px; }
+.domain-report-risk-list { display:grid; gap:0; }
+.domain-report-risk-item { padding:10px 0; border-bottom:1px solid rgba(130,165,190,.14); }
+.domain-report-risk-label { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#c0d0df; font-size:11px; }
+.domain-report-risk-label > span { display:inline-flex; align-items:center; gap:8px; }
+.domain-report-risk-label strong { color:#f1f7ff; font-size:12px; }
+.domain-report-risk-dot { width:9px; height:9px; flex:0 0 9px; border-radius:50%; }
+.domain-report-risk-dot.critical { background:#f36d83; }
+.domain-report-risk-dot.high { background:#f49a65; }
+.domain-report-risk-dot.medium { background:#f2c742; }
+.domain-report-risk-dot.low { background:#35d2b6; }
+.domain-report-risk-insight { display:flex; align-items:flex-start; gap:10px; margin-top:auto; padding:12px; border:1px solid rgba(62,178,211,.2); border-radius:11px; background:rgba(4,31,49,.48); }
+.domain-report-risk-insight > span { color:#3bd9e9; font-size:16px; }
+.domain-report-risk-insight p { margin:0; color:#b8ccdc; font-size:10px; line-height:1.55; }
+
+.domain-report-panel-description { margin:-2px 0 14px !important; color:#91abc1 !important; font-size:10px !important; }
+.domain-report-record-list { display:grid; gap:9px; margin-top:2px; }
+.domain-report-record { min-width:0; padding:13px; border:1px solid rgba(93,151,187,.22); border-radius:11px; background:rgba(4,18,31,.48); }
+.domain-report-finding-record { border-left:3px solid #f2c742; }
+.domain-report-record-topline { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px; }
+.domain-report-record-topline strong { color:#e4f0fa; font-size:10px; overflow-wrap:anywhere; }
+.domain-report-record-topline small { color:#9bb4c9; font-size:8px; overflow-wrap:anywhere; }
+.domain-report-record h3 { margin:9px 0 11px; color:#f0f6ff; font-size:13px; line-height:1.4; }
+.domain-report-record p { margin:0; color:#aec1d2; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+.domain-report-record > small { display:block; margin-top:8px; color:#829db4; font-size:9px; }
+.domain-report-detail-list { display:grid; gap:10px; }
+.domain-report-detail-item { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:start; gap:7px; }
+.domain-report-detail-icon { color:#36d3e8; font-size:15px; line-height:1.2; }
+.domain-report-detail-item.impact .domain-report-detail-icon,.domain-report-detail-item.action .domain-report-detail-icon { color:#f2c742; }
+.domain-report-detail-item strong { display:block; margin-bottom:2px; color:#edf6ff; font-size:10px; }
+.domain-report-detail-item p { color:#b3c7d8; font-size:9px; line-height:1.42; }
+.domain-report-entity { color:#8ca8be !important; }
+.domain-report-record .severity-critical,.domain-report-record .severity-high,.domain-report-record .severity-medium,.domain-report-record .severity-low,.domain-report-record .severity-info { font-size:9px; font-weight:800; }
+.domain-report-record .severity-critical { color:#ff7189; }
+.domain-report-record .severity-high { color:#ffa16d; }
+.domain-report-record .severity-medium { color:#ffd166; }
+.domain-report-record .severity-low,.domain-report-record .severity-info { color:#59d8c1; }
+.domain-report-empty { display:grid; place-items:center; align-content:center; gap:11px; min-height:240px; margin-top:2px; padding:18px; border:1px dashed rgba(85,160,196,.3); border-radius:12px; background:rgba(4,18,31,.32); color:#dceaf6; text-align:center; }
+.domain-report-empty-mark { display:grid; place-items:center; width:42px; height:42px; border:1px solid rgba(71,190,211,.2); border-radius:12px; background:rgba(32,153,183,.1); color:#65d8e7; font-size:21px; }
+.domain-report-empty strong { color:#eaf4ff; font-size:12px; }
+.domain-report-empty p { margin:0; max-width:29ch; color:#a3bbcf; font-size:10px; line-height:1.6; }
+.domain-report-micro-summary { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:12px; color:#b4c9d9; font-size:10px; }
+.domain-report-micro-summary span { padding:7px 10px; border:1px solid rgba(75,156,193,.2); border-radius:8px; background:rgba(12,37,57,.7); }
+.domain-report-status { margin-bottom:14px; padding:17px; border:1px solid rgba(91,181,213,.2); border-radius:12px; background:#10263c; }
+.domain-report-status h2 { margin:7px 0 4px; color:#edf5ff; font-size:16px; }
+.domain-report-status p,.domain-report-feedback p { margin:0; color:#9eb3c8; font-size:11px; }
+.domain-report-feedback { margin:8px 0; }
+.domain-report-feedback p + p { margin-top:5px; }
+.domain-report-modern .domain-error { color:#ff9aa6; }
+
+@media (max-width: 1250px) {
+  .domain-report-modern { min-height:calc(100vh - 64px); }
+  .domain-report-four-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .domain-report-panel { min-height:380px; }
+  .domain-report-header { grid-template-columns:1fr; }
+  .domain-report-meta { justify-content:flex-start; }
+}
+@media (max-width: 700px) {
+  .domain-report-modern { width:calc(100% - 28px); min-height:0; padding-top:12px; }
+  .domain-report-header { padding:16px; }
+  .domain-report-identity { align-items:flex-start; }
+  .domain-report-meta { align-items:stretch; flex-wrap:wrap; gap:8px; }
+  .domain-report-meta-item { min-width:0; padding:4px 10px; }
+  .domain-report-score-grid,.domain-report-four-grid { grid-template-columns:1fr; }
+  .domain-report-score-card { padding:14px; }
+  .domain-report-panel { min-height:0; }
+  .domain-report-summary-panel { min-height:370px; }
+  .domain-report-risk-panel { min-height:350px; }
+  .domain-report-findings-panel,.domain-report-evidence-panel { min-height:340px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .domain-report-panel { transition:none; }
+  .domain-report-panel:hover { transform:none; }
 }
