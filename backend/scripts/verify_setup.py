@@ -124,15 +124,16 @@ def check_db(settings) -> None:
         return
     report(OK, "Tablolar", f"{len(rep['tables'])} tablonun hepsi erişilebilir")
     codes = {x["code"] for x in EvidenceSourceRepository(client).list_all()}
-    missing = {"dns", "team_cymru_dns", "analysis_history"} - codes
-    report(OK if not missing else FAIL, "Kaynak kayıtları", "tamam" if not missing else f"eksik: {sorted(missing)} → migration 006/008/012")
-    try:   # 007-011 kolonları: select ile doğrula
-        client.table("analyses").select("data_quality,confidence_level,assessment_status,score_breakdown").limit(1).execute()
+    missing = {"dns", "team_cymru_dns", "analysis_history", "http_observation"} - codes
+    report(OK if not missing else FAIL, "Kaynak kayıtları", "tamam" if not missing else f"eksik: {sorted(missing)} → ilgili seed migration'ları")
+    try:   # 007-015 kolonları ve Behavior risk şeması
+        client.table("analyses").select("data_quality,confidence_level,assessment_status,score_breakdown,module").limit(1).execute()
         client.table("findings").select("category,details,rule_version").limit(1).execute()
         client.table("asn_records").select("origin_asns,asn_class,flags,missing_fields").limit(1).execute()
-        report(OK, "Migration 007–011 kolonları", "mevcut")
+        client.table("behavior_results").select("risk_score,risk_contributions,score_model_version").limit(1).execute()
+        report(OK, "Migration 007–015 kolonları", "mevcut")
     except Exception as exc:  # noqa: BLE001
-        report(FAIL, "Migration 007–011 kolonları", f"eksik olabilir ({type(exc).__name__}) → all_migrations.sql")
+        report(FAIL, "Migration 007–015 kolonları", f"eksik olabilir ({type(exc).__name__}) → eksik migration'ları sırayla uygulayın")
 
 
 # ------------------------------------------------------------------ 3. ağ + uçtan uca
