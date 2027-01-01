@@ -83,6 +83,7 @@ def execute_infrastructure(
         max_concurrent=max_concurrent,
         reuse_minutes=reuse_minutes,
         stale_minutes=stale_minutes,
+        reuse_active=False,
     )
     row = request.row
     analysis_id = UUID(str(row["id"]))
