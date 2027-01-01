@@ -97,7 +97,7 @@ Eksik sonuç, başarısız toplama veya insufficient veri sıfır risk olarak ta
 - **Domain** — Ortak akışta `run_analysis` merkezi kimliği collector’a geçirir. Bağımsız çağrıda önceki yerel kimlik kullanımı korunur. Kayıtlı skorlar ve gerçek referanslar okunur.
 - **Infrastructure** — `execute_infrastructure` yerel analiz ile çoklu collection, bulgu ve kanıt referanslarını taşır.
 - **Behavior** — `execute_behavior_assessment` tek toplama ve kayıt girişiminden gelen sonucu aktarır. Ayrı bulgu ve kanıt satırları olmayan snapshot için referans listeleri boştur.
-- **Reputation** — `run_reputation_analysis` aynı toplama sonucundan ModuleResult üretir. Kalıcı kayıt denenmediği için ayrı kayıt referansı eklenmez.
+- **Reputation** — `run_reputation_analysis` aynı toplama sonucundan ModuleResult üretir. Migration 017 ile güvenli sonuç snapshot'ı `reputation_results` tablosuna kaydedilir; modülün gerçek `analysis_id` değeri ortak run'a taşınır. Ham sağlayıcı yanıtı ve URL path/query/fragment kaydedilmez.
 
 ## Doğrulanabilir örnekler
 
