@@ -20,21 +20,25 @@ ve sorguyu da alır. Fragment atılır. Yanıt yalnızca güvenli hostname ve or
 
 Yanıt senkrondur. Modüllerin kendi zaman aşımı ayarları geçerlidir. HTTP 200 yanıtında
 `status` ve her çalışma için `execution_status` ile `persistence_status` kontrol edilir.
-Başka bir aktif yerel analiz varsa bu kayıt yeni değerlendirmeye bağlanmaz, modül
-`skipped` dönebilir. Ortak Trust Engine v1, dört modülün doğrulanabilir risk sonuçlarını eşit ağırlıkla
-birleştirir. Eksik/başarısız modüller sıfır risk sayılmaz ve risk paydasına alınmaz.
-Trust score, 100 eksi aggregate risk'tir. Confidence yalnızca açıkça raporlanan
-modül confidence değerlerinden hesaplanır ve confidence verisi olmayan modül
-ağırlığı kadar aşağı ölçeklenir. Model sürümü `1.0.0` olup bu eşit ağırlıklı
-baseline henüz etiketli veri kümesiyle kalibre edilmemiştir. Hiçbir kullanılabilir
-risk sonucu yoksa `trust.status=not_assessable` olur. Her değerlendirme migration
-016 ile ortak assessment tablolarına güvenli bir snapshot olarak kalıcı kaydedilir.
+Başka bir aktif modül analizi varsa bu kayıt yeni değerlendirmeye bağlanmaz, modül
+`skipped` dönebilir. Ortak hedef rezervasyonu tüm worker'larda veritabanı üzerinden uygulanır. Ortak Trust Engine v1 dört modüle eşit başlangıç ağırlığı (0.25) verir. Ortak
+risk/trust skoru yalnızca dört modülün de tamamlandığı, toplamanın başarılı olduğu,
+veri kalitesinin yeterli olduğu ve risk puanının mevcut olduğu durumda hesaplanır.
+Herhangi bir modül eksik, kısmi veya değerlendirilemez durumdaysa
+`trust.status=not_assessable` döner; eksik modül sıfır risk olarak sayılmaz.
+Risk skoru dört modülün ağırlıklı ortalaması, trust score ise 100 eksi risk
+skorudur. Confidence yalnızca dört modülün tamamı açık confidence verdiğinde
+hesaplanır; aksi halde null kalır. Model sürümü `1.0.0` eşit ağırlıklı baseline'dır
+ve temsilî etiketli veriyle kalibrasyon gerektirir. Assessment snapshot'ı ve
+reservation tamamlanması migration 018'de `finalize_assessment_bundle` RPC'siyle
+tek transaction içinde kalıcı kaydedilir.
 
-İsteğe bağlı `idempotency_key` ile aynı hedefin tamamlanan yanıtı aynı sunucu
-sürecinde en fazla 5 dakika ve son 256 anahtar boyunca tekrar kullanılabilir.
-Aynı anahtarla farklı hedef, halen çalışan anahtar veya aynı host için eşzamanlı
-istek 409 döner. Kapasite dolduğunda 429 döner. Çoklu süreçler ve yeniden başlatma
-arasında tekrar önleme garantisi yoktur.
+İsteğe bağlı `idempotency_key`, migration 018'de PostgreSQL transaction-scoped
+advisory lock ile tüm worker ve instance'lar arasında yönetilir. Aynı anahtar ve
+aynı hedef fingerprint'iyle tamamlanan sonuç beş dakika boyunca geçmiş kaydından
+tekrar sunulur. Farklı hedefle aynı anahtar veya aynı hedefte aktif rezervasyon
+409; global kapasite dolduğunda 429 döner. Bir saatlik lease süresi dolmuş
+rezervasyonlar sonraki admission çağrısında temizlenir.
 
 ## Girdi ve kimlikler
 
