@@ -386,3 +386,39 @@ def test_sensitive_inputs_and_exceptions_stay_private(run, caplog, case, status,
         run.assert_not_called()
     assert_private(caplog, response)
     assert_private(caplog, response if code else None, TARGET)
+
+def test_configured_database_persists_reputation_without_url_details(run, monkeypatch):
+    from importlib import import_module
+    from types import SimpleNamespace
+    from tests.fakes import FakeClient
+
+    api = import_module("app.api.reputation")
+    db = FakeClient(["reputation_results"])
+    monkeypatch.setattr(api, "get_settings", lambda: SimpleNamespace(supabase_configured=True))
+    monkeypatch.setattr(api, "get_supabase", lambda: db)
+
+    response = request(router_app(), body={"target": TARGET})
+    assert response.status_code == 200
+    assert response.json()["persistence_status"] == "saved"
+    assert len(db.store["reputation_results"]) == 1
+    row = db.store["reputation_results"][0]
+    assert row["target_host"] == "example.test"
+    assert "Pay/Case" not in str(row)
+    assert "q=AbC" not in str(row)
+    assert row["analysis_id"] == response.json()["analysis_id"]
+
+
+def test_database_write_failure_preserves_reputation_result(run, monkeypatch):
+    from importlib import import_module
+    from types import SimpleNamespace
+
+    api = import_module("app.api.reputation")
+    monkeypatch.setattr(api, "get_settings", lambda: SimpleNamespace(supabase_configured=True))
+    monkeypatch.setattr(api, "get_supabase", lambda: (_ for _ in ()).throw(RuntimeError("private failure")))
+
+    response = request(router_app())
+    assert response.status_code == 200
+    assert response.json()["persistence_status"] == "failed"
+    assert response.json()["module_result"]["risk_score"] == 43.25
+    assert "private failure" not in response.text
+
