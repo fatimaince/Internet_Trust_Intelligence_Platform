@@ -607,7 +607,6 @@ export default function App() {
             <button aria-current={tab === "assessment" ? "page" : undefined} className={tab === "assessment" ? "active" : ""} onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
             <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
-            <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
             <button aria-current={tab === "infrastructure" ? "page" : undefined} className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
             <button aria-current={tab === "reputation" ? "page" : undefined} className={tab === "reputation" ? "active" : ""} onClick={() => navigate("reputation")}><NavIcon type="shield" /> Reputation Analysis</button>
             <button aria-current={tab === "evidence" ? "page" : undefined} className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
