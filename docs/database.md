@@ -13,6 +13,8 @@
 | `findings` | Domain ve Infrastructure modüllerinin bulguları: kod, başlık, gerekçe, severity, kategori ve ayrıntılar |
 | `evidence` | Domain ve Infrastructure kanıtları: kaynak, bulgu, varlık, gözlem zamanı ve minimum ham veri |
 | `behavior_results` | Behavior modülünün normalize edilmiş gözlemi, türetilmiş feature'ları, kural bulguları ve skor kaydı |
+| `assessment_records` | Dört modülün ortak değerlendirmesine ait güvenli üst kayıt ve özet skor alanları |
+| `assessment_module_runs` | Assessment başına her modülün durum, skor ve gerçek kayıt kimlikleri snapshot'ı |
 
 ## İlişkiler ve kimlikler
 
@@ -82,6 +84,19 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - Modül/domain/tarih ve modül/durum/tarih sorguları için indeksler ekler.
 - Yeni Domain ve Infrastructure kayıtlarının servis katmanında modül belirtilerek oluşturulması gerekir.
 
+
+### Migration 016: ortak assessment geçmişi
+
+`016_assessment_history.sql`:
+
+- `assessment_records` tablosunda ortak assessment kimliği, normalize edilmiş hostname, hedef türü, terminal durum, TrustSummary alanları ve zamanlar saklanır.
+- `assessment_module_runs` tablosunda modül başına tek snapshot, yerel analysis/collection/finding/evidence kimlikleri, durumlar ve mevcut modül skorları saklanır.
+- Ham URL yolu, query string, fragment, ham collector verisi, exception metni veya sağlayıcı payload'u ortak geçmişe yazılmaz.
+- Parent ve child kayıtları `persist_assessment_bundle` RPC'si içinde tek PostgreSQL transaction'ında yazılır; yarım bundle bırakılmaz.
+- Her iki tablo RLS ile korunur; `anon` ve `authenticated` erişimleri kapalıdır. Backend service-role kullanır.
+- `GET /api/assessments?limit=20` son özetleri; `GET /api/assessments/{assessment_id}` tek assessment ayrıntısını döndürür. Limit 1–100 aralığındadır.
+- Ortak skor henüz tanımlanmadığı için TrustSummary varsayılan olarak `not_calculated` kalır. Bu migration skor hesaplama politikası getirmez.
+
 ## Ortak kararlar
 
 - **Erişim:** Backend, Supabase service-role anahtarıyla veri erişimi yapar. Tarayıcıdan doğrudan Supabase erişimi kapalıdır. RLS ve yetki iptalleri migration'larda uygulanır.
@@ -95,6 +110,6 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 
 ## Migration sırası ve birleştirme
 
-Güncel migration sırası `database/migrations/001 … 015` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
+Güncel migration sırası `database/migrations/001 … 016` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
 
 Migration'ları canlı Supabase'e uygulamadan önce mevcut veritabanındaki uygulanmış migration'lar kontrol edilmelidir. Birleştirilmiş SQL dosyasını tekrar çalıştırmak, her migration'ın idempotent olduğu varsayımına dayanarak yapılmamalıdır.
