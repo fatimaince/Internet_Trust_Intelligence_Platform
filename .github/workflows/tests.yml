@@ -59,3 +59,48 @@ jobs:
       - name: Üretim derlemesi
         working-directory: frontend
         run: npm run build
+
+
+  postgres-integration:
+    name: PostgreSQL 16 migrations and admission RPC
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: trust_platform
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d trust_platform"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Supabase-compatible database roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d trust_platform -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          grant usage on schema public to anon, authenticated, service_role;
+          SQL
+
+      - name: Apply all numbered migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d trust_platform -v ON_ERROR_STOP=1 -f database/all_migrations.sql
+
+      - name: Exercise assessment admission, lease and persistence RPCs
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d trust_platform -v ON_ERROR_STOP=1 -f database/tests/assessment_admission_smoke.sql
