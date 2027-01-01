@@ -120,9 +120,8 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
 
         persist_collection(client, analysis_id, cleaned)
         envelopes = build_envelopes(cleaned, resolved_assessment_id)
-        for envelope in envelopes:
-            CollectionEnvelopeRepository(client).save(envelope)
-            collection_ids.append(envelope["collection_id"])
+        saved_envelopes = CollectionEnvelopeRepository(client).save_many(envelopes)
+        collection_ids.extend(item.collection_id for item in saved_envelopes)
 
         save_features(client, analysis_id, features)
         finding_rows = save_findings(client, analysis_id, analysis)
