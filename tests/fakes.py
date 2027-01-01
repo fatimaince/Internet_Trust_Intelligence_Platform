@@ -147,6 +147,21 @@ class FakeRPC:
                 )
                 return FakeResult([])
 
+            if self.name == "renew_assessment_admission":
+                reservation = next((
+                    row for row in self.client.store.get("assessment_reservations", [])
+                    if row["reservation_id"] == self.params["p_reservation_id"]
+                    and row["state"] == "running"
+                ), None)
+                now = datetime.now(timezone.utc)
+                if reservation is None or reservation["lease_until"] <= now:
+                    return FakeResult(False)
+                reservation.update(
+                    lease_until=now + timedelta(seconds=self.params["p_lease_seconds"]),
+                    updated_at=now,
+                )
+                return FakeResult(True)
+
             if self.name == "release_assessment_admission":
                 rows = self.client.store.get("assessment_reservations", [])
                 rows[:] = [
