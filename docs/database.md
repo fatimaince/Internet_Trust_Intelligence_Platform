@@ -128,6 +128,20 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - `finalize_assessment_bundle`, assessment snapshot'ını ve rezervasyonun `completed` durumunu aynı PostgreSQL transaction'ında yazar.
 - API artık process-local `_active` / `_recent` kilitlerine dayanmaz. Yalnızca hedef hostname ve SHA-256 fingerprint saklanır; ham URL path/query/fragment saklanmaz.
 
+
+### Migration 019: Infrastructure collection envelope deposu
+
+`019_infrastructure_collection_envelopes.sql`:
+
+- Infrastructure modülünün Common JSON Envelope v1.0 kayıtlarını yerel JSON dosyası yerine PostgreSQL'de saklar.
+- `collection_id` primary key'dir; `assessment_id`, normalize edilmiş `target_host`, kaynaklar, toplama zamanı, toplama durumu ve güvenli `raw_data` alanları tutulur.
+- Yalnızca Infrastructure modülüne ait kayıtlar kabul edilir. Hedef alanında URL yolu, query, fragment veya kullanıcı bilgisi bulunamaz.
+- `raw_data` yalnızca IP, ASN, organizasyon, ülke, ağ prefix'i ve hosting provider alanlarını kabul eder. Bilinmeyen alanlar repository doğrulaması ve DB constraint ile reddedilir.
+- Envelope hata metinleri veya sağlayıcı ham payload'ları bu tabloda tutulmaz.
+- RLS aktiftir; `anon` ve `authenticated` erişimleri kaldırılır. Backend service-role yalnızca select/insert yetkisine sahiptir.
+- Infrastructure pipeline kayıtları repository üzerinden ekler; shared execution aynı collection ID'leriyle repository üzerinden okur. Bu API akışında yerel `backend/data/infrastructure` dosya bağımlılığı kalmaz.
+- Migration bundle ve PostgreSQL smoke testi 019'u da kapsar.
+
 ## Ortak kararlar
 
 - **Erişim:** Backend, Supabase service-role anahtarıyla veri erişimi yapar. Tarayıcıdan doğrudan Supabase erişimi kapalıdır. RLS ve yetki iptalleri migration'larda uygulanır.
