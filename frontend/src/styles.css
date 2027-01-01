@@ -686,3 +686,18 @@ a { color: inherit; text-decoration: none; }
 .assessment-grid article { padding: 16px; border: 1px solid #28415c; border-radius: 12px; }
 .assessment-grid article strong { font-size: 28px; color: #5eead4; }
 .assessment-grid article button { color: #5eead4; background: transparent; border: 1px solid #28415c; border-radius: 6px; padding: 8px; cursor: pointer; }
+
+
+/* Shared application shell for Unified Assessment and Infrastructure modules. */
+.iti-shell.assessment-active,
+.iti-shell.infrastructure-active {
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+}
+.iti-shell.assessment-active .history-rail,
+.iti-shell.infrastructure-active .history-rail {
+  display: none;
+}
+.iti-main.assessment-mode > :not(.topbar):not(.shared-assessment),
+.iti-main.infrastructure-mode > :not(.topbar):not(.infrastructure-workspace) {
+  display: none;
+}
