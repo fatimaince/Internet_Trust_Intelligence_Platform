@@ -99,18 +99,20 @@ def watch(monkeypatch, service, owner, name):
 def test_public_service_signature(monkeypatch):
     service, _ = load_service(monkeypatch)
     from app.schemas.reputation import ReputationAnalyzeResponse
+    from app.services.reputation_history import ReputationHistory
 
     run = service.run_reputation_analysis
     params = inspect.signature(run).parameters
-    assert list(params) == ["target", "assessment_id", "providers"]
+    assert list(params) == ["target", "assessment_id", "providers", "history"]
     assert params["target"].kind == inspect.Parameter.POSITIONAL_OR_KEYWORD
     assert params["target"].default is inspect.Parameter.empty
-    for name in ("assessment_id", "providers"):
+    for name in ("assessment_id", "providers", "history"):
         assert params[name].kind == inspect.Parameter.KEYWORD_ONLY
         assert params[name].default is None
     assert get_type_hints(run) == {
         "target": str, "assessment_id": UUID | None,
-        "providers": list[BaseProvider] | None, "return": ReputationAnalyzeResponse,
+        "providers": list[BaseProvider] | None, "history": ReputationHistory | None,
+        "return": ReputationAnalyzeResponse,
     }
 
 

@@ -16,6 +16,7 @@ from app.schemas.reputation import (
     ReputationAnalyzeRequest, ReputationAnalyzeResponse, ReputationHistorySummary,
 )
 from app.services.reputation_analysis import run_reputation_analysis
+from app.services.reputation_history import ReputationHistory
 from modules.reputation.targets import InvalidTarget
 
 log = logging.getLogger(__name__)
@@ -67,16 +68,22 @@ router = APIRouter(
 )
 def analyze_reputation_target(body: ReputationAnalyzeRequest) -> ReputationAnalyzeResponse:
     target = body.target.get_secret_value()
+    settings = get_settings()
+    history = ReputationHistory(lambda: ReputationRepository(
+        get_supabase(), history_key=settings.reputation_history_key,
+    )) if settings.supabase_configured else None
     try:
-        result = run_reputation_analysis(target, assessment_id=body.assessment_id)
+        result = run_reputation_analysis(
+            target, assessment_id=body.assessment_id, history=history,
+        )
     except InvalidTarget:
         raise api_error(422, "invalid_target", "Geçersiz hedef.") from None
     except Exception:
         raise _internal_error() from None
 
-    if get_settings().supabase_configured:
+    if history is not None:
         try:
-            ReputationRepository(get_supabase()).save(target, result)
+            history.save(target, result)
             result = result.model_copy(update={"persistence_status": "saved"})
         except Exception:
             # A valid provider result remains useful even when storage is down.

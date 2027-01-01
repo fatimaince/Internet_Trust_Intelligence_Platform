@@ -394,7 +394,7 @@ def test_configured_database_persists_reputation_without_url_details(run, monkey
 
     api = import_module("app.api.reputation")
     db = FakeClient(["reputation_results"])
-    monkeypatch.setattr(api, "get_settings", lambda: SimpleNamespace(supabase_configured=True))
+    monkeypatch.setattr(api, "get_settings", lambda: SimpleNamespace(supabase_configured=True, reputation_history_key=""))
     monkeypatch.setattr(api, "get_supabase", lambda: db)
 
     response = request(router_app(), body={"target": TARGET})
