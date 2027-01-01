@@ -135,6 +135,7 @@ def check_db(settings) -> None:
         client.table("assessment_module_runs").select("module_run_id,analysis_id,collection_ids,execution_status").limit(1).execute()
         client.table("assessment_reservations").select("reservation_id,target_host,state,lease_until").limit(1).execute()
         client.table("reputation_results").select("analysis_id,assessment_id,collection_id,risk_score,confidence_score").limit(1).execute()
+        client.table("collection_envelopes").select("collection_id,assessment_id,module,target_host,collection_status,raw_data").limit(1).execute()
         # Calling renew on a non-existent UUID is read-only and proves migration 018's
         # RPC is installed; a missing function fails this setup check immediately.
         renewed = client.rpc(
@@ -146,9 +147,9 @@ def check_db(settings) -> None:
         ).execute().data
         if renewed is not False:
             raise RuntimeError("Unexpected lease-renewal result for unknown reservation")
-        report(OK, "Migration 007–018 şema ve RPC", "mevcut")
+        report(OK, "Migration 007–019 şema ve RPC", "mevcut")
     except Exception as exc:  # noqa: BLE001
-        report(FAIL, "Migration 007–018 şema ve RPC", f"eksik olabilir ({type(exc).__name__}) → eksik migration'ları sırayla uygulayın")
+        report(FAIL, "Migration 007–019 şema ve RPC", f"eksik olabilir ({type(exc).__name__}) → eksik migration'ları sırayla uygulayın")
 
 
 # ------------------------------------------------------------------ 3. ağ + uçtan uca
