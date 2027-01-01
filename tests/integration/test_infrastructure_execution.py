@@ -189,7 +189,6 @@ def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monk
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_failed_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client, object(), "example.com", assessment_id=assessment_id
