@@ -101,25 +101,48 @@ def test_execute_infrastructure_returns_shared_run_with_persisted_references(mon
     assert len(result.evidence_ids) == 1
 
 
-def test_execute_infrastructure_reused_pending_analysis_returns_pending_run(monkeypatch):
+def test_execute_infrastructure_does_not_reuse_active_analysis_from_another_assessment(monkeypatch):
     client = FakeClient(TABLES)
     assessment_id = uuid4()
+    envelope = _envelope(assessment_id, status="success")
+    unrelated = request_analysis(client, "example.com")
 
-    request_analysis(client, "example.com")
+    def fake_run_analysis(db, collector, analysis_id, domain, *, assessment_id, history_limit):
+        assert analysis_id != unrelated.row["id"]
+        assert assessment_id == str(envelope.assessment_id)
+        repo = AnalysisRepository(db)
+        repo.mark_running(analysis_id)
+        now = datetime.now(timezone.utc).isoformat()
+        repo.update(
+            analysis_id,
+            status="completed",
+            risk_score=0.0,
+            confidence_score=85.0,
+            score_model_version="1.0",
+            started_at=now,
+            completed_at=now,
+        )
+        return (envelope.collection_id,)
 
-    def unexpected_run(*args, **kwargs):
-        raise AssertionError("A reused pending analysis must not run twice")
+    monkeypatch.setattr(execution, "run_analysis", fake_run_analysis)
+    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
 
-    monkeypatch.setattr(execution, "run_analysis", unexpected_run)
-
-    second = execution.execute_infrastructure(
+    result = execution.execute_infrastructure(
         client, object(), "example.com", assessment_id=assessment_id
     )
 
-    assert second.execution_status == "pending"
-    assert second.persistence_status == "not_attempted"
-    assert second.risk_score is None
-    assert second.confidence_score is None
+    assert result.execution_status == "completed"
+    assert result.assessment_id == assessment_id
+    assert result.analysis_id != UUID(unrelated.row["id"])
+    assert result.collection_ids == (UUID(envelope.collection_id),)
+    assert result.persistence_status == "saved"
+    assert result.risk_score == 0.0
+    assert result.confidence_score == 85.0
+
+    # The public API keeps its existing domain-based reuse behaviour.
+    still_reusable = request_analysis(client, "example.com")
+    assert still_reusable.reused is True
+    assert still_reusable.row["id"] == unrelated.row["id"]
 
 
 def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monkeypatch):
