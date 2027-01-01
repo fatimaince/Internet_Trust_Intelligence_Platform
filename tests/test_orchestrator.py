@@ -63,7 +63,18 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     detail = AssessmentDetail.model_validate_json(response.content)
     assert detail.status == "completed", response.json()
     assert detail.display_target == "example.com" and detail.target_type == "url"
-    assert detail.trust.status == "not_calculated" and detail.trust.risk_score is None
+
+    assert detail.trust.status == "calculated"
+
+    expected_risk = round(
+        sum(run.risk_score for run in detail.modules) / 4,
+        2,
+    )
+
+    assert detail.trust.risk_score == expected_risk
+    assert detail.trust.trust_score == round(100 - expected_risk, 2)
+    assert detail.trust.score_model_version == "1.0.0"
+
     assert not any(s in response.text for s in ("private-", "raw_data", body["idempotency_key"]))
     domain, infra, behavior, reputation = detail.modules
     assert [r.module for r in detail.modules] == ["domain", "infrastructure", "behavior", "reputation"]
