@@ -74,6 +74,16 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
             }
             for run in detail.modules
         ],
+        "domain_analysis_records": [
+            {
+                "status": row.get("status"),
+                "error_message": row.get("error_message"),
+                "module": row.get("module"),
+                "domain": row.get("domain"),
+            }
+            for row in client.db.store.get("analyses", [])
+            if row.get("module") == "domain"
+        ],
     }
     assert detail.display_target == "example.com" and detail.target_type == "url"
     assert detail.trust.status == "calculated"
