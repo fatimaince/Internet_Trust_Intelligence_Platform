@@ -183,3 +183,84 @@ class EvidenceRepository(_BulkRepository):
 
     def list_for_finding(self, finding_id: str) -> list[dict]:
         return self.client.table(self.TABLE).select("*").eq("finding_id", finding_id).execute().data or []
+
+class AssessmentRepository:
+    """Persist and read safe snapshots for the shared four-module assessment API."""
+
+    RECORDS = "assessment_records"
+    RUNS = "assessment_module_runs"
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def save(self, detail: Any) -> None:
+        """Atomically persist one validated assessment and its module runs via migration 016 RPC."""
+        snapshot = detail.model_dump(mode="json")
+        trust = snapshot["trust"]
+        assessment = {
+            "assessment_id": snapshot["assessment_id"],
+            "target_type": snapshot["target_type"],
+            "display_target": snapshot["display_target"],
+            "status": snapshot["status"],
+            "trust_status": trust["status"],
+            "trust_risk_score": trust["risk_score"],
+            "trust_score": trust["trust_score"],
+            "trust_confidence_score": trust["confidence_score"],
+            "trust_score_model_version": trust["score_model_version"],
+            "error_code": snapshot["error_code"],
+            "started_at": snapshot["started_at"],
+            "completed_at": snapshot["completed_at"],
+        }
+        modules = snapshot["modules"]
+        self.client.rpc(
+            "persist_assessment_bundle",
+            {"p_assessment": assessment, "p_modules": modules},
+        ).execute()
+
+    @staticmethod
+    def _summary(row: dict):
+        from app.schemas.assessment import AssessmentSummary, TrustSummary
+
+        trust = TrustSummary(
+            status=row.get("trust_status") or "not_calculated",
+            risk_score=row.get("trust_risk_score"),
+            trust_score=row.get("trust_score"),
+            confidence_score=row.get("trust_confidence_score"),
+            score_model_version=row.get("trust_score_model_version"),
+        )
+        return AssessmentSummary(
+            assessment_id=row["assessment_id"],
+            target_type=row["target_type"],
+            display_target=row["display_target"],
+            status=row["status"],
+            trust=trust,
+            error_code=row.get("error_code"),
+            started_at=row.get("started_at"),
+            completed_at=row.get("completed_at"),
+        )
+
+    def get_detail(self, assessment_id: str):
+        from app.schemas.assessment import AssessmentDetail
+
+        record = _first(
+            self.client.table(self.RECORDS).select("*")
+            .eq("assessment_id", assessment_id).limit(1).execute()
+        )
+        if record is None:
+            return None
+        runs = (
+            self.client.table(self.RUNS).select("*")
+            .eq("assessment_id", assessment_id).order("module").execute().data or []
+        )
+        summary = self._summary(record).model_dump()
+        return AssessmentDetail(**summary, modules=runs)
+
+    def list_summaries(self, limit: int = 20) -> list:
+        if not 1 <= limit <= 100:
+            raise ValueError("Assessment history limit must be between 1 and 100")
+        rows = (
+            self.client.table(self.RECORDS).select("*")
+            .order("started_at", desc=True).limit(limit).execute().data or []
+        )
+        return [self._summary(row) for row in rows]
+
