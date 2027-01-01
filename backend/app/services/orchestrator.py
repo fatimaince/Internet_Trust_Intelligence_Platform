@@ -14,6 +14,7 @@ from app.services.domain import domain_analysis, domain_read
 from app.services.infrastructure_analysis import CapacityExceeded
 from app.services.infrastructure_execution import execute_infrastructure
 from app.services.reputation_analysis import run_reputation_analysis
+from app.services.reputation_history import ReputationHistory
 from app.services.trust_engine import calculate_trust
 from modules.reputation.targets import InvalidTarget
 
@@ -69,16 +70,17 @@ def _domain(host, parent, run_id, start, settings):
 
 
 def _reputation(target, parent, run_id, start, settings):
-    response = run_reputation_analysis(target, assessment_id=parent)
+    history = ReputationHistory(lambda: ReputationRepository(
+        get_supabase(), history_key=settings.reputation_history_key,
+    ))
+    response = run_reputation_analysis(target, assessment_id=parent, history=history)
     result = response.module_result
     if response.assessment_id != parent or result.module != "reputation":
         raise ValueError("Foreign Reputation result")
 
     persistence_status = "failed"
     try:
-        ReputationRepository(
-            get_supabase(), history_key=settings.reputation_history_key,
-        ).save(target, response)
+        history.save(target, response)
         persistence_status = "saved"
     except Exception:
         # Keep a valid module score when the optional history write fails.

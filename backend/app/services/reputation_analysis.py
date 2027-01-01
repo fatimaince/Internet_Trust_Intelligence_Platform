@@ -1,20 +1,25 @@
-"""Synchronous, non-persistent Reputation analysis."""
+"""Synchronous Reputation analysis with optional, read-only history."""
 from __future__ import annotations
 
+import logging
 import re
 from ipaddress import ip_address
 from urllib.parse import unquote, urlsplit
 from uuid import UUID, uuid4
 
 from app.schemas.reputation import ReputationAnalyzeResponse, collection_error
+from app.services.reputation_history import ReputationHistory
 from modules.reputation.analyzers.engine import analyze_reputation
 from modules.reputation.analyzers.config import RULES_VERSION
+from modules.reputation.anomaly.snapshot import ReputationSnapshot, snapshot_from_record
 from modules.reputation.collector import build_providers, collect_with_evidence
 from modules.reputation.integration import to_reputation_module_result
 from modules.reputation.providers import BaseProvider
 from modules.reputation.scoring.context import build_scoring_context
 from modules.reputation.scoring.engine import score_reputation
 from modules.reputation.targets import InvalidTarget, Target, parse_target
+
+log = logging.getLogger(__name__)
 
 _LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 _SENSITIVE = re.compile(
@@ -77,11 +82,36 @@ def _validated_target(value: str) -> Target:
     return parsed
 
 
+def _baselines(record, context, history) -> dict[UUID, ReputationSnapshot] | None:
+    """Return None when there is no usable history source for this analysis."""
+    if history is None or context.collection_status == "failed":
+        return None
+    try:
+        current = snapshot_from_record(record, evidence_context=context.evidence_context)
+    except ValueError:
+        log.error("Reputation snapshot could not be created")
+        return None
+    previous = history.load(current)
+    return None if previous is None else {item.collection_id: item for item in previous}
+
+
+def _evaluate(record, context, baselines):
+    analysis = analyze_reputation(
+        record, history=None if baselines is None else baselines.values(),
+        evidence_context=context.evidence_context,
+    )
+    scores = score_reputation(analysis, context)
+    return analysis, scores, to_reputation_module_result(
+        analysis, context, scores, history=baselines,
+    )
+
+
 def run_reputation_analysis(
     target: str,
     *,
     assessment_id: UUID | None = None,
     providers: list[BaseProvider] | None = None,
+    history: ReputationHistory | None = None,
 ) -> ReputationAnalyzeResponse:
     """Reuse one collector record, its evidence, and one set of scores."""
     try:
@@ -114,9 +144,15 @@ def run_reputation_analysis(
     context = build_scoring_context(
         record, evidence_context=evidence, expected_providers=tuple(expected) or None,
     )
-    analysis = analyze_reputation(record, history=None, evidence_context=context.evidence_context)
-    scores = score_reputation(analysis, context)
-    result = to_reputation_module_result(analysis, context, scores, history=None)
+    baselines = _baselines(record, context, history)
+    try:
+        analysis, scores, result = _evaluate(record, context, baselines)
+    except ValueError:
+        if not baselines:
+            raise
+        # Contradicting stored history must not cost the user a valid result.
+        log.error("Reputation history was ignored")
+        analysis, scores, result = _evaluate(record, context, None)
     return ReputationAnalyzeResponse(
         analysis_id=uuid4(),
         assessment_id=assessment,

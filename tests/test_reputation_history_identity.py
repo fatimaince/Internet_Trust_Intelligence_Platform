@@ -167,7 +167,7 @@ def test_H1_10_live_callers_store_the_code(db, monkeypatch, caller):
         owner = import_module("app.services.orchestrator")
         monkeypatch.setattr(
             owner, "run_reputation_analysis",
-            lambda target, *, assessment_id: response(85.0, 1).model_copy(
+            lambda target, *, assessment_id, **_: response(85.0, 1).model_copy(
                 update={"assessment_id": assessment_id}),
         )
         monkeypatch.setattr(owner, "get_supabase", lambda: db)

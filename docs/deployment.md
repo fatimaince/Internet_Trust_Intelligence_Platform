@@ -27,7 +27,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))" > secrets/api_key.t
 
 Bu dosya Git tarafından yok sayılır. Aynı API anahtarı backend entrypoint'inde FastAPI sürecine aktarılır ve Nginx tarafından yalnızca backend'e yapılan sunucu tarafı proxy isteklerinde kullanılır. Frontend JavaScript'e, Vite build değişkenlerine veya tarayıcı storage alanına konulmaz. Ayrıntı için [secrets README](../secrets/README.md) dosyasına bakın.
 
-3. Supabase SQL Editor veya kontrollü migration aracılığıyla `database/migrations/001`–`018` dosyalarını sırayla uygulayın. `database/all_migrations.sql` aynı sıralı zincirin birleştirilmiş halidir. Migration'ları dolu bir veritabanında tekrar tekrar baştan çalıştırmayın.
+3. Supabase SQL Editor veya kontrollü migration aracılığıyla `database/migrations/001`–`019` dosyalarını sırayla uygulayın. `database/all_migrations.sql` aynı sıralı zincirin birleştirilmiş halidir. Migration'ları dolu bir veritabanında tekrar tekrar baştan çalıştırmayın.
 
 4. Proje kökünde çalıştırın:
 

@@ -289,6 +289,8 @@ class ReputationRepository:
     TABLE = "reputation_results"
     # One host can hold many different URLs; look behind them for an exact baseline.
     BASELINE_WINDOW = 200
+    # Leaves room for failed or unusable rows; the detector selects at most five.
+    BASELINE_ROWS = 50
 
     def __init__(self, client: Any, *, history_key: str = ""):
         self.client = client
@@ -334,9 +336,32 @@ class ReputationRepository:
             "analyzed_at": response.module_result.analyzed_at.isoformat(),
         }
 
-    def save(self, target: str, response: Any) -> None:
+    def save(self, target: str, response: Any, *, snapshot: Any = None) -> None:
+        from modules.reputation.anomaly.history import snapshot_fields
+
         row = self._row(target, response)
+        if snapshot is not None:
+            if snapshot.collection_id != response.collection_id:
+                raise ValueError("Snapshot belongs to another collection")
+            row.update(snapshot_fields(snapshot, self.history_key))
         self.client.table(self.TABLE).insert(row).execute()
+
+    def load_baselines(self, current: Any) -> list | None:
+        """Recent records of exactly the same target, or None if it has no identity."""
+        from modules.reputation.anomaly.history import snapshot_from_row
+        from modules.reputation.targets import history_code, parse_target
+
+        parsed = parse_target(current.entity)
+        query = (self.client.table(self.TABLE).select("*")
+                 .eq("target_type", parsed.type).eq("target_host", parsed.host))
+        if parsed.type == "url":
+            code = history_code(parsed, self.history_key)
+            if code is None:
+                return None
+            query = query.eq("target_key", code)
+        rows = query.order("analyzed_at", desc=True).limit(self.BASELINE_ROWS).execute().data or []
+        restored = (snapshot_from_row(row, current, self.history_key) for row in rows)
+        return [item for item in restored if item is not None]
 
     @staticmethod
     def _detail(row: dict):

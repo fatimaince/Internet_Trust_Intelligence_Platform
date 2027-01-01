@@ -126,6 +126,16 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - `finalize_assessment_bundle`, assessment snapshot'ını ve rezervasyonun `completed` durumunu aynı PostgreSQL transaction'ında yazar.
 - API artık process-local `_active` / `_recent` kilitlerine dayanmaz. Yalnızca hedef hostname ve SHA-256 fingerprint saklanır; ham URL path/query/fragment saklanmaz.
 
+### Migration 019: Reputation geçmişinde tam hedef ve anomali bilgisi
+
+`019_reputation_history_identity.sql`:
+
+- `reputation_results` tablosuna boş bırakılabilir `target_key`, `scope_version`, `provider_verdicts` ve `indicator_codes` alanlarını ekler.
+- URL'ler ve göstergeler yazılmaz; `REPUTATION_HISTORY_KEY` ile üretilen HMAC-SHA256 kodları saklanır. Anahtar ekipte aynı, `API_KEY` değerinden farklı olmalıdır.
+- Anahtar yoksa kayıt sürer; domain ve IP'lerde yalnızca sağlayıcı kararları karşılaştırılır, URL'ler karşılaştırılmaz.
+- Aynı hedefin son 30 gündeki en fazla 5 uygun kaydı anomali tespitinde kullanılır. Anomaliler risk skorunu değiştirmez.
+- Eski kayıtlarda alanlar `NULL` kalır ve anomali karşılaştırmasına alınmaz. Backend güncellenmeden önce uygulanmalıdır.
+
 ## Ortak kararlar
 
 - **Erişim:** Backend, Supabase service-role anahtarıyla veri erişimi yapar. Tarayıcıdan doğrudan Supabase erişimi kapalıdır. RLS ve yetki iptalleri migration'larda uygulanır.
@@ -139,6 +149,6 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 
 ## Migration sırası ve birleştirme
 
-Güncel migration sırası `database/migrations/001 … 018` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
+Güncel migration sırası `database/migrations/001 … 019` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
 
 Migration'ları canlı Supabase'e uygulamadan önce mevcut veritabanındaki uygulanmış migration'lar kontrol edilmelidir. Birleştirilmiş SQL dosyasını tekrar çalıştırmak, her migration'ın idempotent olduğu varsayımına dayanarak yapılmamalıdır.

@@ -80,6 +80,9 @@ def _can_compare_indicators(
     if current.scope_version != previous.scope_version:
         return False
 
+    if not (current.indicators_known and previous.indicators_known):
+        return False
+
     if current.collection_status != "success":
         return False
 

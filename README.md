@@ -623,7 +623,7 @@ otomatik testler çalıştırılmaktadır.
 | Reputation | Sağlayıcı toplama, analiz, kanıt, risk-confidence skoru ve güvenli Supabase sonuç geçmişi mevcut. |
 | Trust Engine | Dört modülün tamamı başarılı ve yeterli veriyle tamamlandığında eşit ağırlıklı trust/risk skoru üretir; diğer durumlarda `not_assessable` döndürür. |
 | Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır, güvenli snapshot kaydeder ve geçmiş/listeleme/detay API'lerini sunar. Admission/idempotency PostgreSQL üzerinden worker'lar arasında ortaktır. |
-| Veritabanı | `database/migrations/001`–`018` ortak ve modül tablolarını tanımlar. |
+| Veritabanı | `database/migrations/001`–`019` ortak ve modül tablolarını tanımlar. |
 | Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |
 | Otomatik doğrulama | Python 3.11/3.12 testleri ile Node.js 20 frontend test/build kontrolleri CI'da çalışır. |
 

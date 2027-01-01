@@ -70,6 +70,9 @@ class ReputationSnapshot(BaseModel):
         default_factory=frozenset,
     )
 
+    # False when a stored record's indicators cannot be read with the current key.
+    indicators_known: bool = True
+
     @field_validator("observed_at")
     @classmethod
     def normalize_observation_time(
