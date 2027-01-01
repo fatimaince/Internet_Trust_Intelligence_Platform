@@ -27,7 +27,7 @@ URL = "https://EXAMPLE.com/private-path?ref=private-query#private-fragment"
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    db = FakeClient([*TABLES, "behavior_results", "assessment_records", "assessment_module_runs", "reputation_results"])
+    db = FakeClient([*TABLES, "behavior_results", "assessment_records", "assessment_module_runs", "reputation_results", "assessment_reservations"])
     db.store["evidence_sources"].append({"code": "http_observation", "id": str(uuid4())})
     monkeypatch.setattr(orchestrator, "get_supabase", lambda: db)
     monkeypatch.setattr(behavior_execution, "get_supabase", lambda: db)
@@ -39,7 +39,6 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(orchestrator, "get_collector", lambda: infra)
     monkeypatch.setattr(behavior_analysis, "collect", http)
     monkeypatch.setattr(reputation_analysis, "build_providers", lambda: [reputation])
-    monkeypatch.setattr(assessments, "_recent", {})
     app = create_app()
     app.dependency_overrides[get_app_settings] = lambda: Settings(api_key=KEY["X-API-Key"], _env_file=None)
     app.dependency_overrides[get_db] = lambda: db
@@ -154,7 +153,12 @@ def test_reject_before_execution(client, monkeypatch):
     assert client.post(PATH, json=body).status_code == 401
     for bad in ("localhost", "127.0.0.1", "https://user:password@example.com", "https://example.com:9090"):
         assert client.post(PATH, headers=KEY, json={"target": bad}).status_code == 422
-    monkeypatch.setattr(assessments, "_active", {"example.com": None})
+    client.db.store["assessment_reservations"].append({
+        "reservation_id": str(uuid4()), "target_host": "example.com",
+        "idempotency_key": None, "fingerprint": "0" * 64, "state": "running",
+        "assessment_id": None, "lease_until": __import__("datetime").datetime.now(__import__("datetime").timezone.utc) + __import__("datetime").timedelta(minutes=30),
+        "replay_until": None,
+    })
     assert client.post(PATH, headers=KEY, json=body).status_code == 409
     for call in client.calls:
         call.assert_not_called()
