@@ -177,15 +177,26 @@ def create_assessment(
             heartbeat.stop()
         if heartbeat.lease_lost:
             raise RuntimeError("Assessment admission lease was lost")
-        AssessmentRepository(client).save(detail, reservation_id=reservation_id)
-        return detail
-    except Exception as exc:  # noqa: BLE001 - avoid leaking URL, provider, or database details
+    except Exception as exc:  # noqa: BLE001 - execution failure; do not expose private target/provider data
         try:
             admission.release(reservation_id)
         except Exception:
             log.error("Assessment admission release failed")
-        log.error("Assessment execution or final persistence failed")
+        log.exception("Assessment execution failed")
         raise api_error(
-            503, "assessment_storage_unavailable",
-            "Değerlendirme tamamlandı ancak sonucu güvenli biçimde kaydedilemedi.",
+            503, "assessment_execution_unavailable",
+            "Değerlendirme tamamlanamadı. Bir süre sonra yeniden deneyin.",
         ) from exc
+
+    try:
+        AssessmentRepository(client).save(detail, reservation_id=reservation_id)
+    except Exception:  # noqa: BLE001 - module results are still useful to the caller
+        try:
+            admission.release(reservation_id)
+        except Exception:
+            log.error("Assessment admission release failed after snapshot persistence error")
+        log.exception("Assessment snapshot could not be saved; returning live module results")
+        # Keep the in-memory module output visible. It is deliberately not added to history.
+        return detail.model_copy(update={"error_code": "storage_failed"})
+
+    return detail
