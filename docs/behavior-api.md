@@ -101,3 +101,48 @@ kuralları geçerlidir. Özel ağlar ve standart dışı portlar reddedilir.
 Sahte istemci ve HTTP yanıtlarıyla `python -m pytest tests -k behavior`
 çalıştırılabilir. Frontend dizininde `npm test` ve `npm run build` kullanılır.
 Canlı bağlantı, migration ve gerçek hedef performansı bu testlerin kapsamı dışındadır.
+
+## Ortak assessment entegrasyonu
+
+Orchestrator, yeni bir Behavior çalışması için aşağıdaki servisi bir kez çağırır.
+
+```python
+from app.services.behavior_assessment import execute_behavior_assessment
+
+run = execute_behavior_assessment(
+    target=request.target.get_secret_value(),
+    assessment_id=assessment_id,
+    module_run_id=module_run_id,
+)
+```
+
+Servis senkrondur ve `AssessmentModuleRun` döndürür. Üst değerlendirme UUID’si
+zorunludur. İsteğe bağlı `module_run_id` verilmezse servis yeni bir çalışma
+UUID’si üretir. Aynı assessment kimliğiyle yapılan yeni çağrı yeni bir toplama
+başlatır. Tekrar kontrolü çağırana aittir.
+
+Daha önce alınmış bir `BehaviorAnalyzeResponse` varsa aynı modüldeki
+`build_behavior_module_run(response, assessment_id=..., module_run_id=...,
+started_at=..., completed_at=...)` kullanılır. Bu işlev UUID nesneleri ve saat
+dilimi içeren çalışma zamanlarını alır. Ağ veya veritabanı çağrısı yapmaz.
+Yabancı assessment kimliği ve tutarsız kayıt referansları reddedilir.
+
+| Durum | execution_status | error_code |
+| --- | --- | --- |
+| Başarılı toplama | completed | null |
+| Kısmi toplama veya normalizasyon | partial | collection_partial |
+| Başarısız toplama | failed | collection_failed |
+| Servis yanıt üretmeden hata verdi | failed | analysis_failed |
+| Başarılı toplama, kayıt doğrulanamadı | completed | storage_failed |
+| Başarılı toplama, kayıt çakıştı | completed | storage_conflict |
+
+Toplama ve kayıt birlikte sorunluysa hata kodu toplama durumunu belirtir.
+`persistence_status` kayıt sonucunu ayrıca taşır. Yanıt oluşmadığında kayıt
+durumu `not_attempted` kalır ve toplama kimliği verilmez. Kayıtlı bir başarısız
+toplamanın gerçek analiz ve toplama kimlikleri korunur.
+
+Skor ve sürüm yeniden hesaplanmaz. Başarılı ancak puansız gözlemde veri
+kalitesi `insufficient` olur. Confidence boş kalır. Behavior tablosu bulguları
+özet olarak saklar. Ayrı bulgu ve kanıt satırları bulunmadığından referans
+listeleri boştur. `source_id` kanıt kimliği olarak kullanılmaz. Ortak çalışma
+nesnesi hedefi, ham veriyi, hata metnini veya bulgu içeriğini taşımaz.
