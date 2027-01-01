@@ -1,79 +1,102 @@
-> **Hızlı başlangıç ve doğrulama için önce `docs/verification.md` (Aşama 0) dosyasına bakın.**
+# Kurulum ve çalıştırma
 
-# Kurulum (Windows / VS Code)
+Bu depo dört analiz modülünü (Domain, Infrastructure, Behavior ve Reputation), FastAPI backend'ini ve React/Vite arayüzünü içerir.
+
+## Gereksinimler
+
+- Python 3.11 veya üzeri
+- Node.js 20
+- Supabase projesi (veritabanı kullanan uç noktalar ve kalıcı modül sonuçları için)
+- DNS ve harici veri sağlayıcılarına erişebilen bir ağ
 
 ## Backend
+
+PowerShell ile depo kökünden:
+
 ```powershell
 cd backend
 py -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-copy .env.example .env      # sonra .env içini doldurun
-pytest
+python -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+```
+
+`backend/.env` içinde en azından şu değerleri ayarlayın:
+
+- `SUPABASE_URL`: Supabase Project URL
+- `SUPABASE_SERVICE_ROLE_KEY`: backend için gizli service-role anahtarı
+- `API_KEY`: API istemcilerinin göndereceği güçlü anahtar
+- `CORS_ORIGINS`: frontend geliştirme adresi; varsayılan örnek `http://localhost:5173`
+
+Service-role anahtarını veya API anahtarını Git'e eklemeyin ve frontend kaynak koduna koymayın.
+
+Backend'i başlatın:
+
+```powershell
 uvicorn app.main:app --reload --port 8000
 ```
-macOS/Linux: `python3 -m venv .venv && source .venv/bin/activate`, `cp .env.example .env`.
-Swagger: http://localhost:8000/docs
+
+Swagger UI: http://localhost:8000/docs
+
+## Supabase migration'ları
+
+Yeni ve boş bir veritabanında `database/migrations/001_*.sql` dosyasından `015_*.sql` dosyasına kadar migration'ları numara sırasıyla bir kez uygulayın. Alternatif olarak, boş veritabanında `database/all_migrations.sql` dosyasını tek seferde çalıştırabilirsiniz.
+
+Daha önce migration uygulanmış bir veritabanında birleşik dosyanın tamamını yeniden çalıştırmayın. Önce mevcut şemayı kontrol edin ve yalnızca uygulanmamış migration'ları sırayla çalıştırın. Güncel envanter ve her migration'ın etkisi için [database reference](database.md) dosyasına bakın.
+
+Backend klasöründeyken bağlantı ve tablo erişimini kontrol edin:
+
+```powershell
+python -m scripts.check_db
+```
+
+Daha kapsamlı doğrulama (Supabase, gerçek DNS/Team Cymru erişimi ve testler):
+
+```powershell
+python -m scripts.verify_setup --domain github.com
+```
+
+`verify_setup` gerçek ağ ve yapılandırılmış veritabanına erişir; bağlantı bilgileri yoksa ilgili kontroller atlanır veya hata raporlanır. Yalnızca otomatik testleri çalıştırmak için depo kökünde `pytest tests -v` kullanın.
 
 ## Frontend
+
+Yeni bir terminalde depo kökünden:
+
 ```powershell
 cd frontend
-npm install
-npm run dev        # http://localhost:5173
+npm ci
+Copy-Item .env.example .env.local
+```
+
+`frontend/.env.local` içindeki `ITI_API_KEY` değerini backend'deki `API_KEY` ile eşleştirin. `VITE_` öneki kullanmayın; geliştirme proxy'si anahtarı backend isteğine ekler.
+
+```powershell
+npm run dev
 npm test
+npm run build
 ```
 
-## Supabase (Aşama 2)
-1. https://supabase.com üzerinde yeni proje oluşturun.
-2. **Project Settings > API**: `Project URL` ve `service_role` anahtarını `backend/.env` içindeki `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` alanlarına yazın. **service_role anahtarı gizlidir: Git'e eklemeyin, frontend'e koymayın, paylaşmayın.**
-3. **SQL Editor** açın; `database/migrations/001...006` dosyalarını sırayla (veya `all_migrations.sql`) yapıştırıp çalıştırın.
-4. Doğrulama (backend klasöründe, sanal ortam açıkken):
-   ```
-   python -m scripts.check_db
-   pytest
-   pytest tests/live -v      # gerçek Supabase testi
-   ```
-   Backend çalışırken: http://localhost:8000/health/db
+Vite geliştirme sunucusu varsayılan olarak http://localhost:5173 adresinde çalışır.
 
-## Aşama 3: gerçek veri toplama testi
-Supabase'de `007, 008, 009, 010, 011 ve 012 numaralı migration dosyalarını sırayla çalıştırın (001–006'yı zaten çalıştırdıysanız yalnızca bunlar gerekir), sonra:
-```
-python -m scripts.check_db
-python -m scripts.collect_domain example.com            # sadece sorgular ve ekrana yazar
-python -m scripts.collect_domain example.com --save     # Supabase'e de yazar
+## API kullanımı
+
+Tüm korumalı isteklerde `X-API-Key` başlığı gerekir. Infrastructure API'si, Domain ve Behavior uç noktaları ve Reputation analiz uç noktaları ayrı ayrı kullanılabilir. Dört modülü aynı hedefte çalıştıran ortak uç nokta:
+
+```http
+POST /api/assessments
+Content-Type: application/json
+X-API-Key: <API_KEY>
+
+{"target": "https://example.com"}
 ```
 
-## Aşama 5: feature'lar
-`python -m scripts.collect_domain example.com` çıktısı artık `cleaned` ve `features` bölümlerini içerir; `--save` ile feature'lar `infrastructure_features` tablosuna da yazılır (yeni migration gerekmez).
-Şema değişirse: `python -m scripts.generate_feature_docs` ile `docs/features.md` yeniden üretilir.
+Ortak assessment sözleşmesi, modül çalışma durumları ve henüz tamamlanmamış kalıcı geçmiş/skor kapsamı için [assessment contract](assessment-contract.md) dosyasına bakın.
 
-## Aşama 6: analiz
-`python -m scripts.collect_domain example.com` çıktısına `analysis` (bulgular) eklenir; `--save` bulguları `findings` tablosuna da yazar (migration 010 gerekir).
-Kural tablosunu yenilemek için: `python -m scripts.generate_rule_docs`.
+## Testler
 
-## Aşama 7: anomali tespiti
-Yeni migration gerekmez (migration 010'daki `findings.category` zaten `anomaly` değerini kabul eder).
-Supabase yapılandırılmışsa `collect_domain` aynı domain'in önceki analizlerini otomatik okur; okunamazsa uyarı verip anomali adımını atlar. Karşılaştırmayı kapatmak için `--no-history`.
-Denemek için aynı domain'i zaman içinde birkaç kez kaydedin:
-```
-python -m scripts.collect_domain github.com --save
-# bir süre sonra tekrar:
-python -m scripts.collect_domain github.com --save
-```
-İlk çalıştırmada `NO_BASELINE` (info) görmeniz beklenir; bu bir hata değildir.
+GitHub Actions, her PR ve `main` push'unda şu kontrolleri çalıştırır:
 
-## Aşama 8: skorlar
-`collect_domain` çıktısına `scores` eklenir ve son satırda özet yazılır; `--save` skorları `analyses` tablosuna (ayrı risk/confidence kolonları + `score_breakdown`) yazar. Migration 011 gerekir.
-Skor dokümanını yenilemek için: `python -m scripts.generate_scoring_docs`.
+- Python 3.11 ve 3.12: `pytest tests -v`
+- Node.js 20: frontend testleri ve üretim derlemesi
 
-## Aşama 9: kanıtlar
-`collect_domain` çıktısına `evidence` ve `source_summary` eklenir; `--save` kanıtları `evidence` tablosuna bulgu ve kaynak bağlantılarıyla yazar (kaynak kayıt defterini otomatik garanti eder).
-Doküman yenilemek için: `python -m scripts.generate_evidence_docs`.
-
-## Aşama 10: API
-Yeni migration gerekmez. `.env` içinde `API_KEY` tanımlayın (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), sonra:
-```
-uvicorn app.main:app --reload --port 8000
-python -m scripts.api_smoke --domain github.com      # başka terminalde
-pytest tests/test_api.py
-```
+CI testleri harici Supabase hesabına veya canlı veri sağlayıcılarına bağlanmaz. Canlı kabul testi, gerçek ortam değişkenleri ve hedefler tanımlanarak ayrıca yapılmalıdır.
