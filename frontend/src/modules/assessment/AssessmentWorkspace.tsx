@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AssessmentDetail, AssessmentModuleRun, AssessmentSummary } from "../../types/integration";
 import { prepareTarget } from "../reputation/services/api";
 import SharedEvidence from "../evidence";
-import TrustExplanation from "../trust";
+import TrustExplanation, { isProvisional } from "../trust";
 import { createAssessment, getAssessmentDetail, listAssessmentHistory } from "./services/api";
 import "./assessment.css";
 
@@ -189,11 +189,11 @@ export default function AssessmentWorkspace({
               Modül analizleri tamamlandı ve sonuçlar aşağıda görüntüleniyor. Ancak ortak değerlendirmenin geçmişe kaydedildiği doğrulanamadı; bu nedenle geçmişte görünmeyebilir. Bu ekrandan ayrılmadan önce sonucu not alın.
             </p>
           )}
-          <div className="shared-trust-grid">
+          <div className="shared-trust-grid" style={{ gridTemplateColumns: trust && isProvisional(trust) ? "repeat(3, minmax(0, 1fr))" : undefined }}>
             <div><span>{"Trust score"}</span><strong>{score(trust?.trust_score)}</strong></div>
             <div><span>Risk score</span><strong>{score(trust?.risk_score)}</strong></div>
             <div><span>Confidence</span><strong>{score(trust?.confidence_score)}</strong></div>
-            <div><span>Trust modeli</span><strong>{trust?.score_model_version ?? statusLabels[trust?.status ?? "not_calculated"]}</strong></div>
+            {(!trust || !isProvisional(trust)) && <div><span>Trust modeli</span><strong>{trust?.score_model_version ?? statusLabels[trust?.status ?? "not_calculated"]}</strong></div>}
           </div>
           <TrustExplanation detail={detail} />
           <div className="shared-module-grid">
