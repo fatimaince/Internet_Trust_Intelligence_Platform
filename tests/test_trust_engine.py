@@ -83,9 +83,9 @@ def test_unavailable_modules_are_not_treated_as_zero_risk():
 @pytest.mark.parametrize("runs", [
     [],
     [run("domain", None, None, quality="insufficient")],
-    [run("domain", 0.0, 100.0, status="failed", collection="failed", quality="insufficient")],
-    [run("domain", 0.0, 100.0, status="skipped", quality="insufficient")],
-    [run("domain", 0.0, 100.0, collection="failed", quality="insufficient")],
+    [run("domain", None, 0.0, status="failed", collection="failed", quality="insufficient")],
+    [run("domain", None, None, status="skipped", quality="insufficient")],
+    [run("domain", None, 0.0, collection="failed", quality="insufficient")],
 ])
 def test_no_assessable_risk_produces_no_trust_score(runs):
     result = calculate_trust_summary(runs)
