@@ -112,3 +112,5 @@ export const getAnalyses = (limit = 10) => request<AnalysisView[]>(`/api/infrast
 export const getFindings = (id: string) => request<Finding[]>(`/api/infrastructure/analyses/${encodeURIComponent(id)}/findings`);
 export const getEvidence = (id: string) => request<EvidenceResponse>(`/api/infrastructure/analyses/${encodeURIComponent(id)}/evidence`);
 export const getNetwork = (id: string) => request<NetworkIp[]>(`/api/infrastructure/analyses/${encodeURIComponent(id)}/network`);
+
+export const startAssessment = (target: string) => request<import("../types/integration").AssessmentDetail>("/api/assessments", { method: "POST", body: JSON.stringify({ target }) });

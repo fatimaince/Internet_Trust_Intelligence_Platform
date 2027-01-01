@@ -14,13 +14,13 @@ const collectionLabels: Record<string, string> = {
   failed: "HTTP yanıtı alınamadı",
 };
 
-export default function BehaviorWorkspace({ initialTarget = "" }: { initialTarget?: string }) {
+export default function BehaviorWorkspace({ initialTarget = "", initialAssessmentId }: { initialTarget?: string; initialAssessmentId?: string }) {
   const [target, setTarget] = useState(initialTarget);
   const [result, setResult] = useState<BehaviorReport | null>(null);
   const [loading, setLoading] = useState<"analysis" | "saved" | null>(null);
   const busy = loading !== null;
-  const [lookup, setLookup] = useState<BehaviorLookup>("analysis_id");
-  const [recordId, setRecordId] = useState("");
+  const [lookup, setLookup] = useState<BehaviorLookup>(initialAssessmentId ? "assessment_id" : "analysis_id");
+  const [recordId, setRecordId] = useState(initialAssessmentId || "");
   const [readError, setReadError] = useState("");
   const [error, setError] = useState("");
   const [retryable, setRetryable] = useState(false);
