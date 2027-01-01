@@ -680,3 +680,9 @@ a { color: inherit; text-decoration: none; }
   .empty-workspace-steps i { width: 12px; }
   .iti-footer { flex-direction: column; font-size: 6px; }
 }
+
+.assessment-summary { padding: 24px; margin: 24px 0; border: 1px solid #28415c; border-radius: 16px; background: #101c30; color: #e5eefb; overflow-wrap: anywhere; }
+.assessment-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 12px; margin: 20px 0; }
+.assessment-grid article { padding: 16px; border: 1px solid #28415c; border-radius: 12px; }
+.assessment-grid article strong { font-size: 28px; color: #5eead4; }
+.assessment-grid article button { color: #5eead4; background: transparent; border: 1px solid #28415c; border-radius: 6px; padding: 8px; cursor: pointer; }
