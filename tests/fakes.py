@@ -63,9 +63,36 @@ class FakeQuery:
         return FakeResult(out)
 
 
+class FakeRPC:
+    def __init__(self, client, name, params):
+        self.client, self.name, self.params = client, name, params
+
+    def execute(self):
+        if self.name != "persist_assessment_bundle":
+            raise RuntimeError(f"Unknown RPC: {self.name}")
+        if "assessment_records" not in self.client.store or "assessment_module_runs" not in self.client.store:
+            raise RuntimeError("Assessment history tables are missing")
+        assessment = self.params["p_assessment"]
+        modules = self.params["p_modules"]
+        records = self.client.store["assessment_records"]
+        runs = self.client.store["assessment_module_runs"]
+        if any(row["assessment_id"] == assessment["assessment_id"] for row in records):
+            raise RuntimeError("Duplicate assessment")
+        if len({row["module"] for row in modules}) != len(modules):
+            raise RuntimeError("Duplicate module run")
+        if any(row["assessment_id"] != assessment["assessment_id"] for row in modules):
+            raise RuntimeError("Foreign module run")
+        records.append(dict(assessment))
+        runs.extend(dict(row) for row in modules)
+        return FakeResult([])
+
+
 class FakeClient:
     def __init__(self, tables):
         self.store = {t: [] for t in tables}
 
     def table(self, name):
         return FakeQuery(self.store, name)
+
+    def rpc(self, name, params):
+        return FakeRPC(self, name, params)
