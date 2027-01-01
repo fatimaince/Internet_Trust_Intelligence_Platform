@@ -14,7 +14,7 @@ export default function InfrastructureWorkspace({ onExit }: { onExit: () => void
   }, [route]);
 
   return (
-    <div className="infrastructure-workspace">
+    <section className="infrastructure-workspace iti-module-page">
       <div className="infrastructure-workspace-bar friendly-workspace-bar">
         <button type="button" className="secondary" onClick={onExit}>← Ana çalışma alanına dön</button>
         <span>İNTERNET ALTYAPISI KONTROLÜ</span>
@@ -37,6 +37,6 @@ export default function InfrastructureWorkspace({ onExit }: { onExit: () => void
           Bu rapor DNS ve ağ kayıtlarına dayalı bir altyapı kontrolüdür. Tek başına bir sitenin güvenli veya zararlı olduğunu kanıtlamaz.
         </footer>
       </div>
-    </div>
+    </section>
   );
 }
