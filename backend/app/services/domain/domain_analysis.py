@@ -12,6 +12,9 @@ from uuid import UUID
 
 from app.database.repositories import AnalysisRepository
 from common.envelope import CollectionStatus
+from app.services.domain.domain_anomaly_evidence import (
+    build_anomaly_evidence,
+)
 from app.services.domain.domain_evidence_sources import (
     ensure_domain_sources,
 )
@@ -369,6 +372,11 @@ def run_analysis(
             findings=analysis_result.get("findings", []),
         )
 
+        evidence_records = list(evidence_records) + build_anomaly_evidence(
+            collection_result,
+            anomaly_result.get("anomalies", []),
+        )
+
         source_ids = ensure_domain_sources(client)
 
         finding_ids = save_domain_findings(
@@ -393,7 +401,16 @@ def run_analysis(
 
         confidence_score = _confidence_score(analysis_result)
 
+        certificates = (
+            collection_result.get("certificate_transparency") or {}
+        ).get("certificates") or []
+
         data_quality = {
+            # Arayüzde gösterilen toplanan veri; CT listesi sınırlandırılır.
+            "collected": {
+                **envelope["raw_data"],
+                "certificates": certificates[:20],
+            },
             "summary": analysis_result.get("summary"),
             "collection_status": collection_status,
             "collection_warnings": collection_result.get(
