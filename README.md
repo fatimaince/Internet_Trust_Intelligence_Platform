@@ -627,7 +627,7 @@ otomatik testler çalıştırılmaktadır.
 
 ### Henüz tamamlanmayan işler
 
-- [ ] Dört modülün sonuçlarını birleştiren, sürümlenmiş ortak Trust Engine ve skor politikası.
+- [ ] Trust Engine v1 eşit ağırlıklarının etiketli veri kümesiyle kalibrasyonu ve doğrulama raporu.
 - [ ] Ortak assessment kayıtlarının kalıcı saklanması, geçmiş/listeleme/detay API'leri ve erişim sahipliği.
 - [ ] Reputation geçmiş kayıtları üzerinden güvenilir baseline/anomali karşılaştırmasının ortak assessment akışına eklenmesi.
 - [ ] Idempotency ve kapasite kontrolünün çoklu backend sürecinde/instance'ında güvenilir hale getirilmesi.
