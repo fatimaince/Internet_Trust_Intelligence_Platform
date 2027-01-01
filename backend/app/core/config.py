@@ -1,6 +1,7 @@
 """Uygulama yapılandırması. Tüm gizli değerler ortam değişkenlerinden okunur."""
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +18,12 @@ class Settings(BaseSettings):
     api_key: str = ""
     # Reputation geçmişinde URL'leri eşleştirir; ekipte aynı, API_KEY'den farklı olmalı.
     reputation_history_key: str = ""
+
+    # Reputation sağlayıcı anahtarları; boş olan kaynak sorgulanmaz.
+    urlhaus_auth_key: str = Field(default="", repr=False)
+    virustotal_api_key: str = Field(default="", repr=False)
+    otx_api_key: str = Field(default="", repr=False)
+    abuseipdb_api_key: str = Field(default="", repr=False)
 
     dns_timeout_seconds: float = 5.0
     http_timeout_seconds: float = 8.0
