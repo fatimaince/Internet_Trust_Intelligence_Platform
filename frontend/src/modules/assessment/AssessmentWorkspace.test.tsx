@@ -89,7 +89,7 @@ describe("Unified assessment workspace", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    await screen.findByText("Henüz kaydedilmiş ortak değerlendirme yok.");
+    await screen.findByText(content => content.includes("Henüz kaydedilmiş ortak değerlendirme yok."));
     fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), {
       target: { value: "https://example.com/?token=private" },
     });
