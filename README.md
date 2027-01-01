@@ -32,6 +32,7 @@ destekli bir risk değerlendirmesi sunmayı hedeflemektedir.
 - [Geliştirme Durumu](#geliştirme-durumu)
 - [Güvenlik ve Etik](#güvenlik-ve-etik)
 - [Katkıda Bulunma](#katkıda-bulunma)
+- [Docker ile Dağıtım](docs/deployment.md)
 
 ---
 
@@ -257,7 +258,7 @@ atlanır.
 | Frontend | React, TypeScript, Vite |
 | Backend doğrulama ve test | Pydantic, Pytest |
 | Frontend test ve derleme | npm test, Vite production build |
-| Sürekli entegrasyon | GitHub Actions (Python 3.11/3.12, Node.js 20) |
+| Sürekli entegrasyon | GitHub Actions (Python 3.11/3.12, Node.js 20, PostgreSQL 16, Docker) |
 
 ---
 
