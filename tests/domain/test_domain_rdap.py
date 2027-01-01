@@ -303,3 +303,262 @@ def test_user_agent():
     assert provider.session.headers["User-Agent"] == (
         "Internet-Trust-Intelligence-Platform/1.0"
     )
+
+
+# --------------------------------------------------
+# RDAP Bootstrap servis doğrulama testleri
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "service",
+    [
+        "invalid",
+        [],
+        [["com"]],
+        ["com", ["https://rdap.example.test"]],
+        [["com"], "https://rdap.example.test"],
+        [["org"], ["https://rdap.example.test"]],
+        [["com"], ["http://rdap.example.test"]],
+        [["com"], ["https://user:pass@rdap.example.test"]],
+        [["com"], ["not-a-valid-url"]],
+        [["com"], [123, None]],
+    ],
+)
+def test_find_rdap_server_skips_invalid_services(service):
+    result = RDAPProvider._find_rdap_server(
+        "example.com",
+        {"services": [service]},
+    )
+    assert result is None
+
+
+def test_find_rdap_server_uses_case_insensitive_tld():
+    result = RDAPProvider._find_rdap_server(
+        "example.COM",
+        {"services": [[["COM"], ["https://rdap.example.test"]]]},
+    )
+    assert result == "https://rdap.example.test"
+
+
+def test_find_rdap_server_skips_invalid_urls_before_valid_url():
+    result = RDAPProvider._find_rdap_server(
+        "example.com",
+        {
+            "services": [
+                [["com"], [None, "http://invalid.test",
+                           "https://user@invalid.test",
+                           "https://rdap.valid.test"]]
+            ]
+        },
+    )
+    assert result == "https://rdap.valid.test"
+
+
+# --------------------------------------------------
+# Registrar ayrıştırma testleri
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "entities",
+    [
+        "invalid",
+        [None],
+        [{"roles": "registrar"}],
+        [{"roles": ["registrar"], "vcardArray": "invalid"}],
+        [{"roles": ["registrar"], "vcardArray": ["vcard"]}],
+        [{"roles": ["registrar"], "vcardArray": ["vcard", "invalid"]}],
+        [{"roles": ["registrar"], "vcardArray": ["vcard", [
+            "invalid",
+            ["fn"],
+            ["fn", {}, "text"],
+            ["fn", {}, "text", 123],
+            ["fn", {}, "text", "   "],
+        ]]}],
+    ],
+)
+def test_extract_registrar_rejects_invalid_entities(entities):
+    assert RDAPProvider._extract_registrar(entities) is None
+
+
+def test_extract_registrar_skips_invalid_entity_and_finds_valid_one():
+    entities = [
+        None,
+        {"roles": ["registrar"], "vcardArray": ["vcard", "invalid"]},
+        {
+            "roles": ["registrar"],
+            "vcardArray": [
+                "vcard",
+                [
+                    ["fn", {}, "text", "  Valid Registrar  "],
+                ],
+            ],
+        },
+    ]
+
+    assert RDAPProvider._extract_registrar(entities) == "Valid Registrar"
+
+
+# --------------------------------------------------
+# RDAP event ve yanıt alanı testleri
+# --------------------------------------------------
+
+def test_invalid_events_and_event_items_are_skipped():
+    data = {
+        "ldhName": "example.com",
+        "events": [
+            None,
+            "invalid",
+            {"eventAction": 123, "eventDate": "2020-01-01"},
+            {"eventAction": "registration", "eventDate": 123},
+        ],
+        "entities": [],
+    }
+
+    provider, _ = create_provider([
+        FakeResponse(BOOTSTRAP),
+        FakeResponse(data),
+    ])
+
+    result = provider.collect("example.com")
+
+    assert result.success is True
+    assert result.data["registration_date"] is None
+    assert result.data["expiration_date"] is None
+
+
+def test_invalid_events_field_returns_warning():
+    data = {
+        "ldhName": "example.com",
+        "events": "invalid",
+        "entities": [],
+    }
+
+    provider, _ = create_provider([
+        FakeResponse(BOOTSTRAP),
+        FakeResponse(data),
+    ])
+
+    result = provider.collect("example.com")
+
+    assert result.success is True
+    assert any("events" in warning for warning in result.warnings)
+
+
+@pytest.mark.parametrize(
+    "response_data",
+    [
+        None,
+        [],
+        "invalid",
+        123,
+    ],
+)
+def test_non_dict_rdap_response_is_rejected(response_data):
+    provider, _ = create_provider([
+        FakeResponse(BOOTSTRAP),
+        FakeResponse(response_data),
+    ])
+
+    result = provider.collect("example.com")
+
+    assert result.success is False
+    assert "JSON nesnesi" in result.error
+
+
+def test_request_rejects_missing_hostname():
+    provider, _ = create_provider([
+        FakeResponse({}, url="https:///missing-host"),
+    ])
+
+    with pytest.raises(ValueError, match="güvenli olmayan"):
+        provider._request("https://rdap.example.test")
+
+
+def test_bootstrap_rejects_non_list_services():
+    provider, _ = create_provider([
+        FakeResponse({"services": "invalid"}),
+    ])
+
+    with pytest.raises(ValueError, match="Bootstrap yanıtı geçersiz"):
+        provider._get_bootstrap_data()
+
+
+def test_request_raises_for_http_503():
+    provider, _ = create_provider([
+        FakeResponse({}, status_code=503),
+    ])
+
+    with pytest.raises(RuntimeError, match="503"):
+        provider._request("https://rdap.example.test")
+
+
+def test_collection_fails_when_rdap_server_is_not_found():
+    provider, session = create_provider([
+        FakeResponse({"services": [[["org"], ["https://rdap.example.test"]]]}),
+    ])
+
+    result = provider.collect("example.com")
+
+    assert result.success is False
+    assert "RDAP sunucusu bulunamadı" in result.error
+    assert len(session.calls) == 1
+
+
+def test_last_registration_event_overwrites_previous_one():
+    data = {
+        "ldhName": "example.com",
+        "events": [
+            {
+                "eventAction": "registration",
+                "eventDate": "2020-01-01T00:00:00Z",
+            },
+            {
+                "eventAction": "registration",
+                "eventDate": "2021-01-01T00:00:00Z",
+            },
+            {
+                "eventAction": "expiry",
+                "eventDate": "2030-01-01T00:00:00Z",
+            },
+        ],
+        "entities": [],
+    }
+
+    provider, _ = create_provider([
+        FakeResponse(BOOTSTRAP),
+        FakeResponse(data),
+    ])
+
+    result = provider.collect("example.com")
+
+    assert result.success is True
+    assert result.data["registration_date"] == "2021-01-01T00:00:00Z"
+
+
+def test_non_registration_event_then_registration():
+    """Registration olmayan event sonrasında kayıt tarihi doğru işlenmelidir."""
+    data = {
+        "ldhName": "example.com",
+        "events": [
+            {
+                "eventAction": "last changed",
+                "eventDate": "2022-01-01T00:00:00Z",
+            },
+            {
+                "eventAction": "registration",
+                "eventDate": "2021-01-01T00:00:00Z",
+            },
+        ],
+        "entities": [],
+    }
+
+    provider, _ = create_provider([
+        FakeResponse(BOOTSTRAP),
+        FakeResponse(data),
+    ])
+
+    result = provider.collect("example.com")
+
+    assert result.success is True
+    assert result.data["registration_date"] == "2021-01-01T00:00:00Z"
+    assert result.data["expiration_date"] is None

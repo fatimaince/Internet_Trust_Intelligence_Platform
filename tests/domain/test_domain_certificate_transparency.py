@@ -201,3 +201,68 @@ def test_timeout_is_passed_to_request(certificate_record):
 
     assert result.success is True
     assert received["timeout"] == 5
+
+
+# --------------------------------------------------
+# Sertifika alan türü doğrulamaları
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("common_name", 123),
+        ("name_value", ["example.com"]),
+        ("issuer_name", False),
+    ],
+)
+def test_parse_certificate_rejects_non_string_optional_fields(
+    field,
+    value,
+):
+    record = {
+        "id": 12345,
+        field: value,
+    }
+
+    result = CertificateTransparencyProvider._parse_certificate(record)
+
+    assert result is None
+
+
+def test_parse_certificate_accepts_valid_optional_fields():
+    record = {
+        "id": 12345,
+        "common_name": "example.com",
+        "name_value": "example.com",
+        "issuer_name": "Example CA",
+    }
+
+    result = CertificateTransparencyProvider._parse_certificate(record)
+
+    assert result == {
+        "id": "12345",
+        "common_name": "example.com",
+        "name_value": "example.com",
+        "issuer": "Example CA",
+        "not_before": None,
+        "not_after": None,
+    }
+
+
+def test_json_value_error_returns_failure():
+    class InvalidJSONResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            raise ValueError("Invalid JSON payload")
+
+    session = FakeSession(response=InvalidJSONResponse())
+
+    result = CertificateTransparencyProvider(
+        session=session
+    ).collect("example.com")
+
+    assert result.success is False
+    assert "CT yanıtı okunamadı" in result.error
+    assert "Invalid JSON payload" in result.error

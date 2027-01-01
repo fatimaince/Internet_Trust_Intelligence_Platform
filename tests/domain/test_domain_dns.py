@@ -1,4 +1,3 @@
-
 import dns.exception
 import dns.resolver
 import pytest
@@ -33,6 +32,9 @@ class FakeResolver:
     def resolve(self, domain, record_type, lifetime=None):
         result = self.responses.get(record_type)
 
+        if isinstance(result, type) and issubclass(result, Exception):
+            raise result("test DNS error")
+
         if isinstance(result, Exception):
             raise result
 
@@ -54,9 +56,7 @@ def successful_resolver():
 
 
 def test_collects_all_dns_records(successful_resolver):
-    provider = DNSProvider(resolver=successful_resolver)
-
-    result = provider.collect("example.com")
+    result = DNSProvider(resolver=successful_resolver).collect("example.com")
 
     assert result.success is True
     assert result.source == "dns"
@@ -87,9 +87,7 @@ def test_missing_record_does_not_stop_collection():
 
 
 def test_nxdomain_returns_failure():
-    resolver = FakeResolver({
-        "A": dns.resolver.NXDOMAIN(),
-    })
+    resolver = FakeResolver({"A": dns.resolver.NXDOMAIN()})
 
     result = DNSProvider(resolver=resolver).collect("example.com")
 
@@ -127,7 +125,6 @@ def test_all_empty_records_returns_failure():
 
 def test_timeout_is_configured():
     resolver = FakeResolver({})
-
     provider = DNSProvider(timeout=5, resolver=resolver)
 
     assert resolver.timeout == 5
@@ -137,6 +134,37 @@ def test_timeout_is_configured():
 def test_mx_record_format():
     answer = FakeAnswer("mail.example.com.", preference=20)
 
-    result = DNSProvider._format_record(answer, "MX")
+    assert DNSProvider._format_record(answer, "MX") == "20 mail.example.com."
 
-    assert result == "20 mail.example.com."
+
+def test_no_nameservers_adds_warning_and_continues_collection():
+    resolver = FakeResolver({
+        "A": dns.resolver.NoNameservers(),
+        "AAAA": [FakeAnswer("2001:db8::1")],
+    })
+
+    result = DNSProvider(resolver=resolver).collect("example.com")
+
+    assert result.success is True
+    assert result.data["A"] == []
+    assert result.data["AAAA"] == ["2001:db8::1"]
+    assert any("DNS sunucusu yanıt vermedi" in w for w in result.warnings)
+
+
+
+def test_generic_dns_exception_adds_warning_and_continues_collection():
+    class FakeGenericDNSException(dns.exception.DNSException):
+        pass
+
+    resolver = FakeResolver({
+        "A": FakeGenericDNSException("invalid DNS response"),
+        "AAAA": [FakeAnswer("2001:db8::1")],
+    })
+
+    result = DNSProvider(resolver=resolver).collect("example.com")
+
+    assert result.success is True
+    assert result.data["A"] == []
+    assert result.data["AAAA"] == ["2001:db8::1"]
+    assert result.warnings
+    assert "başarısız" in result.warnings[0]
