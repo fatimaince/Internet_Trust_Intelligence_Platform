@@ -193,8 +193,8 @@ class AssessmentRepository:
     def __init__(self, client: Any):
         self.client = client
 
-    def save(self, detail: Any) -> None:
-        """Atomically persist one validated assessment and its module runs via migration 016 RPC."""
+    def save(self, detail: Any, reservation_id: str | None = None) -> None:
+        """Atomically persist the assessment; optionally finalize its DB admission lease."""
         snapshot = detail.model_dump(mode="json")
         trust = snapshot["trust"]
         assessment = {
@@ -212,10 +212,20 @@ class AssessmentRepository:
             "completed_at": snapshot["completed_at"],
         }
         modules = snapshot["modules"]
-        self.client.rpc(
-            "persist_assessment_bundle",
-            {"p_assessment": assessment, "p_modules": modules},
-        ).execute()
+        if reservation_id is None:
+            self.client.rpc(
+                "persist_assessment_bundle",
+                {"p_assessment": assessment, "p_modules": modules},
+            ).execute()
+        else:
+            self.client.rpc(
+                "finalize_assessment_bundle",
+                {
+                    "p_reservation_id": reservation_id,
+                    "p_assessment": assessment,
+                    "p_modules": modules,
+                },
+            ).execute()
 
     @staticmethod
     def _summary(row: dict):
@@ -397,4 +407,45 @@ class ReputationRepository:
             )
             for row in rows
         ]
+
+class AssessmentAdmissionRepository:
+    """Cross-process admission, idempotency replay and bounded capacity via Postgres RPC."""
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def reserve(
+        self,
+        target_host: str,
+        idempotency_key: str | None,
+        fingerprint: str,
+        *,
+        max_active: int,
+        lease_seconds: int = 3600,
+    ) -> dict:
+        params = {
+            "p_target_host": target_host,
+            "p_idempotency_key": idempotency_key,
+            "p_fingerprint": fingerprint,
+            "p_max_active": max_active,
+            "p_lease_seconds": lease_seconds,
+        }
+        data = self.client.rpc("reserve_assessment_admission", params).execute().data
+        if isinstance(data, list):
+            data = data[0] if data else None
+        if not isinstance(data, dict) or data.get("outcome") not in {
+            "reserved", "active", "capacity", "conflict", "replay",
+        }:
+            raise RuntimeError("Invalid assessment admission response")
+        if data["outcome"] == "reserved" and not data.get("reservation_id"):
+            raise RuntimeError("Missing assessment reservation identity")
+        if data["outcome"] == "replay" and not data.get("assessment_id"):
+            raise RuntimeError("Missing assessment replay identity")
+        return data
+
+    def release(self, reservation_id: str) -> None:
+        self.client.rpc(
+            "release_assessment_admission",
+            {"p_reservation_id": reservation_id},
+        ).execute()
 
