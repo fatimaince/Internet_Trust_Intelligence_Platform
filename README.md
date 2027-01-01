@@ -216,10 +216,10 @@ atlanır.
 
 | Kaynak | Mevcut değerlendirme yaklaşımı |
 |---|---|
-| URLhaus | Aktif ve pasif zararlı kayıtların değerlendirilmesi |
-| VirusTotal | En az 3 zararlı motor kararı için malicious sınıflandırması |
+| URLhaus | Yalnızca birebir aynı ve hâlâ yayında olan URL için malicious sınıflandırması |
+| VirusTotal | En az 3 zararlı motor için malicious, toplam 2 uyarı için suspicious; tek motor puanlanmaz |
 | AlienVault OTX | Pulse kayıtları ve beyaz liste kapsamının değerlendirilmesi |
-| AbuseIPDB | Kötüye kullanım skoru, raporlar ve beyaz liste kontrolü |
+| AbuseIPDB | Skor 50 ve üstü malicious, 25–49 suspicious; daha düşük skor puanlanmaz |
 | OpenPhish | Phishing listesi ile eşleşme kontrolü |
 
 **Mevcut bileşenler**
@@ -229,6 +229,7 @@ atlanır.
 - [Data Validation](backend/modules/reputation/raw_data.py)
 - [Target Validation](backend/modules/reputation/targets.py)
 - [Providers](backend/modules/reputation/providers/)
+- [Kurallar, puanlama ve geçmiş](docs/reputation.md)
 
 ---
 
