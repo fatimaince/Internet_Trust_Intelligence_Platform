@@ -443,6 +443,18 @@ class AssessmentAdmissionRepository:
             raise RuntimeError("Missing assessment replay identity")
         return data
 
+    def renew(self, reservation_id: str, *, lease_seconds: int = 900) -> bool:
+        data = self.client.rpc(
+            "renew_assessment_admission",
+            {
+                "p_reservation_id": reservation_id,
+                "p_lease_seconds": lease_seconds,
+            },
+        ).execute().data
+        if not isinstance(data, bool):
+            raise RuntimeError("Invalid assessment lease renewal response")
+        return data
+
     def release(self, reservation_id: str) -> None:
         self.client.rpc(
             "release_assessment_admission",
