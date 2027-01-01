@@ -26,8 +26,17 @@ def build_envelopes(cleaned: CleanedCollection, assessment_id: str) -> list[dict
         status = "success"
         if cleaned.dns_status == "error":
             status = "failed"
-        elif cleaned.issues or cleaned.dns_status != "resolved":
-            status = "partial"
+        else:
+            # These conditions are retained in collection_errors and the
+            # confidence inputs, but do not invalidate an otherwise usable
+            # infrastructure risk result.
+            non_blocking = {"asn_warning", "ip_limit_exceeded"}
+            blocking_issues = [
+                issue for issue in cleaned.issues
+                if issue.error_type not in non_blocking
+            ]
+            if cleaned.dns_status != "resolved" or blocking_issues:
+                status = "partial"
 
         sources = ["dns"]
         if asn:
