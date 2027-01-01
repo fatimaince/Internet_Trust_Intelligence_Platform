@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AssessmentDetail, AssessmentModuleRun, AssessmentSummary } from "../../types/integration";
 import { prepareTarget } from "../reputation/services/api";
+import SharedEvidence from "../evidence";
+import TrustExplanation from "../trust";
 import { createAssessment, getAssessmentDetail, listAssessmentHistory } from "./services/api";
 import "./assessment.css";
 
@@ -188,12 +190,11 @@ export default function AssessmentWorkspace({
           {trust?.status === "calculated" && <p className="shared-policy-note">
             Trust score = 100 − risk score. Modüllerin başlangıç ağırlıkları eşittir; eksik veya değerlendirilemeyen modüller sıfır risk olarak kabul edilmez. Model v1.0.0 henüz etiketli veriyle kalibre edilmemiştir.
           </p>}
-          {trust?.status === "not_assessable" && <p className="shared-policy-note">
-            Kullanılabilir risk sonucu bulunamadı. Eksik veri güvenli kabul edilmediği için ortak skor hesaplanmadı.
-          </p>}
+          <TrustExplanation detail={detail} />
           <div className="shared-module-grid">
             {detail.modules.map(item => <ModuleRun key={item.module_run_id} item={item} />)}
           </div>
+          <SharedEvidence detail={detail} />
         </section>
       )}
 
