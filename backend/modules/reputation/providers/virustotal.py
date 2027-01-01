@@ -23,6 +23,9 @@ MALWARE_WORDS = ("malware", "malicious")
 # Bu yüzden tek motorun kararı yerine motorların ortak görüşü esas alınır.
 MALICIOUS_MIN_ENGINES = 3
 
+# Tek motorun işareti puanlanmaz; "zayıf uyarı" bilgisi olarak gösterilir.
+SUSPICIOUS_MIN_ENGINES = 2
+
 
 def url_id(url: str) -> str:
     """VT URL kimliği: base64url, '=' dolgusu olmadan."""
@@ -60,7 +63,7 @@ class VirusTotalProvider(BaseProvider):
 
         if malicious >= MALICIOUS_MIN_ENGINES:
             result.verdict = "malicious"
-        elif malicious > 0 or suspicious > 0:
+        elif malicious + suspicious >= SUSPICIOUS_MIN_ENGINES:
             result.verdict = "suspicious"
         elif harmless > 0:
             result.verdict = "harmless"
@@ -79,6 +82,8 @@ class VirusTotalProvider(BaseProvider):
         )
         if kinds:
             result.threat_type = kinds.most_common(1)[0][0]
+        elif malicious or suspicious:
+            result.threat_type = "unclassified"
         # Hedef, ancak motorların ortak kararı "malicious" ise gösterge listelerine
         # eklenir; 1-2 motorun işareti kanıt olarak gösterilmez.
         if result.verdict == "malicious":

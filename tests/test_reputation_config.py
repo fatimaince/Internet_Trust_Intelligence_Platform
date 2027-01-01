@@ -13,11 +13,11 @@ from modules.reputation.analyzers.config import (
 
 
 def test_rules_version():
-    assert RULES_VERSION == "1.1.0"
+    assert RULES_VERSION == "1.2.0"
 
 
 def test_rule_count():
-    assert len(RULE_SEVERITIES) == 10
+    assert len(RULE_SEVERITIES) == 11
 
 
 def test_all_rules_have_reputation_prefix():

@@ -8,6 +8,7 @@ export const findingText = new Map<string, [string, string]>([
   ["REP_MALWARE_DETECTED", ["Zararlı yazılım göstergesi", "Hedefle ilişkili zararlı yazılım kayıtları bulundu."]],
   ["REP_VERDICT_CONFLICT", ["Kaynaklar farklı kararlar bildirdi", "Aynı hedef için hem zararlı hem zararsız kararı var."]],
   ["REP_INSUFFICIENT_DATA", ["Yetersiz veri", "Güvenilir bir değerlendirme için yeterli bilgi alınamadı."]],
+  ["REP_WEAK_SIGNAL", ["Zayıf uyarı", "Bir kaynak düşük düzeyde uyarı bildirdi. Karar eşiğinin altında kaldığı için puana eklenmedi."]],
   ["REP_PARTIAL_COLLECTION", ["Eksik kaynak verisi", "Bazı sağlayıcılardan sonuç alınamadı."]],
   ["REP_NO_BASELINE", ["Karşılaştırma verisi yok", "Uygun bir geçmiş kayıt bulunamadı."]],
   ["REP_NEW_MALICIOUS_VERDICT", ["Yeni zararlı kararı", "Önceki gözleme göre yeni bir zararlı kararı var."]],
