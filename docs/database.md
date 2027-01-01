@@ -15,6 +15,7 @@
 | `behavior_results` | Behavior modülünün normalize edilmiş gözlemi, türetilmiş feature'ları, kural bulguları ve skor kaydı |
 | `assessment_records` | Dört modülün ortak değerlendirmesine ait güvenli üst kayıt ve özet skor alanları |
 | `assessment_module_runs` | Assessment başına her modülün durum, skor ve gerçek kayıt kimlikleri snapshot'ı |
+| `reputation_results` | Reputation analizinin sürüm, skor, kaynak ve güvenli bulgu snapshot'ı |
 
 ## İlişkiler ve kimlikler
 
@@ -97,6 +98,19 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - `GET /api/assessments?limit=20` son özetleri; `GET /api/assessments/{assessment_id}` tek assessment ayrıntısını döndürür. Limit 1–100 aralığındadır.
 - Ortak skor henüz tanımlanmadığı için TrustSummary varsayılan olarak `not_calculated` kalır. Bu migration skor hesaplama politikası getirmez.
 
+
+### Migration 017: Reputation sonuç geçmişi
+
+`017_reputation_results.sql`:
+
+- Her Reputation analizi için ayrı `analysis_id`, ortak `assessment_id` ve `collection_id` saklanır.
+- `target_host` alanında yalnızca doğrulanmış hostname/IP bulunur. URL yolu, query ve fragment kaydedilmez.
+- Kural ve skor motoru sürümleri, collection durumu, kaynak adları, risk-confidence skorları ve güvenli bulgu özeti saklanır.
+- Sağlayıcı ham yanıtları, API anahtarları, ham göstergeler ve ayrıntılı kanıt payload'ları bu tabloda tutulmaz.
+- RLS aktiftir; `anon` ve `authenticated` erişimleri kapalıdır. Backend service-role ile yazar ve okur.
+- `GET /api/reputation/history` ve `GET /api/reputation/analyses/{analysis_id}` geçmişi sunar.
+- Kayıt hatası analiz skorunu düşürmez; response `persistence_status=failed` ile bunu açıkça bildirir.
+
 ## Ortak kararlar
 
 - **Erişim:** Backend, Supabase service-role anahtarıyla veri erişimi yapar. Tarayıcıdan doğrudan Supabase erişimi kapalıdır. RLS ve yetki iptalleri migration'larda uygulanır.
@@ -110,6 +124,6 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 
 ## Migration sırası ve birleştirme
 
-Güncel migration sırası `database/migrations/001 … 016` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
+Güncel migration sırası `database/migrations/001 … 017` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
 
 Migration'ları canlı Supabase'e uygulamadan önce mevcut veritabanındaki uygulanmış migration'lar kontrol edilmelidir. Birleştirilmiş SQL dosyasını tekrar çalıştırmak, her migration'ın idempotent olduğu varsayımına dayanarak yapılmamalıdır.
