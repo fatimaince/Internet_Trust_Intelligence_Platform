@@ -273,3 +273,128 @@ class AssessmentRepository:
         )
         return [self._summary(row) for row in rows]
 
+class ReputationRepository:
+    """Persist safe Reputation scores and rule summaries without raw provider payloads."""
+
+    TABLE = "reputation_results"
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    @staticmethod
+    def _row(target: str, response: Any) -> dict:
+        from modules.reputation.targets import parse_target
+
+        parsed = parse_target(target)
+        if (
+            response.module_result.module != "reputation"
+            or response.collection_id == response.assessment_id
+            or response.analysis_id in {response.assessment_id, response.collection_id}
+        ):
+            raise ValueError("Invalid Reputation result identity")
+        findings = []
+        for finding in response.module_result.findings:
+            # The integration projection sanitizes text. Persist only the safe public
+            # finding fields; provider evidence payloads and indicator URLs are omitted.
+            findings.append({
+                "code": finding.code,
+                "title": finding.title[:300],
+                "rationale": finding.rationale[:1000],
+                "severity": finding.severity,
+                "is_anomaly": finding.is_anomaly,
+            })
+        return {
+            "analysis_id": str(response.analysis_id),
+            "assessment_id": str(response.assessment_id),
+            "collection_id": str(response.collection_id),
+            "target_type": parsed.type,
+            "target_host": parsed.host,
+            "collection_status": response.collection_status,
+            "sources": list(response.sources),
+            "rules_version": response.rules_version,
+            "score_model_version": response.score_model_version,
+            "risk_score": response.module_result.risk_score,
+            "confidence_score": response.module_result.confidence_score,
+            "findings": findings,
+            "collected_at": response.collected_at.isoformat(),
+            "analyzed_at": response.module_result.analyzed_at.isoformat(),
+        }
+
+    def save(self, target: str, response: Any) -> None:
+        row = self._row(target, response)
+        self.client.table(self.TABLE).insert(row).execute()
+
+    @staticmethod
+    def _detail(row: dict):
+        from app.schemas.integration import Finding, ModuleResult
+        from app.schemas.reputation import ReputationAnalyzeResponse
+
+        findings = [
+            Finding(
+                code=item["code"], title=item["title"], rationale=item["rationale"],
+                severity=item["severity"], is_anomaly=item["is_anomaly"], evidence=[],
+            )
+            for item in row.get("findings", [])
+        ]
+        result = ModuleResult(
+            module="reputation",
+            entity=row["target_host"],
+            risk_score=row.get("risk_score"),
+            confidence_score=row["confidence_score"],
+            findings=findings,
+            analyzed_at=row["analyzed_at"],
+        )
+        return ReputationAnalyzeResponse(
+            analysis_id=row["analysis_id"],
+            assessment_id=row["assessment_id"],
+            collection_id=row["collection_id"],
+            collection_status=row["collection_status"],
+            collected_at=row["collected_at"],
+            rules_version=row["rules_version"],
+            score_model_version=row["score_model_version"],
+            sources=tuple(row.get("sources") or ()),
+            persistence_status="saved",
+            error_code=(
+                "collection_partial" if row["collection_status"] == "partial"
+                else "collection_failed" if row["collection_status"] == "failed"
+                else None
+            ),
+            module_result=result,
+        )
+
+    def get_detail(self, analysis_id: str):
+        row = _first(
+            self.client.table(self.TABLE).select("*")
+            .eq("analysis_id", analysis_id).limit(1).execute()
+        )
+        return self._detail(row) if row else None
+
+    def list_summaries(self, limit: int = 20, target: str | None = None) -> list:
+        if not 1 <= limit <= 100:
+            raise ValueError("Reputation history limit must be between 1 and 100")
+        query = self.client.table(self.TABLE).select("*")
+        target_host = None
+        if target is not None:
+            from modules.reputation.targets import parse_target
+            target_host = parse_target(target).host
+            query = query.eq("target_host", target_host)
+        rows = query.order("analyzed_at", desc=True).limit(limit).execute().data or []
+        from app.schemas.reputation import ReputationHistorySummary
+        return [
+            ReputationHistorySummary(
+                analysis_id=row["analysis_id"],
+                assessment_id=row["assessment_id"],
+                collection_id=row["collection_id"],
+                target_type=row["target_type"],
+                display_target=row["target_host"],
+                collection_status=row["collection_status"],
+                rules_version=row["rules_version"],
+                score_model_version=row["score_model_version"],
+                risk_score=row.get("risk_score"),
+                confidence_score=row["confidence_score"],
+                collected_at=row["collected_at"],
+                analyzed_at=row["analyzed_at"],
+            )
+            for row in rows
+        ]
+
