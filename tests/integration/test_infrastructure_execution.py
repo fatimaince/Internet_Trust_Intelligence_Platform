@@ -109,7 +109,7 @@ def test_execute_infrastructure_does_not_reuse_active_analysis_from_another_asse
 
     def fake_run_analysis(db, collector, analysis_id, domain, *, assessment_id, history_limit):
         assert analysis_id != unrelated.row["id"]
-        assert assessment_id == str(envelope.assessment_id)
+        assert UUID(str(assessment_id)) == UUID(envelope.assessment_id)
         repo = AnalysisRepository(db)
         repo.mark_running(analysis_id)
         now = datetime.now(timezone.utc).isoformat()
