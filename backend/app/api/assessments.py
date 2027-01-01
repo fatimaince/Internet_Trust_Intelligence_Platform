@@ -176,7 +176,12 @@ def create_assessment(
         finally:
             heartbeat.stop()
         if heartbeat.lease_lost:
-            raise RuntimeError("Assessment admission lease was lost")
+            try:
+                admission.release(reservation_id)
+            except Exception:
+                log.error("Assessment admission release failed after lease loss")
+            log.error("Assessment admission lease was lost; returning live module results without history")
+            return detail.model_copy(update={"error_code": "storage_failed"})
     except Exception as exc:  # noqa: BLE001 - execution failure; do not expose private target/provider data
         try:
             admission.release(reservation_id)
