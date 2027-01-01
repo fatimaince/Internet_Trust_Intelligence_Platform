@@ -13,6 +13,9 @@ const statusLabels: Record<string, string> = {
   pending: "Sırada", running: "Çalışıyor", completed: "Tamamlandı", partial: "Kısmi sonuç",
   failed: "Başarısız", timed_out: "Zaman aşımı", skipped: "Atlandı",
   not_calculated: "Hesaplanmadı", not_assessable: "Değerlendirilemedi", calculated: "Hesaplandı",
+  success: "Başarılı", unknown: "Bilinmiyor", sufficient: "Yeterli",
+  insufficient: "Yetersiz", saved: "Kaydedildi", not_attempted: "Denemedi",
+  conflict: "Çakışma", storage_failed: "Ortak kayıt başarısız",
 };
 const score = (value: number | null | undefined) =>
   value == null ? "Hesaplanamadı" : `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(value)} / 100`;
@@ -181,6 +184,11 @@ export default function AssessmentWorkspace({
             </div>
             <span className={`shared-status status-${detail.status}`}>{statusLabels[detail.status] ?? detail.status}</span>
           </header>
+          {detail.error_code === "storage_failed" && (
+            <p className="shared-error" role="alert">
+              Modül analizleri tamamlandı ve sonuçlar aşağıda görüntüleniyor. Ancak ortak değerlendirme geçmişine kaydedilemedi; bu ekrandan ayrılırsanız bu ortak sonuç geçmişte görünmeyecek.
+            </p>
+          )}
           <div className="shared-trust-grid">
             <div><span>Trust score</span><strong>{score(trust?.trust_score)}</strong></div>
             <div><span>Risk score</span><strong>{score(trust?.risk_score)}</strong></div>
