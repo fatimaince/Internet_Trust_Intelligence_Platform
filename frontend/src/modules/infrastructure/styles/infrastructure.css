@@ -1545,3 +1545,17 @@
     transition: none;
   }
 }
+
+
+.infrastructure-workspace .infrastructure-policy-note {
+  margin: 12px 0 18px;
+  padding: 12px 15px;
+  border: 1px solid rgba(112, 161, 201, .15);
+  border-left: 3px solid rgba(117, 160, 205, .75);
+  border-radius: 10px;
+  color: #91a8bf;
+  background: rgba(8, 20, 36, .68);
+  font-size: 11px;
+  line-height: 1.65;
+}
+.infrastructure-workspace .infrastructure-policy-note strong { color: #d8eaf7; }
