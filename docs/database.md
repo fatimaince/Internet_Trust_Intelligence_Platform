@@ -10,6 +10,7 @@
 | `asn_records` | IP başına ASN, AS adı, prefix, registry, tahsis tarihi ve lookup durumu |
 | `infrastructure_features` | Infrastructure analizine ait sürümlü feature JSON'u |
 | `collection_errors` | Infrastructure pipeline aşamalarında oluşan hatalar |
+| `collection_envelopes` | Infrastructure modülünün güvenli Common JSON Envelope snapshot'ları; assessment ve collection kimlikleriyle erişilir |
 | `findings` | Domain ve Infrastructure modüllerinin bulguları: kod, başlık, gerekçe, severity, kategori ve ayrıntılar |
 | `evidence` | Domain ve Infrastructure kanıtları: kaynak, bulgu, varlık, gözlem zamanı ve minimum ham veri |
 | `behavior_results` | Behavior modülünün normalize edilmiş gözlemi, türetilmiş feature'ları, kural bulguları ve skor kaydı |
@@ -26,6 +27,7 @@ Domain ve Infrastructure kayıtları:
 analyses 1─N ip_addresses 1─N asn_records
 analyses 1─1 infrastructure_features
 analyses 1─N collection_errors
+assessment_records 1─N collection_envelopes (assessment_id üzerinden ilişkilendirme; foreign key zorunlu değildir)
 analyses 1─N findings 1─N evidence
 evidence_sources 1─N (ip_addresses, asn_records, evidence)
 ```
@@ -139,6 +141,6 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 
 ## Migration sırası ve birleştirme
 
-Güncel migration sırası `database/migrations/001 … 018` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
+Güncel migration sırası `database/migrations/001 … 019` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
 
 Migration'ları canlı Supabase'e uygulamadan önce mevcut veritabanındaki uygulanmış migration'lar kontrol edilmelidir. Birleştirilmiş SQL dosyasını tekrar çalıştırmak, her migration'ın idempotent olduğu varsayımına dayanarak yapılmamalıdır.
