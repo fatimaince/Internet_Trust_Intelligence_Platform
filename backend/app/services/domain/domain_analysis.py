@@ -105,12 +105,12 @@ def _risk_values(
             raise ValueError("Analyzer risk puanı geçersiz.")
 
     if score is None:
-        return None, None, "not_assessed"
+        return None, None, "not_assessable"
 
     if not isinstance(level, str) or not level.strip():
         raise ValueError("Analyzer risk seviyesi geçersiz.")
 
-    if status not in {"assessed", "partial", "not_assessed"}:
+    if status not in {"assessed", "partial", "not_assessable"}:
         raise ValueError("Analyzer değerlendirme durumu geçersiz.")
 
     if collection_status == "partial" and status == "assessed":

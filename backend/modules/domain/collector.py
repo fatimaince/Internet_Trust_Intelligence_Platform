@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 from uuid import UUID
 
@@ -64,9 +65,16 @@ class DomainCollector:
         errors: list[str] = []
         warnings: dict[str, list[str]] = {}
 
-        for source, provider in self.providers.items():
+        # Sağlayıcılar birbirinden bağımsız ağ çağrıları yapar; paralel çalışır.
+        with ThreadPoolExecutor(max_workers=len(self.providers)) as pool:
+            futures = {
+                source: pool.submit(provider.collect, domain)
+                for source, provider in self.providers.items()
+            }
+
+        for source, future in futures.items():
             try:
-                result = provider.collect(domain)
+                result = future.result()
 
                 if not isinstance(result, ProviderResult):
                     raise TypeError("ProviderResult döndürülmedi.")

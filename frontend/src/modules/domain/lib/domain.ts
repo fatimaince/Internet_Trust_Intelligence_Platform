@@ -6,7 +6,6 @@ export function normalizeDomain(value: string): string {
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "")
     .replace(/\/.*$/, "")
     .replace(/\.$/, "");
 }

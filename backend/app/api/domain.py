@@ -110,10 +110,7 @@ def _analysis_view(row: dict, include: set[str] | None = None) -> dict:
     }
 
     if "breakdown" in (include or set()):
-        result["score_breakdown"] = quality.get(
-            "score_breakdown",
-            {},
-        )
+        result["score_breakdown"] = row.get("score_breakdown") or {}
 
     return result
 
@@ -284,7 +281,7 @@ def get_domain_analysis(
             f"Desteklenmeyen alanlar: {sorted(invalid)}",
         )
 
-    row = AnalysisRepository(client).get(str(analysis_id))
+    row = AnalysisRepository(client).get_for_module(str(analysis_id), "domain")
 
     if row is None:
         raise api_error(
