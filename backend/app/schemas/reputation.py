@@ -1,5 +1,6 @@
 """Public contracts for a single Reputation analysis."""
 from datetime import datetime, timezone
+import re
 from typing import Literal, Self
 from uuid import UUID
 
@@ -81,7 +82,7 @@ class ReputationAnalyzeResponse(BaseModel):
         result = self.module_result
         if result.module != "reputation":
             raise ValueError("Expected a reputation result")
-        if any(not source or not source.replace("_", "").isalnum() or source.lower() != source for source in self.sources):
+        if any(re.fullmatch(r"[a-z0-9_]{1,64}", source) is None for source in self.sources):
             raise ValueError("Invalid Reputation source name")
         if len(set(self.sources)) != len(self.sources):
             raise ValueError("Duplicate Reputation source")
