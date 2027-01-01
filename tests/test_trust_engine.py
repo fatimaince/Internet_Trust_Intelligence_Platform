@@ -77,7 +77,7 @@ def test_all_four_sufficient_modules_use_equal_weights_and_inverse_trust():
     {"status": "failed", "collection": "failed", "quality": "insufficient"},
     {"status": "skipped", "collection": None, "quality": "insufficient"},
     {"status": "completed", "collection": "success", "quality": "partial"},
-    {"status": "completed", "collection": "failed", "quality": "insufficient"},
+    {"status": "completed", "collection": "success", "quality": "insufficient"},
 ])
 def test_partial_failed_or_insufficient_module_makes_aggregate_unassessable(changes):
     result = calculate_trust(four_modules(**changes))
