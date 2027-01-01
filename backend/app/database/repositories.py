@@ -4,7 +4,7 @@
 böylece testlerde sahte istemci kullanılabilir.
 """
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 ANALYSIS_STATUSES = ("pending", "running", "completed", "failed")
 ANALYSIS_MODULES = ("domain", "infrastructure", "behavior", "reputation")
