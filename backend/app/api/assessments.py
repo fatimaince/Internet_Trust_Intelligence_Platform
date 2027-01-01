@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import logging
+from threading import Event, Thread
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
@@ -19,8 +20,57 @@ router = APIRouter(prefix="/api/assessments", tags=["assessments"], dependencies
 
 # PostgreSQL admission RPC coordinates every worker/instance. Only fingerprints,
 # normalized hostnames and assessment IDs are persisted, never submitted URLs.
-_ADMISSION_LEASE_SECONDS = 3600
+_ADMISSION_LEASE_SECONDS = 900
+_ADMISSION_HEARTBEAT_SECONDS = 240
+_ADMISSION_HEARTBEAT_RETRY_SECONDS = 30
 log = logging.getLogger(__name__)
+
+
+class _AssessmentLeaseHeartbeat:
+    """Keep a PostgreSQL admission lease alive while the four modules execute."""
+
+    def __init__(self, admission: AssessmentAdmissionRepository, reservation_id: str):
+        self._admission = admission
+        self._reservation_id = reservation_id
+        self._stop_event = Event()
+        self._lease_lost = Event()
+        self._thread = Thread(
+            target=self._run,
+            name="assessment-lease-heartbeat",
+            daemon=True,
+        )
+
+    @property
+    def lease_lost(self) -> bool:
+        return self._lease_lost.is_set()
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread.is_alive():
+            self._thread.join(timeout=2)
+
+    def _run(self) -> None:
+        while not self._stop_event.wait(_ADMISSION_HEARTBEAT_SECONDS):
+            while not self._stop_event.is_set():
+                try:
+                    renewed = self._admission.renew(
+                        self._reservation_id,
+                        lease_seconds=_ADMISSION_LEASE_SECONDS,
+                    )
+                except Exception:
+                    # Retry transient database failures before the 15-minute lease expires.
+                    log.warning("Assessment admission heartbeat failed; retrying")
+                    if self._stop_event.wait(_ADMISSION_HEARTBEAT_RETRY_SECONDS):
+                        return
+                    continue
+                if not renewed:
+                    self._lease_lost.set()
+                    log.error("Assessment admission lease is no longer active")
+                    return
+                break
 
 
 def _target(value: str) -> tuple[str, str]:
@@ -118,8 +168,15 @@ def create_assessment(
         return previous
 
     reservation_id = str(decision["reservation_id"])
+    heartbeat = _AssessmentLeaseHeartbeat(admission, reservation_id)
     try:
-        detail = execute_assessment(host, target, settings)
+        heartbeat.start()
+        try:
+            detail = execute_assessment(host, target, settings)
+        finally:
+            heartbeat.stop()
+        if heartbeat.lease_lost:
+            raise RuntimeError("Assessment admission lease was lost")
         AssessmentRepository(client).save(detail, reservation_id=reservation_id)
         return detail
     except Exception as exc:  # noqa: BLE001 - avoid leaking URL, provider, or database details
