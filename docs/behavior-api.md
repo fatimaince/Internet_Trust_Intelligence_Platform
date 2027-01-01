@@ -65,6 +65,20 @@ Liste sırası analyzed_at ve ardından analysis_id azalan biçimdedir.
 Varsayılan limit 20, aralık 1–100, offset en az 0'dır. Ortak servis anahtarı
 kullanıcı sahipliği sağlamadığından herkese açık geçmiş rotası yoktur.
 
+## Kayıtlı raporu açma
+
+Behavior ekranında **Kayıtlı raporu aç** bölümünden teknik ayrıntılardaki
+analiz veya assessment kimliğini girin. API anahtarı gerektiren
+`GET /api/behavior/analyses` tek bir UUID parametresi kabul eder.
+`analysis_id` tam kaydı, `assessment_id` o değerlendirmede en son kaydedilen
+Behavior analizini getirir (önce analyzed_at, eşitlikte analysis_id azalan sırada).
+Kayıt yoksa 404 döner. Yeni HTTP gözlemi veya kayıt yapılmaz.
+
+Bu uç yalnızca kimlik ile tek kayıt okur. Ortak API anahtarı kullanıcı
+sahipliğini doğrulamaz. Çok kullanıcılı erişim için ayrıca sahiplik denetimi
+gerekir. Sayfa başlığı, ham başlıklar, yönlendirme adresleri ve serbest kanıt
+metinleri saklanmaz. Bulgu başlıkları kayıtlı kodların güncel etiketleridir.
+
 ## HTTP risk puanı ve anomali
 
 Aşama 8'deki ortak 0–100 ölçeğinde yüksek puan yüksek risk anlamına gelir.

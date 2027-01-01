@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.behavior import router
-from app.api.deps import require_api_key
+from app.api.deps import get_db, require_api_key
 from app.services import behavior_analysis as behavior_service
 from app.services.behavior_result import to_behavior_module_result
 from modules.behavior import collector, targets
@@ -32,6 +32,7 @@ def client(monkeypatch):
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[require_api_key] = lambda: None
+    app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as test_client:
         test_client.db = db
         yield test_client
@@ -224,6 +225,7 @@ def test_requires_key_before_collection(client):
     client.app.dependency_overrides[get_app_settings] = lambda: SimpleNamespace(api_key="mock")
     for headers in ({}, {"X-API-Key": "wrong"}):
         assert client.post("/api/behavior/analyze", json={"target": "example.test"}, headers=headers).status_code == 401
+        assert client.get("/api/behavior/analyses", params={"analysis_id": new_uuid()}, headers=headers).status_code == 401
 
 
 @pytest.mark.parametrize("https, downgrade, expected", [(True, False, 15), (False, False, 45), (False, True, 55)])
@@ -408,3 +410,46 @@ def test_execution_errors_keep_api_contract(client, monkeypatch, error, status, 
     assert response.status_code == status
     assert code in response.text and "private-" not in response.text
     assert not client.db.store["behavior_results"]
+
+
+def test_read_saved_by_either_id_without_new_collection_or_write(client, monkeypatch):
+    parent = new_uuid()
+    monkeypatch.setattr(behavior_service, "collect", _success_record)
+    for host in ("first.test", "second.test"):
+        result = client.post("/api/behavior/analyze", json={
+            "target": f"https://{host}/private?token=hidden", "assessment_id": parent,
+        }).json()
+        assert result["persistence_status"] == "saved"
+    rows = client.db.store["behavior_results"]
+    rows[0]["analyzed_at"] = "2026-12-26T12:00:01+00:00"
+    rows[1]["analyzed_at"] = "2026-12-26T12:00:02+00:00"
+    monkeypatch.setattr(behavior_service, "collect", lambda *a, **kw: pytest.fail("unexpected HTTP"))
+    monkeypatch.setattr("app.api.behavior.execute_behavior", lambda *a, **kw: pytest.fail("unexpected execution"))
+    for params, row in [({"analysis_id": rows[0]["analysis_id"]}, rows[0]), ({"assessment_id": parent}, rows[1])]:
+        response = client.get("/api/behavior/analyses", params=params)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        saved = response.json()
+        assert saved["analysis_id"] == row["analysis_id"] and saved["assessment_id"] == parent
+        assert saved["collection_id"] == row["collection_id"] and saved["target"] == row["target"]
+        assert saved["risk_score"] == 0 and saved["score_model_version"] == "1.0"
+        assert saved["analysis"]["findings"] and saved["normalized_data"] == row["observation"]
+        assert all(s not in response.text for s in ("private", "hidden", "source_id", "page_title", "security_headers"))
+    assert len(rows) == 2
+    rows[0].update(risk_score=None, risk_contributions=None, score_model_version=None)
+    legacy = client.get("/api/behavior/analyses", params={"analysis_id": rows[0]["analysis_id"]})
+    assert legacy.json()["risk_score"] is None
+
+
+def test_saved_behavior_requires_one_id_and_handles_read_errors(client, monkeypatch):
+    path = "/api/behavior/analyses"
+    for params in ({}, {"analysis_id": "bad"}, {"analysis_id": new_uuid(), "assessment_id": new_uuid()}):
+        assert client.get(path, params=params).status_code == 422
+    for key in ("analysis_id", "assessment_id"):
+        assert client.get(path, params={key: new_uuid()}).status_code == 404
+
+    def unavailable(name):
+        raise ConnectionError("private-db")
+
+    monkeypatch.setattr(client.db, "table", unavailable)
+    response = client.get(path, params={"analysis_id": new_uuid()})
+    assert response.status_code == 503 and "private-db" not in response.text

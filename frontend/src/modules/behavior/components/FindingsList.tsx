@@ -1,4 +1,4 @@
-import type { BehaviorAnalyzeResponse } from "../types/api";
+import type { BehaviorReport } from "../types/api";
 import { formatDate } from "../lib/format";
 
 const severityLabels: Record<string, string> = {
@@ -13,8 +13,8 @@ const categoryLabels = {
   characteristic: "Gözlem", anomaly: "Anomali", indicator: "Gösterge", data_quality: "Veri kalitesi",
 };
 
-export function FindingsList({ result }: { result: BehaviorAnalyzeResponse }) {
-  const data = result.normalized_data;
+export function FindingsList({ result }: { result: BehaviorReport }) {
+  const observed = result.normalized_data.status_code != null || result.normalized_data.redirect_count > 0;
   const points = result.risk_contributions ?? {};
   const findings = [...result.analysis.findings].sort(
     (a, b) => (points[b.code] ?? 0) - (points[a.code] ?? 0),
@@ -30,10 +30,10 @@ export function FindingsList({ result }: { result: BehaviorAnalyzeResponse }) {
                 <span className={`behavior-severity ${finding.severity}`}>{severityLabels[finding.severity] ?? finding.severity}</span>
                 <span>{finding.is_anomaly ? "Anomali" : categoryLabels[finding.category]}</span><code>{finding.code}</code>
               </div>
-              <h4>{finding.title}</h4><p>{finding.rationale}</p>
-              {finding.basis.length > 0 && <details>
+              <h4>{finding.title}</h4>{"rationale" in finding && <p>{finding.rationale}</p>}
+              {"basis" in finding && finding.basis.length > 0 && <details>
                 <summary>Kanıt özeti</summary>
-                <p>{data.status_code != null || data.redirect_chain.length ? "HTTP gözlemi" : "Toplama kaydı"} · {formatDate(result.analysis.observed_at)}</p>
+                <p>{observed ? "HTTP gözlemi" : "Toplama kaydı"} · {formatDate(result.analysis.observed_at)}</p>
                 <ul>{finding.basis.map(({ feature, value }, i) => (
                   <li key={i}>{String(feature)} · {typeof value === "boolean" ? (value ? "Evet" : "Hayır")
                     : typeof value === "number" ? value : value == null ? "Veri yok" : "Ayrıntı gizlendi"}</li>
