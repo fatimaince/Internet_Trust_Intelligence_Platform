@@ -54,11 +54,14 @@ def test_invalid_request(payload):
 
 def response_data(status="success", code=None):
     return {
+        "analysis_id": "33000000-0000-4000-8000-000000000003",
         "assessment_id": str(ASSESSMENT),
         "collection_id": str(COLLECTION),
         "collection_status": status,
         "collected_at": "2026-01-02T12:30:00+03:00",
+        "rules_version": "1.0.0",
         "score_model_version": "2.4.1",
+        "sources": ["virustotal"],
         "error_code": code,
         "module_result": {
             "module": "reputation",
@@ -81,8 +84,8 @@ def test_response_contract_and_utc(status, code):
         del data["error_code"]
     response = ReputationAnalyzeResponse.model_validate(data)
     assert set(response.model_dump()) == {
-        "assessment_id", "collection_id", "collection_status", "collected_at",
-        "score_model_version", "persistence_status", "error_code", "module_result",
+        "analysis_id", "assessment_id", "collection_id", "collection_status", "collected_at",
+        "rules_version", "score_model_version", "sources", "persistence_status", "error_code", "module_result",
     }
     assert response.assessment_id == ASSESSMENT
     assert response.collection_id == COLLECTION
