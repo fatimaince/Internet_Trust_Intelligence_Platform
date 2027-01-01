@@ -619,9 +619,9 @@ otomatik testler çalıştırılmaktadır.
 | Domain | Veri toplama, temizleme, feature çıkarımı, analiz, skor, anomali, kanıt, veritabanı ve API akışları mevcut. |
 | Infrastructure | DNS ve Team Cymru toplama, temizleme, feature, kural/anomali analizi, risk-confidence skoru, kanıt, Supabase ve API akışları mevcut. |
 | Behavior | HTTP gözlemi, normalizasyon, feature/rule analizi, risk skoru ve `behavior_results` kaydı mevcut. |
-| Reputation | Sağlayıcı toplama, analiz, kanıt ve risk-confidence skoru mevcut; kalıcı veritabanı geçmişi henüz yok. |
+| Reputation | Sağlayıcı toplama, analiz, kanıt, risk-confidence skoru ve güvenli Supabase sonuç geçmişi mevcut. |
 | Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır ve modül bazlı sonuç döndürür. |
-| Veritabanı | `database/migrations/001`–`016` ortak ve modül tablolarını tanımlar. |
+| Veritabanı | `database/migrations/001`–`017` ortak ve modül tablolarını tanımlar. |
 | Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |
 | Otomatik doğrulama | Python 3.11/3.12 testleri ile Node.js 20 frontend test/build kontrolleri CI'da çalışır. |
 
@@ -629,7 +629,7 @@ otomatik testler çalıştırılmaktadır.
 
 - [ ] Dört modülün sonuçlarını birleştiren, sürümlenmiş ortak Trust Engine ve skor politikası.
 - [ ] Ortak assessment kayıtlarının kalıcı saklanması, geçmiş/listeleme/detay API'leri ve erişim sahipliği.
-- [ ] Reputation analiz sonuçlarının kalıcı saklanması ve geçmiş karşılaştırması.
+- [ ] Reputation geçmiş kayıtları üzerinden güvenilir baseline/anomali karşılaştırmasının ortak assessment akışına eklenmesi.
 - [ ] Idempotency ve kapasite kontrolünün çoklu backend sürecinde/instance'ında güvenilir hale getirilmesi.
 - [ ] Gerçek Supabase ve canlı sağlayıcılarla uçtan uca kabul, hata-yük ve performans testleri.
 - [ ] Üretim dağıtım yapılandırması, secret yönetimi, log/metric/alert ve yedekleme-retention politikaları.
