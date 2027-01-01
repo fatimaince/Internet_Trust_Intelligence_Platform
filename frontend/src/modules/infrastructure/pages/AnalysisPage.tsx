@@ -41,7 +41,7 @@ export function AnalysisPage({ id }: { id: string }) {
     { id: "summary", label: "Kolay anlatım" },
     { id: "findings", label: "Bulgu açıklamaları" },
     { id: "evidence", label: "Kanıtlar" },
-    { id: "network", label: "Ağ bilgileri" },
+    { id: "network", label: "IP / ASN ağı" },
     { id: "technical", label: "Teknik ayrıntılar" },
   ];
 
@@ -54,6 +54,9 @@ export function AnalysisPage({ id }: { id: string }) {
       </header>
       {error !== null && <ErrorNotice error={error} />}
       <ScoreCard analysis={analysis} />
+      <p className="infrastructure-policy-note">
+        <strong>Risk puanının kapsamı:</strong> Bu sürümde Infrastructure kuralları bilgi amaçlı veya düşük önem seviyesinde çalışır. Tek bir altyapı sinyali tek başına yüksek/kritik tehdit sayılmaz; sonucu bulgular ve veri güvenilirliği puanıyla birlikte değerlendirin.
+      </p>
 
       {!done && error === null && (
         <section className="processing-explainer" role="status">
@@ -141,7 +144,7 @@ export function AnalysisPage({ id }: { id: string }) {
 
             {tab === "network" && (
               <div className="technical-section">
-                <div className="section-heading"><div><p className="eyebrow">SİTE NASIL BAĞLANIYOR?</p><h3>Ağ bilgileri</h3></div></div>
+                <div className="section-heading"><div><p className="eyebrow">SİTE NASIL BAĞLANIYOR?</p><h3>IP adresleri ve ağ kuruluşları</h3></div></div>
                 {results.network ? <NetworkTable rows={results.network} /> : <p className="empty">Ağ bilgileri alınamadı.</p>}
               </div>
             )}

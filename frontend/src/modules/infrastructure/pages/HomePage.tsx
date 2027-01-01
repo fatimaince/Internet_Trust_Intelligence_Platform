@@ -25,45 +25,110 @@ export function HomePage() {
 
   return (
     <>
-      <section className="welcome-hero" aria-labelledby="welcome-title">
-        <p className="eyebrow">ALTYAPI KONTROLÜ</p>
-        <h1 id="welcome-title">Bir internet adresinin arka planını anlayın.</h1>
-        <p className="welcome-copy">
-          Alan adını yazın. Sistem, sitenin internete hangi sunucu adresleri üzerinden bağlandığını ve bu ağ kayıtlarında dikkat edilmesi gereken işaretler olup olmadığını incelesin.
-        </p>
-        <div className="what-we-check">
+      <section className="welcome-hero infra-welcome-hero" aria-labelledby="welcome-title">
+        <div className="infra-hero-layout">
+          <div className="infra-hero-copy">
+            <div className="infra-live-label"><span /> INFRASTRUCTURE INTELLIGENCE</div>
+            <h1 id="welcome-title">İnternet altyapısını <span>tek ekranda</span> keşfedin.</h1>
+            <p className="welcome-copy">
+              Bir alan adının DNS kayıtlarını, IP adreslerini ve bu adresleri internete duyuran ağ kuruluşlarını birlikte inceleyin.
+            </p>
+            <div className="infra-signal-chips" aria-label="İncelenen altyapı sinyalleri">
+              <span><i className="signal-dot signal-cyan" /> DNS</span>
+              <span><i className="signal-dot signal-blue" /> IPv4 / IPv6</span>
+              <span><i className="signal-dot signal-violet" /> ASN / BGP</span>
+            </div>
+          </div>
+
+          <div className="infra-network-art" aria-hidden="true">
+            <div className="infra-art-orbit orbit-a" />
+            <div className="infra-art-orbit orbit-b" />
+            <div className="infra-art-orbit orbit-c" />
+            <svg viewBox="0 0 420 340" role="presentation">
+              <defs>
+                <linearGradient id="infraNetworkStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#5ce5df" />
+                  <stop offset="54%" stopColor="#5a9cff" />
+                  <stop offset="100%" stopColor="#a783ff" />
+                </linearGradient>
+                <radialGradient id="infraNetworkGlow">
+                  <stop offset="0%" stopColor="#35c8e0" stopOpacity=".24" />
+                  <stop offset="100%" stopColor="#35c8e0" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="210" cy="170" r="132" fill="url(#infraNetworkGlow)" />
+              <g fill="none" stroke="url(#infraNetworkStroke)" strokeOpacity=".7" strokeWidth="1.4">
+                <path d="M86 115 164 67 254 92 334 54" />
+                <path d="M55 201 139 151 227 184 314 142 368 206" />
+                <path d="M96 270 174 230 253 267 330 245" />
+                <path d="M164 67 139 151 174 230" />
+                <path d="M254 92 227 184 253 267" />
+                <path d="M334 54 314 142 330 245" />
+                <path d="M86 115 55 201 96 270" />
+                <path d="M86 115 Q205 14 314 142 T330 245" strokeOpacity=".35" />
+              </g>
+              <g fill="#71eee4">
+                <circle cx="86" cy="115" r="4" /><circle cx="164" cy="67" r="4.5" />
+                <circle cx="254" cy="92" r="4" /><circle cx="334" cy="54" r="3.5" />
+                <circle cx="55" cy="201" r="3.5" /><circle cx="139" cy="151" r="5" />
+                <circle cx="227" cy="184" r="4.5" /><circle cx="314" cy="142" r="5" />
+                <circle cx="368" cy="206" r="3.5" /><circle cx="96" cy="270" r="3.5" />
+                <circle cx="174" cy="230" r="4" /><circle cx="253" cy="267" r="4.5" />
+                <circle cx="330" cy="245" r="3.5" />
+              </g>
+              <g fill="#09172a" stroke="url(#infraNetworkStroke)" strokeWidth="1.4">
+                <circle cx="210" cy="170" r="36" />
+                <circle cx="210" cy="170" r="24" fill="#0d2941" />
+              </g>
+              <path d="m198 171 8 8 17-20" fill="none" stroke="#8ef5e9" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="infra-art-tag tag-dns">DNS SIGNAL</span>
+            <span className="infra-art-tag tag-ip">IP NETWORK</span>
+            <span className="infra-art-tag tag-asn">ASN ROUTING</span>
+            <span className="infra-art-caption">NETWORK TOPOLOGY / LIVE VIEW</span>
+          </div>
+        </div>
+
+        <div className="infra-capability-grid">
           <article>
-            <span className="check-number">01</span>
-            <div><strong>Bağlantı adresleri</strong><p>Site hangi IP adreslerine yönleniyor?</p></div>
+            <span className="infra-capability-number">01</span>
+            <div><strong>DNS ve IP adresleri</strong><p>Alan adının IPv4 ve IPv6 kayıtlarını görün.</p></div>
+            <span className="infra-capability-mark">↗</span>
           </article>
           <article>
-            <span className="check-number">02</span>
-            <div><strong>Ağ sağlayıcısı</strong><p>Bu adresleri hangi ağ kuruluşu duyuruyor?</p></div>
+            <span className="infra-capability-number">02</span>
+            <div><strong>ASN ve ağ sağlayıcısı</strong><p>IP adreslerini duyuran ağ kuruluşlarını inceleyin.</p></div>
+            <span className="infra-capability-mark">↗</span>
           </article>
           <article>
-            <span className="check-number">03</span>
-            <div><strong>Değişim ve tutarsızlıklar</strong><p>Önceki kayıtlara göre dikkat çeken bir değişiklik var mı?</p></div>
+            <span className="infra-capability-number">03</span>
+            <div><strong>Prefix ve değişimler</strong><p>Ağ aralıklarını ve geçmişe göre farklılıkları değerlendirin.</p></div>
+            <span className="infra-capability-mark">↗</span>
           </article>
         </div>
+
         <div className="scope-note">
           <strong>Bu kontrol neyi kapsamaz?</strong>
           <p>Web sayfasının içeriğini, dosyalarını, zararlı yazılımını veya uygulama açıklarını taramaz. Sonuç, sitenin tamamen güvenli ya da zararlı olduğuna dair kesin hüküm değildir.</p>
         </div>
       </section>
 
-      <section className="panel start-panel" aria-labelledby="start-h">
-        <div className="panel-intro">
-          <p className="eyebrow">YENİ KONTROL</p>
-          <h2 id="start-h">Hangi alan adını inceleyelim?</h2>
-          <p>Örnek biçim: <code>example.com</code>. Tam bağlantıyı değil, yalnızca alan adını girin.</p>
+      <section className="panel start-panel infra-start-panel" aria-labelledby="start-h">
+        <div className="infra-start-heading">
+          <span className="infra-start-icon" aria-hidden="true">01</span>
+          <div className="panel-intro">
+            <p className="eyebrow">YENİ ALTYAPI ANALİZİ</p>
+            <h2 id="start-h">Hangi alan adını inceleyelim?</h2>
+            <p>Yalnızca alan adını girin. DNS, IP ve ASN bilgileri gerçek kaynaklardan toplansın.</p>
+          </div>
         </div>
         <DomainForm onSubmit={start} busy={busy} />
         {error !== null && <ErrorNotice error={error} />}
       </section>
 
-      <section className="panel history-panel" aria-labelledby="history-h">
+      <section className="panel history-panel infra-history-panel" aria-labelledby="history-h">
         <div className="panel-head">
-          <div><p className="eyebrow">ÖNCEKİ KONTROLLER</p><h2 id="history-h">Analiz geçmişi</h2></div>
+          <div><p className="eyebrow">KAYITLI ANALİZLER</p><h2 id="history-h">Altyapı analiz geçmişi</h2></div>
           <button type="button" className="secondary" onClick={history.reload} disabled={history.loading}>Yenile</button>
         </div>
         {history.loading && history.data === null && <p className="muted" role="status">Geçmiş yükleniyor…</p>}

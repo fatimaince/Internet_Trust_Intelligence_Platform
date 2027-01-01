@@ -623,7 +623,7 @@ otomatik testler çalıştırılmaktadır.
 | Reputation | Sağlayıcı toplama, analiz, kanıt, risk-confidence skoru ve güvenli Supabase sonuç geçmişi mevcut. |
 | Trust Engine | Dört modülün tamamı başarılı ve yeterli veriyle tamamlandığında eşit ağırlıklı trust/risk skoru üretir; diğer durumlarda `not_assessable` döndürür. |
 | Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır, güvenli snapshot kaydeder ve geçmiş/listeleme/detay API'lerini sunar. Admission/idempotency PostgreSQL üzerinden worker'lar arasında ortaktır. |
-| Veritabanı | `database/migrations/001`–`019` ortak ve modül tablolarını tanımlar. |
+| Veritabanı | `database/migrations/001`–`020` ortak ve modül tablolarını tanımlar; 020 ortak `collection_envelopes` tablosunu ekler. |
 | Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |
 | Otomatik doğrulama | Python 3.11/3.12 testleri ile Node.js 20 frontend test/build kontrolleri CI'da çalışır. |
 
@@ -641,6 +641,8 @@ otomatik testler çalıştırılmaktadır.
 ---
 
 ## Güvenlik ve Etik
+
+> **Çok kullanıcılı dağıtım sınırı:** Mevcut API, kullanıcı hesabı/tenant kimliği yerine ortak `API_KEY` ile korunur. Assessment geçmişinde kullanıcı sahipliği veya kullanıcı bazlı satır izolasyonu yoktur; aynı anahtara sahip istemciler aynı ortak geçmişi görebilir. Anahtarı tarayıcı dışındaki güvenilir backend ortamında tutun. Kullanıcı/tenant izolasyonu ve RLS politikaları tamamlanmadan bu kurulumu herkese açık çok kiracılı hizmet olarak sunmayın.
 
 Proje, internet kaynaklarının güvenilirliğini değerlendirmek
 ve güvenlik farkındalığını artırmak amacıyla geliştirilmektedir.
@@ -682,7 +684,7 @@ Copy-Item .env.example .env
 
 ### Veritabanı
 
-Supabase SQL Editor üzerinden `database/migrations/` altındaki migration dosyalarını numara sırasıyla bir kez uygulayın. `database/all_migrations.sql` aynı migration'ların birleştirilmiş sürümüdür.
+Supabase SQL Editor üzerinden `database/migrations/` altındaki migration dosyalarını numara sırasıyla bir kez uygulayın. Güncel migration zinciri 020 ile biter ve `database/all_migrations.sql` aynı zincirin birleştirilmiş sürümüdür. Mevcut veritabanında 001–019 uygulanmışsa yalnızca 020 migration'ını çalıştırın. Backend sağlık kontrolü `collection_envelopes` tablosunun varlığını da doğrular.
 
 ### API'yi çalıştırma
 

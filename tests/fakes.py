@@ -14,6 +14,7 @@ class FakeQuery:
         self.store, self.table = store, table
         self.op, self.payload = "select", None
         self.filters, self._order, self._limit, self.on_conflict = [], None, None, None
+        self.in_filters = []
 
     def select(self, *_):
         self.op = "select"; return self
@@ -25,13 +26,16 @@ class FakeQuery:
         self.op, self.payload, self.on_conflict = "upsert", row, on_conflict; return self
     def eq(self, col, val):
         self.filters.append((col, val)); return self
+    def in_(self, col, values):
+        self.in_filters.append((col, set(values))); return self
     def order(self, col, desc=False):
         self._order = (col, desc); return self
     def limit(self, n):
         self._limit = n; return self
 
     def _match(self, row):
-        return all(row.get(c) == v for c, v in self.filters)
+        return (all(row.get(c) == v for c, v in self.filters)
+                and all(row.get(c) in values for c, values in self.in_filters))
 
     def execute(self):
         if self.table not in self.store:

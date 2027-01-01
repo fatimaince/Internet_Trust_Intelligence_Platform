@@ -23,10 +23,10 @@ def test_save_and_load_envelope_round_trip_from_database():
     repository = CollectionEnvelopeRepository(client)
     first, second = _envelope(), _envelope()
 
-    repository.save(first)
-    repository.save(second)
+    saved = repository.save_many((first, second))
     loaded = repository.get_many((second.collection_id, first.collection_id))
 
+    assert saved == (first, second)
     assert loaded == (second, first)
     assert len(client.store["collection_envelopes"]) == 2
 
@@ -55,3 +55,18 @@ def test_save_validates_shared_envelope_contract():
 
     with pytest.raises(ValueError):
         repository.save(record)
+
+
+
+def test_save_many_rejects_duplicate_collection_ids():
+    repository = CollectionEnvelopeRepository(FakeClient(["collection_envelopes"]))
+    envelope = _envelope()
+
+    with pytest.raises(ValueError, match="Duplicate"):
+        repository.save_many((envelope, envelope))
+
+
+def test_batch_read_empty_input_does_not_query_database():
+    repository = CollectionEnvelopeRepository(FakeClient(["collection_envelopes"]))
+
+    assert repository.get_many(()) == ()

@@ -13,6 +13,9 @@ const statusLabels: Record<string, string> = {
   pending: "Sırada", running: "Çalışıyor", completed: "Tamamlandı", partial: "Kısmi sonuç",
   failed: "Başarısız", timed_out: "Zaman aşımı", skipped: "Atlandı",
   not_calculated: "Hesaplanmadı", not_assessable: "Değerlendirilemedi", calculated: "Hesaplandı",
+  success: "Başarılı", unknown: "Bilinmiyor", sufficient: "Yeterli",
+  insufficient: "Yetersiz", saved: "Kaydedildi", not_attempted: "Denemedi",
+  conflict: "Çakışma", storage_failed: "Ortak kayıt başarısız",
 };
 const score = (value: number | null | undefined) =>
   value == null ? "Hesaplanamadı" : `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(value)} / 100`;
@@ -164,7 +167,7 @@ export default function AssessmentWorkspace({
             {busy ? "Dört modül çalışıyor…" : "Dört modülü çalıştır"}
           </button>
         </div>
-        <p>Analiz süresince hedefinize ait veriler modüller tarafından kendi kaynaklarıyla toplanır. Ham URL ayrıntıları geçmişe kaydedilmez.</p>
+        <p>Analiz süresince hedefinize ait veriler modüller tarafından kendi kaynaklarıyla toplanır. Ham URL ayrıntıları geçmişe kaydedilmez. Ortak değerlendirme tekil IP hedefini kabul etmez. IP ve ASN kayıtları, bir alan adı analizinin Infrastructure sonuçlarındaki IP / ASN ağı bölümünde görüntülenir.</p>
       </form>
 
       {error && <p className="shared-error" role="alert">{error}</p>}
@@ -181,6 +184,11 @@ export default function AssessmentWorkspace({
             </div>
             <span className={`shared-status status-${detail.status}`}>{statusLabels[detail.status] ?? detail.status}</span>
           </header>
+          {detail.error_code === "storage_failed" && (
+            <p className="shared-error" role="alert">
+              Modül analizleri tamamlandı ve sonuçlar aşağıda görüntüleniyor. Ancak ortak değerlendirmenin geçmişe kaydedildiği doğrulanamadı; bu nedenle geçmişte görünmeyebilir. Bu ekrandan ayrılmadan önce sonucu not alın.
+            </p>
+          )}
           <div className="shared-trust-grid">
             <div><span>Trust score</span><strong>{score(trust?.trust_score)}</strong></div>
             <div><span>Risk score</span><strong>{score(trust?.risk_score)}</strong></div>

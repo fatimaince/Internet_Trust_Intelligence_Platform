@@ -24,9 +24,10 @@ def build_envelopes(cleaned: CleanedCollection, assessment_id: str) -> list[dict
             raw["network"] = asn.bgp_prefix
 
         status = "success"
+        blocking_issues = [issue for issue in cleaned.issues if issue.error_type != "asn_warning"]
         if cleaned.dns_status == "error":
             status = "failed"
-        elif cleaned.issues or cleaned.dns_status != "resolved":
+        elif blocking_issues or cleaned.dns_status != "resolved":
             status = "partial"
 
         sources = ["dns"]

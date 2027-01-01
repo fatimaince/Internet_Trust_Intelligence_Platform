@@ -51,7 +51,7 @@ describe("Infrastructure Analysis UI", () => {
 
   it("renders the domain analysis workspace", async () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Internet Trust Intelligence" })).toBeTruthy();
     expect(screen.getByPlaceholderText("example.com")).toBeTruthy();
     expect(await screen.findByText("Her domain bir hikâye anlatır.")).toBeTruthy();
   });
@@ -127,7 +127,7 @@ describe("Infrastructure Analysis UI", () => {
   it("shows the implemented infrastructure navigation without inventing unavailable modules", async () => {
     render(<App />);
     expect(screen.getByRole("button", { name: /Unified Assessment/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /IP \/ ASN Analysis/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /IP \/ ASN Analysis/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Infrastructure Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Evidence/ })).toBeTruthy();
     const reputation = screen.getByRole("button", { name: /Reputation Analysis/ });
@@ -136,16 +136,17 @@ describe("Infrastructure Analysis UI", () => {
     expect(reputation.getAttribute("aria-current")).toBe("page");
     expect(await screen.findByRole("heading", { name: "Reputation Analysis" })).toBeTruthy();
     expect((screen.getByLabelText("Analiz edilecek domain, URL veya IP") as HTMLInputElement).value).toBe("example.test");
-    expect(screen.getByRole("button", { name: /Reports/ }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: /Reports/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Settings/ })).toBeNull();
   });
 
-  it("opens the ZIP's Infrastructure workspace and can return to the multi-module dashboard", async () => {
+  it("opens the unified Infrastructure workspace and can return to the multi-module dashboard", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Infrastructure Analysis/ }));
     expect(await screen.findByRole("heading", { name: "Hangi alan adını inceleyelim?" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Analiz geçmişi" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Altyapı analiz geçmişi" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Ana çalışma alanına dön/ }));
-    expect(await screen.findByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Internet Trust Intelligence" })).toBeTruthy();
   });
 
   it("closes the shared menu on escape, outside press and module selection", async () => {

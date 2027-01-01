@@ -4,7 +4,7 @@
 böylece testlerde sahte istemci kullanılabilir.
 """
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 ANALYSIS_STATUSES = ("pending", "running", "completed", "failed")
 ANALYSIS_MODULES = ("domain", "infrastructure", "behavior", "reputation")
@@ -147,6 +147,12 @@ class _BulkRepository:
     def list_for_analysis(self, analysis_id: str) -> list[dict]:
         return self.client.table(self.TABLE).select("*").eq("analysis_id", analysis_id).execute().data or []
 
+    def list_for_analyses(self, analysis_ids: Iterable[str]) -> list[dict]:
+        ids = tuple(dict.fromkeys(str(value) for value in analysis_ids))
+        if not ids:
+            return []
+        return self.client.table(self.TABLE).select("*").in_("analysis_id", list(ids)).execute().data or []
+
 
 class IpAddressRepository(_BulkRepository):
     TABLE = "ip_addresses"
@@ -172,6 +178,13 @@ class FeatureRepository:
 
     def get(self, analysis_id: str) -> Optional[dict]:
         return _first(self.client.table(self.TABLE).select("*").eq("analysis_id", analysis_id).limit(1).execute())
+
+    def get_many(self, analysis_ids: Iterable[str]) -> dict[str, dict]:
+        ids = tuple(dict.fromkeys(str(value) for value in analysis_ids))
+        if not ids:
+            return {}
+        rows = self.client.table(self.TABLE).select("*").in_("analysis_id", list(ids)).execute().data or []
+        return {str(row["analysis_id"]): row for row in rows if row.get("analysis_id") is not None}
 
 
 class FindingRepository(_BulkRepository):

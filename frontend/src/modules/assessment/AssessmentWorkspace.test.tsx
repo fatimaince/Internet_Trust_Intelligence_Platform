@@ -130,6 +130,28 @@ describe("Unified assessment workspace", () => {
     expect(screen.queryByText(/Kullanılabilir risk sonucu bulunamadı/)).toBeNull();
   });
 
+  it("keeps live results visible when the common snapshot could not be saved", async () => {
+    const unsaved = { ...detail, error_code: "storage_failed" };
+    const fetch = vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        return { ok: true, status: 200, json: async () => unsaved } as Response;
+      }
+      return { ok: true, status: 200, json: async () => [] } as Response;
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    render(<AssessmentWorkspace onExit={vi.fn()} />);
+    await screen.findByText(content => content.includes("Henüz kaydedilmiş ortak değerlendirme yok."));
+    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
+
+    const warning = await screen.findByRole("alert");
+    expect(warning.textContent).toContain("Modül analizleri tamamlandı");
+    expect(screen.getByText("76 / 100")).toBeTruthy();
+    expect(screen.getAllByText("Kaydedildi").length).toBe(4);
+    expect(screen.getAllByText("Yeterli").length).toBe(4);
+  });
+
   it("rejects invalid/private target input before the API call", async () => {
     const fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => [] } as Response));
     vi.stubGlobal("fetch", fetch);

@@ -607,16 +607,9 @@ export default function App() {
             <button aria-current={tab === "assessment" ? "page" : undefined} className={tab === "assessment" ? "active" : ""} onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
             <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
-            <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
             <button aria-current={tab === "infrastructure" ? "page" : undefined} className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
             <button aria-current={tab === "reputation" ? "page" : undefined} className={tab === "reputation" ? "active" : ""} onClick={() => navigate("reputation")}><NavIcon type="shield" /> Reputation Analysis</button>
             <button aria-current={tab === "evidence" ? "page" : undefined} className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
-            <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
-          </nav>
-
-          <div className="sidebar-section-label secondary-label">SYSTEM</div>
-          <nav className="iti-nav system-nav" aria-label="Sistem menüsü">
-            <button className="nav-soon" disabled title="Ayarlar henüz etkin değil"><NavIcon type="settings" /> Settings <small>SOON</small></button>
           </nav>
 
         </div>
@@ -630,7 +623,7 @@ export default function App() {
 
       <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : tab === "assessment" ? " assessment-mode" : tab === "infrastructure" ? " infrastructure-mode" : "")} id="top">
         <header className="topbar">
-          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : tab === "assessment" ? "UNIFIED ASSESSMENT" : tab === "infrastructure" ? "INFRASTRUCTURE ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
+          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : tab === "assessment" ? "UNIFIED ASSESSMENT" : tab === "infrastructure" ? "INFRASTRUCTURE ANALYSIS" : "PLATFORM OVERVIEW"}</strong></div>
           <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
         </header>
 
@@ -642,8 +635,8 @@ export default function App() {
           <>
         <section className="hero-intelligence">
           <div className="hero-copy">
-            <div className="hero-kicker"><span className="kicker-line" /> DIGITAL TRUST / MODULE 02</div>
-            <h1>Domain <span>Intelligence</span></h1>
+            <div className="hero-kicker"><span className="kicker-line" /> INTERNET TRUST / PLATFORM OVERVIEW</div>
+            <h1>Internet Trust <span>Intelligence</span></h1>
             <p className="hero-subtitle">Her dijital kimliğin arkasındaki altyapıyı, güven sinyallerini ve değişimleri keşfedin.</p>
             <form className="domain-search" onSubmit={onSubmit}>
               <div className="search-input-wrap">
@@ -882,7 +875,7 @@ export default function App() {
           </section>
         )}
 
-        <footer className="iti-footer"><span>INTERNET TRUST INTELLIGENCE</span><span>DOMAIN INTELLIGENCE ENGINE <i /> BUILT FOR CLARITY</span></footer>
+        <footer className="iti-footer"><span>INTERNET TRUST INTELLIGENCE</span><span>TRUST INTELLIGENCE PLATFORM <i /> BUILT FOR CLARITY</span></footer>
           </>
         )}
       </main>

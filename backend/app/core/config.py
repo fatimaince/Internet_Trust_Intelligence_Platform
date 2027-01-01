@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     dns_nameservers: str = ""          # boş = sistem çözümleyicisi; "1.1.1.1,8.8.8.8" gibi
     dns_retry_attempts: int = 3
     cymru_min_interval_seconds: float = 0.05
-    max_ips_per_domain: int = 20
+    max_ips_per_domain: int = 100
 
     # API (Aşama 10)
     max_concurrent_analyses: int = 5          # bu kadar aktif (pending/running) analiz varsa yeni istek 429
