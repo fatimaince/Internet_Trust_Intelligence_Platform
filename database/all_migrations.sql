@@ -392,7 +392,7 @@ alter table public.assessment_records enable row level security;
 alter table public.assessment_module_runs enable row level security;
 revoke all on public.assessment_records from anon, authenticated;
 revoke all on public.assessment_module_runs from anon, authenticated;
-grant select on public.assessment_records, public.assessment_module_runs to service_role;
+grant select, insert on public.assessment_records, public.assessment_module_runs to service_role;
 
 -- One RPC keeps the parent snapshot and its module runs in one database transaction.
 create or replace function public.persist_assessment_bundle(p_assessment jsonb, p_modules jsonb)
