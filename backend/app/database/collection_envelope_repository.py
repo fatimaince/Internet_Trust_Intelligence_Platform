@@ -43,7 +43,13 @@ class CollectionEnvelopeRepository:
             rows = result.data or []
             if not rows:
                 raise LookupError(f"Collection envelope not found: {collection_id}")
-            # Supabase may add table metadata (for example id/created_at) that is\n            # not part of the shared envelope contract. Validate only contract fields.\n            payload = {\n                key: value for key, value in rows[0].items()\n                if key in CollectionEnvelope.model_fields\n            }\n            envelope = CollectionEnvelope.model_validate(payload)
+            # Supabase may add table metadata (for example id/created_at) that is
+            # not part of the shared envelope contract. Validate only contract fields.
+            payload = {
+                key: value for key, value in rows[0].items()
+                if key in CollectionEnvelope.model_fields
+            }
+            envelope = CollectionEnvelope.model_validate(payload)
             if envelope.collection_id != collection_id:
                 raise RuntimeError("Stored collection envelope identity mismatch")
             if envelope.module != "infrastructure":
