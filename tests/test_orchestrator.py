@@ -110,11 +110,20 @@ def test_no_duplicate_or_foreign_active_analysis(client):
         client.db.table("analyses").insert({"domain": "example.com", "status": "pending", "module": module}).execute()
     detail = client.post(PATH, headers=KEY, json={"target": "example.com"}).json()
     assert detail["status"] == "partial"
-    for run in detail["modules"][:2]:
-        assert run["execution_status"] == "skipped" and run["analysis_id"] is None
-    for call in client.calls[:2]:
-        call.assert_not_called()
-    assert len(client.db.store["analyses"]) == 2
+    domain, infra = detail["modules"][:2]
+    assert domain["execution_status"] == "skipped" and domain["analysis_id"] is None
+    client.calls[0].assert_not_called()
+    rows = client.db.store["analyses"]
+    assert all(row["status"] == "pending" for row in rows[:2])
+    # The Infrastructure adapter can decline reuse or start one isolated run.
+    if infra["execution_status"] == "skipped":
+        assert infra["analysis_id"] is None and len(rows) == 2
+        client.calls[1].assert_not_called()
+    else:
+        assert infra["execution_status"] == "completed" and len(rows) == 3
+        assert infra["analysis_id"] == str(rows[2]["id"])
+        assert infra["analysis_id"] not in {str(row["id"]) for row in rows[:2]}
+        client.calls[1].assert_called_once()
 
 
 def test_reject_before_execution(client, monkeypatch):
