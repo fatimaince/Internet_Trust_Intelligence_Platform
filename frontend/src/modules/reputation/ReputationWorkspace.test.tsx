@@ -17,8 +17,13 @@ const payload = {
   persistence_status: "saved", error_code: null, module_result: result,
 };
 
-function start(body: unknown, status = 200) {
-  const fetch = vi.fn().mockResolvedValue({ ok: status === 200, status, json: async () => body });
+function start(body: unknown, status = 200, history: unknown[] = []) {
+  const fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    if (String(input).startsWith("/api/reputation/history?")) {
+      return Promise.resolve({ ok: true, status: 200, json: async () => history });
+    }
+    return Promise.resolve({ ok: status === 200, status, json: async () => body });
+  });
   vi.stubGlobal("fetch", fetch);
   render(<ReputationWorkspace initialTarget="https://example.test/Pay?q=AbC#private" />);
   expect(fetch).not.toHaveBeenCalled();
@@ -31,7 +36,7 @@ describe("Reputation Analysis", () => {
   it("submits only once via the shared client and preserves zero risk", async () => {
     const fetch = start(payload);
     await screen.findByText("Toplama tamamlandı");
-    expect(fetch).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     const [path, options] = fetch.mock.calls[0];
     expect(path).toBe("/api/reputation/analyze");
     expect(options.method).toBe("POST");
@@ -39,6 +44,38 @@ describe("Reputation Analysis", () => {
     expect(options.headers).not.toHaveProperty("X-API-Key");
     expect(screen.getByText("0")).toBeTruthy();
     expect(screen.getByText(/bildirilen bulgu yok/)).toBeTruthy();
+  });
+
+
+  it("shows a risk delta only when the API confirms a comparable historical baseline", async () => {
+    const comparison = {
+      status: "comparable",
+      previous_analysis_id: "55000000-0000-4000-8000-000000000005",
+      previous_analyzed_at: "2026-12-31T10:00:00Z",
+      previous_risk_score: 30,
+      risk_score_delta: 12.5,
+      previous_confidence_score: 70,
+      confidence_score_delta: 11,
+    };
+    start(payload, 200, [{
+      analysis_id: payload.analysis_id,
+      assessment_id: payload.assessment_id,
+      collection_id: payload.collection_id,
+      target_type: "url",
+      display_target: "example.test",
+      collection_status: "success",
+      rules_version: "1.0.0",
+      score_model_version: "1.0.0",
+      risk_score: 42.5,
+      confidence_score: 81,
+      collected_at: time,
+      analyzed_at: time,
+      baseline_comparison: comparison,
+    }]);
+
+    expect(await screen.findByText("Risk arttı")).toBeTruthy();
+    expect(screen.getByText("12,5 puan")).toBeTruthy();
+    expect(screen.getByText("30 / 100")).toBeTruthy();
   });
 
   it("keeps null risk separate from zero confidence for failed collections", async () => {
