@@ -58,7 +58,7 @@ function HistoryItem({
         <span>{statusLabels[item.status] ?? item.status}</span>
       </span>
       <span className="shared-history-score">
-        {isProvisional(item.trust) ? "Geçici trust" : "Trust"}: {item.trust.status === "calculated" ? score(item.trust.trust_score) : statusLabels[item.trust.status]}
+        {"Trust"}: {item.trust.status === "calculated" ? score(item.trust.trust_score) : statusLabels[item.trust.status]}
       </span>
     </button>
   );
@@ -190,7 +190,7 @@ export default function AssessmentWorkspace({
             </p>
           )}
           <div className="shared-trust-grid">
-            <div><span>{trust && isProvisional(trust) ? "Trust score (geçici skor)" : "Trust score"}</span><strong>{score(trust?.trust_score)}</strong></div>
+            <div><span>{"Trust score"}</span><strong>{score(trust?.trust_score)}</strong></div>
             <div><span>Risk score</span><strong>{score(trust?.risk_score)}</strong></div>
             <div><span>Confidence</span><strong>{score(trust?.confidence_score)}</strong></div>
             <div><span>Trust modeli</span><strong>{trust?.score_model_version ?? statusLabels[trust?.status ?? "not_calculated"]}</strong></div>

@@ -9,6 +9,7 @@ import BehaviorWorkspace from "./modules/behavior";
 import InfrastructureWorkspace from "./modules/infrastructure";
 import DomainWorkspace from "./modules/domain";
 import "./styles.css";
+import "./premium-design.css";
 
 type Tab = "overview" | "assessment" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
 const activeStatuses = new Set(["pending", "running"]);
@@ -363,6 +364,18 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try { return window.localStorage.getItem("iti-theme") === "light" ? "light" : "dark"; }
+    catch { return "dark"; }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.itiTheme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { window.localStorage.setItem("iti-theme", theme); } catch { /* Keep the selected theme for this session. */ }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme(current => current === "dark" ? "light" : "dark");
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -584,10 +597,8 @@ export default function App() {
     }
   };
 
-  if (tab === "domain") return <DomainWorkspace onExit={() => setTab("overview")} />;
-
   return (
-    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : tab === "assessment" ? " assessment-active" : tab === "infrastructure" ? " infrastructure-active" : "")}>
+    <div data-theme={theme} className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : tab === "assessment" ? " assessment-active" : tab === "infrastructure" ? " infrastructure-active" : tab === "domain" ? " domain-active" : "")}>
       <aside className="iti-sidebar">
         <a className="iti-brand" href="#top" aria-label="Internet Trust Intelligence ana sayfa">
           <span className="iti-brand-mark"><ShieldMark /></span>
@@ -605,7 +616,7 @@ export default function App() {
           <nav className="iti-nav" aria-label="Ana gezinme">
             <button aria-current={tab === "overview" ? "page" : undefined} className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
             <button aria-current={tab === "assessment" ? "page" : undefined} className={tab === "assessment" ? "active" : ""} onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
-            <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
+            <button aria-current={tab === "domain" ? "page" : undefined} className={tab === "domain" ? "active" : ""} onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
             <button aria-current={tab === "infrastructure" ? "page" : undefined} className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
             <button aria-current={tab === "reputation" ? "page" : undefined} className={tab === "reputation" ? "active" : ""} onClick={() => navigate("reputation")}><NavIcon type="shield" /> Reputation Analysis</button>
@@ -621,17 +632,18 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : tab === "assessment" ? " assessment-mode" : tab === "infrastructure" ? " infrastructure-mode" : "")} id="top">
+      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : tab === "assessment" ? " assessment-mode" : tab === "infrastructure" ? " infrastructure-mode" : tab === "domain" ? " domain-mode" : "")} id="top">
         <header className="topbar">
           <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : tab === "assessment" ? "UNIFIED ASSESSMENT" : tab === "infrastructure" ? "INFRASTRUCTURE ANALYSIS" : "PLATFORM OVERVIEW"}</strong></div>
-          <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
+          <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}><span aria-hidden="true">{theme === "dark" ? "☼" : "◐"}</span><span>{theme === "dark" ? "Açık tema" : "Koyu tema"}</span></button><div className="user-orbit">IT</div></div>
         </header>
 
         {tab === "reputation" && <ReputationWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         {tab === "behavior" && <BehaviorWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         {tab === "assessment" && <AssessmentWorkspace initialTarget={domain.trim() || analysis?.domain} onExit={() => setTab("overview")} />}
         {tab === "infrastructure" && <InfrastructureWorkspace onExit={() => setTab("overview")} />}
-        {tab !== "assessment" && tab !== "infrastructure" && tab !== "reputation" && tab !== "behavior" && (
+        {tab === "domain" && <DomainWorkspace onExit={() => setTab("overview")} theme={theme} />}
+        {tab !== "assessment" && tab !== "infrastructure" && tab !== "reputation" && tab !== "behavior" && tab !== "domain" && (
           <>
         <section className="hero-intelligence">
           <div className="hero-copy">

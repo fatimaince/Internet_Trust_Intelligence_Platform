@@ -6,9 +6,10 @@ import "./styles/domain.css";
 
 interface DomainWorkspaceProps {
   onExit: () => void;
+  theme: "dark" | "light";
 }
 
-export default function DomainWorkspace({ onExit }: DomainWorkspaceProps) {
+export default function DomainWorkspace({ onExit, theme }: DomainWorkspaceProps) {
   const [analysisId, setAnalysisId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -21,31 +22,13 @@ export default function DomainWorkspace({ onExit }: DomainWorkspaceProps) {
   }, []);
 
   return (
-    <div className="domain-workspace">
+    <div className="domain-workspace" data-theme={theme}>
       <div className="domain-workspace-bar">
-        <button
-          type="button"
-          onClick={() => {
-            if (analysisId) {
-              setAnalysisId(null);
-            } else {
-              onExit();
-            }
-          }}
-          aria-label="Back"
-        >
-          ←
-        </button>
-
+        <button type="button" onClick={() => { if (analysisId) { setAnalysisId(null); } else { onExit(); } }} aria-label="Back">←</button>
         <span>DOMAIN INTELLIGENCE</span>
       </div>
-
       <div className="domain-app">
-        {analysisId ? (
-          <AnalysisPage id={analysisId} />
-        ) : (
-          <HomePage onAnalysisStarted={setAnalysisId} />
-        )}
+        {analysisId ? <AnalysisPage id={analysisId} /> : <HomePage onAnalysisStarted={setAnalysisId} />}
       </div>
     </div>
   );
