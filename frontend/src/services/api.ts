@@ -114,3 +114,12 @@ export const getEvidence = (id: string) => request<EvidenceResponse>(`/api/infra
 export const getNetwork = (id: string) => request<NetworkIp[]>(`/api/infrastructure/analyses/${encodeURIComponent(id)}/network`);
 
 export const startAssessment = (target: string) => request<import("../types/integration").AssessmentDetail>("/api/assessments", { method: "POST", body: JSON.stringify({ target }) });
+export const getAssessmentHistory = (limit = 10) =>
+  request<import("../types/integration").AssessmentSummary[]>(
+    `/api/assessments?limit=${limit}`
+  );
+
+export const getAssessmentDetail = (id: string) =>
+  request<import("../types/integration").AssessmentDetail>(
+    `/api/assessments/${encodeURIComponent(id)}`
+  );

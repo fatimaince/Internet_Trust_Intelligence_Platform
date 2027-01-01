@@ -2,8 +2,9 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import {
   AnalysisView, EvidenceResponse, Finding, NetworkIp, getAnalyses, getAnalysis,
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAssessment,
+  getAssessmentHistory, getAssessmentDetail,
 } from "./services/api";
-import type { AssessmentDetail } from "./types/integration";
+import type { AssessmentDetail, AssessmentSummary } from "./types/integration";
 import ReputationWorkspace from "./modules/reputation";
 import BehaviorWorkspace from "./modules/behavior";
 import InfrastructureWorkspace from "./modules/infrastructure";
@@ -398,9 +399,52 @@ export default function App() {
   const [historyError, setHistoryError] = useState("");
   const [busy, setBusy] = useState(false);
   const [assessment, setAssessment] = useState<AssessmentDetail | null>(null);
+  const [assessmentHistory, setAssessmentHistory] = useState<AssessmentSummary[]>([]);
+  const [assessmentHistoryLoading, setAssessmentHistoryLoading] = useState(true);
+  const [assessmentHistoryError, setAssessmentHistoryError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+const refreshAssessmentHistory = useCallback(async () => {
+  setAssessmentHistoryLoading(true);
+  setAssessmentHistoryError("");
 
+  try {
+    const items = await getAssessmentHistory(10);
+    setAssessmentHistory(items);
+  } catch (e) {
+    setAssessmentHistoryError(
+      e instanceof Error ? e.message : "Ortak geçmiş yüklenemedi."
+    );
+  } finally {
+    setAssessmentHistoryLoading(false);
+  }
+}, []);
+
+useEffect(() => {
+  void refreshAssessmentHistory();
+}, [refreshAssessmentHistory]);
+
+const selectAssessment = async (item: AssessmentSummary) => {
+  if (busy) return;
+
+  setBusy(true);
+  setError("");
+  setNotice("");
+
+  try {
+    const detail = await getAssessmentDetail(item.assessment_id);
+    setAssessment(detail);
+    setDomain(detail.display_target);
+    setTab("overview");
+    setNotice("Kayıtlı değerlendirme açıldı.");
+  } catch (e) {
+    setError(
+      e instanceof Error ? e.message : "Değerlendirme açılamadı."
+    );
+  } finally {
+    setBusy(false);
+  }
+};
   const refreshHistory = useCallback(async (): Promise<AnalysisView[] | null> => {
     setHistoryLoading(true);
     try {
@@ -533,6 +577,7 @@ export default function App() {
       setAssessment(detail);
       setNotice("Ortak değerlendirme tamamlandı; modül durumlarını aşağıda inceleyin.");
       await refreshHistory();
+      await refreshAssessmentHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analiz başlatılamadı.");
     } finally {
@@ -924,6 +969,54 @@ export default function App() {
       </main>
 
       <aside className="history-rail">
+        {tab === "overview" && (
+  <>
+    <div className="history-rail-heading">
+      <div>
+        <span className="section-overline">UNIFIED HISTORY</span>
+        <h3>Ortak değerlendirmeler</h3>
+      </div>
+      <button
+        onClick={() => void refreshAssessmentHistory()}
+        aria-label="Ortak geçmişi yenile"
+      >
+        ↻
+      </button>
+    </div>
+
+    {assessmentHistoryLoading ? (
+      <div className="rail-empty">Geçmiş yükleniyor…</div>
+    ) : assessmentHistoryError ? (
+      <div className="rail-error">{assessmentHistoryError}</div>
+    ) : assessmentHistory.length ? (
+      <div className="rail-history-list">
+        {assessmentHistory.map((item) => (
+          <button
+            key={item.assessment_id}
+            className={"rail-history-item " +
+              (assessment?.assessment_id === item.assessment_id
+                ? "selected" : "")}
+            onClick={() => void selectAssessment(item)}
+            disabled={busy}
+          >
+            <span className={"history-indicator " + item.status} />
+            <span className="rail-history-copy">
+              <strong>{item.display_target}</strong>
+              <small>{statusText(item.status)}</small>
+            </span>
+            <span className="rail-history-score">
+              {scoreText(item.trust.risk_score)}
+            </span>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <div className="rail-empty">
+        Henüz kayıtlı ortak değerlendirme yok.
+      </div>
+    )}
+  </>
+)}
         <div className="history-rail-heading"><div><span className="section-overline">RECENT ACTIVITY</span><h3>Infrastructure history</h3></div><button onClick={() => void refreshHistory()} aria-label="Analiz geçmişini yenile" title="Yenile">↻</button></div>
         {historyLoading ? <div className="rail-empty">Analiz geçmişi yükleniyor…</div> : history.length ? (
           <div className="rail-history-list">
