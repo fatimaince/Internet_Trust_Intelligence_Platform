@@ -7,6 +7,7 @@ REQUIRED_TABLES = (
     "asn_records",
     "infrastructure_features",
     "collection_errors",
+    "collection_envelopes",
     "findings",
     "evidence",
     "behavior_results",
