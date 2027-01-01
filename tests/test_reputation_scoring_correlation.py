@@ -228,6 +228,24 @@ def test_distinct_events_on_the_same_ip_are_both_kept():
     assert len({r.group for r in rows if r.included}) == 2
 
 
+@pytest.mark.parametrize("weights, winner", [
+    ({}, (MULTIPLE, 85)),
+    ({"malware": 95}, (MALWARE, 95)),
+    ({"blacklist": 95}, (BLACKLIST, 95)),
+])
+def test_agreed_malicious_verdict_counts_its_own_evidence_once(weights, winner):
+    # MULTIPLE iki kaynağın desteğini kullanır. Aynı destek ayrıca puan eklememeli.
+    analysis, context = case(
+        ProviderResult("virustotal", "malicious", malware_indicators=[IP]),
+        ProviderResult("abuseipdb", "malicious", blacklist_matches=["abuseipdb"]),
+        target=IP,
+    )
+    rows = correlate(analysis, context, config=ScoringConfig(risk_weights=RiskWeights(**weights)))
+    assert included(rows) == [winner]
+    assert {r.code for r in rows if r.points} == {MULTIPLE, MALWARE, BLACKLIST}
+    assert len({r.group for r in rows if r.points}) == 1
+
+
 def test_two_step_analysis_matches_the_verified_analysis():
     results = (
         ProviderResult("virustotal", "malicious", malware_indicators=[URL]),

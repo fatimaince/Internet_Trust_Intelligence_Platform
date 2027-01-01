@@ -208,6 +208,18 @@ def correlate_findings(
                 return True
         return False
 
+    # Malicious karar, destekleyen kaynakların tüm olaylarını zaten içerir.
+    # Aynı destek malware, phishing veya blacklist olarak yeniden puanlanmasın.
+    shared: set[Event] = set()
+    for code in points:
+        if code not in reasons and _VERDICTS.get(RISK_WEIGHT_FIELDS[code]) == "malicious":
+            shared |= events[code]
+    if shared:
+        anchor = min(shared)
+        for code in points:
+            if events[code] & shared:
+                events[code] = (events[code] - shared) | {anchor}
+
     malicious_taken = False
     for code in ranked:
         if code in reasons:
