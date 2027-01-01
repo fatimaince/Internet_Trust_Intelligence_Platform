@@ -19,18 +19,10 @@ function Blockers({ items, label }: { items: Blocker[]; label: string }) {
 
 function Calculated({ detail }: { detail: AssessmentDetail }) {
   const { trust, modules } = detail;
-  const { contributions: rows, blockers, provisional } = explainTrust(detail);
-  const noThreatData = modules.some(item => item.module === "reputation" && item.risk_score === null);
+  const { contributions: rows } = explainTrust(detail);
   return (
     <>
-      <h3>{provisional ? "Geçici skor nasıl oluştu?" : "Bu puan nasıl oluştu?"}</h3>
-      {provisional && (
-        <>
-          <p>Bu puan eldeki sonuçlarla hesaplandı, veri tamamlanınca değişebilir. Riski olmayan modül hesaba katılmaz, sıfır risk sayılmaz. Eksik veya kısmi kalanlar:</p>
-          <Blockers items={blockers} label="Eksik modüller" />
-          {noThreatData && <p><strong>Dikkat:</strong> Tehdit kaynaklarından yeterli bilgi alınamadı. Puan gerçekte olduğundan iyi görünebilir.</p>}
-        </>
-      )}
+      <h3>Bu puan nasıl oluştu?</h3>
       {rows ? (
         <>
           <p>{rows[0].points > 0
