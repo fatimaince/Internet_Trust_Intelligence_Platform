@@ -7,7 +7,7 @@ function validScore(value: unknown) {
 
 const persistenceStates = new Set(["not_attempted", "saved", "failed", "conflict"]);
 function validIdentity(value: unknown) {
-  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(value);
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
 export async function analyzeReputation(target: string, signal: AbortSignal, assessmentId?: string) {
