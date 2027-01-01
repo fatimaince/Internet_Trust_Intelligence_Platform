@@ -18,7 +18,7 @@ Copy-Item .env.example .env
 
 ## 2. Veritabanı şeması
 
-Boş Supabase veritabanında `database/migrations/001_*.sql` ile `017_*.sql` arasındaki migration'ları sırayla uygulayın. İsterseniz boş veritabanında `database/all_migrations.sql` dosyasını bir kez çalıştırabilirsiniz.
+Boş Supabase veritabanında `database/migrations/001_*.sql` ile `018_*.sql` arasındaki migration'ları sırayla uygulayın. İsterseniz boş veritabanında `database/all_migrations.sql` dosyasını bir kez çalıştırabilirsiniz.
 
 Önceden migration uygulanmış veritabanında birleşik SQL dosyasının tamamını yeniden çalıştırmayın. Mevcut şemayı [database reference](database.md) ile karşılaştırıp yalnızca eksik migration'ları sırayla uygulayın.
 
@@ -74,7 +74,7 @@ Bu smoke test Infrastructure API'sini gerçek backend ve yapılandırılmış Su
 | Belirti | Olası neden / çözüm |
 |---|---|
 | `SUPABASE_URL` veya service-role eksik | `backend/.env` dosyasını kontrol edin. |
-| Tablolar veya kolonlar eksik | Migration 001–017'in doğru sırada uygulandığını doğrulayın; mevcut DB'de tüm birleşik dosyayı tekrar çalıştırmayın. |
+| Tablolar veya kolonlar eksik | Migration 001–018'in doğru sırada uygulandığını doğrulayın; mevcut DB'de tüm birleşik dosyayı tekrar çalıştırmayın. |
 | `Team Cymru ASN: 0/N IP` | DNS TXT sorguları ağ/ISP tarafından engelleniyor olabilir; `DNS_NAMESERVERS=1.1.1.1,8.8.8.8` deneyin. |
 | DNS `nxdomain` veya adres yok | Farklı bir canlı domain ile tekrar deneyin; domain'in DNS kayıtlarını kontrol edin. |
 | API 401 | `API_KEY` ve istemcideki `X-API-Key` değerlerini kontrol edin. |
