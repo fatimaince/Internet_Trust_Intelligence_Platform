@@ -54,7 +54,7 @@ def test_list_domain_analyses_rejects_invalid_domain(client):
 def test_get_domain_analysis_returns_404_when_missing(client):
     test_client, db = client
 
-    db.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = []
+    db.table.return_value.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value.data = []
 
     response = test_client.get(
         f"/api/domain/analyses/{uuid4()}"

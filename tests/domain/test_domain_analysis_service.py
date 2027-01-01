@@ -187,7 +187,7 @@ def test_confidence_score_rejects_invalid_coverage(coverage):
 def test_risk_values_returns_not_assessed_when_score_missing():
     result = service._risk_values({}, "success")
 
-    assert result == (None, None, "not_assessed")
+    assert result == (None, None, "not_assessable")
 
 
 def test_risk_values_returns_valid_values():
