@@ -111,6 +111,25 @@ describe("BehaviorWorkspace", () => {
     expect(screen.queryByText("0 ms")).toBeNull();
   });
 
+  it.each([
+    [403, null, "Erişim reddedildi"],
+    [503, null, "Hizmet geçici olarak kullanılamıyor"],
+    [null, "tls_certificate_invalid", "TLS sertifikası doğrulanamadı"],
+    [null, "collection_timeout", "HTTP toplama süresi doldu"],
+    [200, "body_limit", "1 MB sınırını aştı"],
+  ] as const)("explains HTTP scope %s %s", async (status, error, message) => {
+    vi.mocked(analyzeBehavior).mockResolvedValue({
+      ...result, collection_error: error,
+      collection_status: status == null ? "failed" : error ? "partial" : "success",
+      normalized_data: { ...result.normalized_data, status_code: status, page_title: null },
+    });
+    render(<BehaviorWorkspace initialTarget="example.test" />);
+    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    expect(await screen.findByText(new RegExp(message))).toBeTruthy();
+    expect(screen.getByText(/HTML meta etiketi kapsam dışıdır/)).toBeTruthy();
+    if (error === "body_limit") expect(screen.getByText("Belirlenemedi")).toBeTruthy();
+  });
+
   it("lists risk contributions first without mutating the response", async () => {
     const findings = [result.analysis.findings[0], {
       ...result.analysis.findings[0], code: "CSP_MISSING", title: "CSP eksik",

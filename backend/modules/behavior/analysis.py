@@ -7,6 +7,7 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Literal, Mapping
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -200,6 +201,12 @@ def _http_status(ctx: RuleContext) -> Outcome | None:
             f"Son HTTP yanıtı {status_code} ({status_class}) durum kodunu döndürdü. "
             "Bu yalnızca yanıt sınıfını açıklar; tek başına sitenin güvenilirliğini göstermez."
         )
+    elif status_code in (403, 503):
+        meaning = "erişim reddedildi" if status_code == 403 else "hizmet geçici olarak kullanılamıyor"
+        rationale = (
+            f"HTTP {status_code} ({status_class}) · {meaning}. Yalnızca alınan hata yanıtı "
+            "değerlendirildi. Normal sayfanın içeriği ve başlıkları farklı olabilir."
+        )
     elif status_class in {"4xx", "5xx"}:
         rationale = (
             f"Son HTTP yanıtı {status_code} ({status_class}) durum kodunu döndürdü. "
@@ -307,8 +314,8 @@ def _csp_missing(ctx: RuleContext) -> Outcome | None:
     if ctx.value("status_code") is None or ctx.value("has_csp") is not False:
         return None
     return Outcome(
-        "HTTP yanıtında Content-Security-Policy başlığı gözlenmedi. CSP eksikliği "
-        "tek başına kötü niyet kanıtı değildir.",
+        "HTTP yanıtında Content-Security-Policy başlığı gözlenmedi. HTML meta etiketiyle "
+        "tanımlanmış bir politika bu kontrolde değerlendirilmez. Bu sonuç tek başına kötü niyet kanıtı değildir.",
         basis=ctx.basis("has_csp", "csp_header"),
     )
 
@@ -355,10 +362,19 @@ def _redirects_observed(ctx: RuleContext) -> Outcome | None:
     if ctx.value("has_redirects") is not True:
         return None
     count = ctx.value("redirect_count")
+    changes = []
+    for index, hop in enumerate(ctx.cleaned_data["redirect_chain"]):
+        destination = urlsplit(hop["to"]).hostname
+        if destination and destination != urlsplit(hop["from"]).hostname:
+            changes.append(index)
+    note = f"{count} HTTP yönlendirme adımı gözlendi."
+    if changes:
+        note += f" {len(changes)} adımda farklı bir ana makine adına yönlendirme bildirildi."
     return Outcome(
-        f"Toplama sırasında {count} HTTP yönlendirme adımı gözlendi. Yönlendirmeler "
-        "canonical URL, giriş akışı veya başka normal yapılandırmalardan kaynaklanabilir.",
+        note + " Yönlendirme tek başına kötü niyet göstergesi değildir.",
         basis=ctx.basis("has_redirects", "redirect_count"),
+        affected=[f"redirect_chain[{index}]" for index in changes],
+        details={"host_change_indexes": changes} if changes else {},
     )
 
 

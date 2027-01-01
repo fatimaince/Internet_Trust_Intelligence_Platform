@@ -76,6 +76,12 @@ def test_normalized_model_rejects_non_finite_response_time(response_time):
     [
         (" MAX-AGE=00031536000 ; includeSubDomains ", "31536000"),
         ("max-age=0000", "0"),
+        ('max-age="00042"; includeSubDomains', "42"),
+        ('max-age="0"', "0"),
+        ('max-age="1"; MAX-age=2', None),
+        ('max-age="10', None),
+        ('extension="x;max-age=123;y"', None),
+        (r'max-age="3\1"', "31"),
         ("max-age=" + "9" * 5000, "9" * 5000),
         ("max-age=invalid", None),
         ("max-age=1; max-age=2", None),

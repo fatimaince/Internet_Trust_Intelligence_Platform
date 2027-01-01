@@ -8,7 +8,10 @@ Bu modül yalnızca veri toplar; risk analizi yapmaz.
 from __future__ import annotations
 
 import logging
+import ssl
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from uuid import UUID
 
 from pathlib import Path
@@ -38,12 +41,35 @@ MAX_REDIRECTS = 5
 MAX_BODY_SIZE = 1_000_000
 BODY_READ_CHUNK_SIZE = 64 * 1024
 DEFAULT_TIMEOUT = 10.0
+BODY_LIMIT = "Yanıt gövdesi 1 MB okuma sınırını aştı."
+TLS_ERROR = "tls_certificate_invalid"
+TIME_LIMIT = "collection_timeout"
+# Bound blocking DNS and HTTP work even if the OS resolver stalls.
+_workers = ThreadPoolExecutor(max_workers=8, thread_name_prefix="behavior-http")
 
 USER_AGENT = "InternetTrustIntelligenceBehaviorCollector/1.0"
 
 
+def _remaining(deadline: float) -> float:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise httpx.TimeoutException(TIME_LIMIT)
+    return left
+
+
+def _caused_by(exc: BaseException, kind: type[BaseException]) -> bool:
+    # httpcore and httpx wrap the original socket/TLS exceptions.
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, kind):
+            return True
+        exc = exc.__cause__
+    return False
+
+
 def _read_limited_body(
-    response: httpx.Response,
+    response: httpx.Response, deadline: float,
 ) -> tuple[bytes, bool]:
     """Yanıt gövdesini en fazla 1 MB okuyarak belleği korur."""
 
@@ -52,6 +78,7 @@ def _read_limited_body(
     truncated = False
 
     for chunk in response.iter_bytes(chunk_size=BODY_READ_CHUNK_SIZE):
+        _remaining(deadline)
         if not chunk:
             continue
 
@@ -110,6 +137,18 @@ def collect(
     except (AttributeError, TypeError, ValueError) as exc:
         raise ValueError("assessment_id geçerli, boş olmayan bir UUID olmalı") from exc
 
+    deadline = time.monotonic() + timeout
+    job = _workers.submit(_collect, target_value, assessment_id, deadline, max_redirects, transport)
+    try:
+        return job.result(timeout=max(0, deadline - time.monotonic()))
+    except TimeoutError:
+        job.cancel()
+        return _error_record(target_value, assessment_id, TIME_LIMIT)
+
+
+def _collect(target_value, assessment_id, deadline, max_redirects, transport):
+    if time.monotonic() >= deadline:
+        return _error_record(target_value, assessment_id, TIME_LIMIT)
     try:
         target = parse_target(target_value)
 
@@ -133,7 +172,7 @@ def collect(
     final_body = b""
     final_encoding = "utf-8"
 
-    body_truncated = False
+    body_read = False
 
     current_target = target
     transport = transport or HttpxPinnedTransport()
@@ -142,14 +181,25 @@ def collect(
         for hop in range(max_redirects + 1):
             start_time = time.perf_counter()
 
-            with transport.stream(
-                current_target,
-                timeout=timeout,
-                headers={
-                    "User-Agent": USER_AGENT,
-                    "Accept": "text/html,application/xhtml+xml,*/*",
-                },
-            ) as response:
+            with ExitStack() as stack:
+                def open_response(candidate):
+                    return stack.enter_context(transport.stream(
+                        candidate, timeout=_remaining(deadline),
+                        headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml,*/*"},
+                    ))
+
+                try:
+                    response = open_response(current_target)
+                except (httpx.ConnectError, ConnectionRefusedError) as exc:
+                    # Only a bare host and a refused initial TCP connection.
+                    # Never replay a URL, redirect, TLS failure or timeout over HTTP.
+                    if (hop or target.original.lower() != target.host
+                            or not _caused_by(exc, ConnectionRefusedError)):
+                        raise
+                    _remaining(deadline)
+                    current_target = parse_target(f"http://{target.host}/")
+                    response = open_response(current_target)
+                _remaining(deadline)
 
                 status_code = response.status_code
                 location = response.headers.get("location")
@@ -179,6 +229,7 @@ def collect(
                         errors.append("Yönlendirme hedefi reddedildi.")
                     else:
                         try:
+                            _remaining(deadline)
                             next_target = parse_target(next_url)
                         except InvalidTarget:
                             errors.append("Yönlendirme hedefi reddedildi.")
@@ -194,16 +245,15 @@ def collect(
                 final_encoding = response.encoding or "utf-8"
 
                 final_body, body_truncated = (
-                    _read_limited_body(response)
+                    _read_limited_body(response, deadline)
                 )
 
+                body_read = True
                 elapsed = time.perf_counter() - start_time
                 total_response_time += elapsed
 
                 if body_truncated:
-                    errors.append(
-                        "Yanıt gövdesi 1 MB okuma sınırına ulaştı."
-                    )
+                    errors.append(BODY_LIMIT)
 
                 break
 
@@ -214,7 +264,12 @@ def collect(
 
     except (httpx.HTTPError, InvalidTarget, OSError) as exc:
 
-        errors.append("HTTP isteği tamamlanamadı.")
+        if _caused_by(exc, ssl.SSLCertVerificationError):
+            errors.append(TLS_ERROR)
+        elif isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+            errors.append(TIME_LIMIT)
+        else:
+            errors.append("HTTP isteği tamamlanamadı.")
 
         logger.warning("Behavior collection failed (%s)", type(exc).__name__)
 
@@ -224,9 +279,8 @@ def collect(
     raw_data["redirect_chain"] = redirect_chain
 
     if final_status is not None:
-        raw_data["response_time_seconds"] = round(
-            total_response_time, 4
-        )
+        if body_read:
+            raw_data["response_time_seconds"] = round(total_response_time, 4)
 
         raw_data["https_enabled"] = (
             urlsplit(final_url).scheme.lower() == "https"

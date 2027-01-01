@@ -10,7 +10,7 @@ export function ResponseDetails({ result }: { result: BehaviorReport }) {
         <div className="behavior-overline">HTTP YANITI</div><h3>Yanıt bilgileri</h3>
         {data ? <dl className="behavior-definition-list">
           <dt>Content-Type</dt><dd>{data.content_type?.canonical ?? "Alınamadı"}</dd>
-          <dt>Sayfa başlığı</dt><dd>{data.status_code == null ? "—" : data.page_title || "Bulunamadı"}</dd>
+          <dt>Sayfa başlığı</dt><dd>{data.status_code == null ? "—" : data.page_title || (result.collection_status === "partial" ? "Belirlenemedi" : "Bulunamadı")}</dd>
         </dl> : (
           <p className="behavior-muted">Kayıtlı özet gösteriliyor. Ham başlıklar, sayfa başlığı ve yönlendirme adresleri saklanmaz.</p>
         )}

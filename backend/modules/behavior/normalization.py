@@ -186,7 +186,24 @@ def _normalize_hsts(value: str | None) -> tuple[str | None, str | None]:
 
     normalized_directives: list[str] = []
     max_ages: list[str | None] = []
-    for raw_directive in value.split(";"):
+    # RFC 6797 §6.1: semicolons inside quoted extensions are not separators.
+    directives = []
+    start = 0
+    quoted = escaped = False
+    for index, char in enumerate(value):
+        if escaped:
+            escaped = False
+        elif quoted and char == "\\":
+            escaped = True
+        elif char == '"':
+            quoted = not quoted
+        elif char == ";" and not quoted:
+            directives.append(value[start:index])
+            start = index + 1
+    if quoted:
+        return value, None
+    directives.append(value[start:])
+    for raw_directive in directives:
         directive = raw_directive.strip()
         if not directive:
             continue
@@ -195,6 +212,8 @@ def _normalize_hsts(value: str | None) -> tuple[str | None, str | None]:
         normalized_name = name.strip().lower()
         if normalized_name == "max-age":
             age = raw_value.strip() if separator else ""
+            if len(age) >= 2 and age.startswith('"') and age.endswith('"'):
+                age = re.sub(r"\\(.)", r"\1", age[1:-1])
             if age.isascii() and age.isdecimal():
                 canonical_age = age.lstrip("0") or "0"
                 max_ages.append(canonical_age)

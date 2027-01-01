@@ -344,3 +344,76 @@ def test_partial_redirect_preserves_observed_hop(mock_http):
     assert result["raw_data"]["status_code"] is None
     assert result["raw_data"]["redirect_count"] == 1
     assert result["sources"] == ["http_observation"]
+
+
+@pytest.mark.parametrize("value, retry", [
+    ("example.test", True), ("https://example.test", False),
+    ("example.test/path?token=private", False), ("http://example.test", False),
+])
+def test_fallback_only_on_bare_host_refusal(monkeypatch, value, retry):
+    from modules.behavior import targets
+
+    ports, calls = [], []
+
+    def resolve(host, port):
+        ports.append(port)
+        return ("8.8.8.8",)
+
+    class Refused:
+        @contextmanager
+        def stream(self, target, **kwargs):
+            calls.append(target.url)
+            if len(calls) == 1:
+                raise httpx.ConnectError("connect") from ConnectionRefusedError()
+            yield httpx.Response(200, content=b"", request=httpx.Request("GET", target.url))
+
+    monkeypatch.setattr(targets, "resolve_allowed_addresses", resolve)
+    record = collect_with_test_assessment(value, transport=Refused())
+    if retry:
+        assert calls == ["https://example.test/", "http://example.test/"]
+        assert ports == [443, 80]
+        assert record["raw_data"]["https_enabled"] is False
+    else:
+        assert len(calls) == 1 and record["collection_status"] == "failed"
+
+
+def test_fallback_rejects_changed_private_dns(monkeypatch):
+    import socket
+
+    calls = []
+
+    def resolve(host, port, **kwargs):
+        address = "8.8.8.8" if port == 443 else "127.0.0.1"
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
+
+    class Refused:
+        def stream(self, target, **kwargs):
+            calls.append(target.url)
+            raise ConnectionRefusedError()
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    result = collect_with_test_assessment("example.test", transport=Refused())
+    assert result["collection_status"] == "failed" and calls == ["https://example.test/"]
+
+
+def test_redirects_share_one_deadline(monkeypatch):
+    from types import SimpleNamespace
+    from modules.behavior import targets
+
+    clock = [0.0]
+    budgets = []
+    monkeypatch.setattr(collector, "time", SimpleNamespace(
+        monotonic=lambda: clock[0], perf_counter=lambda: clock[0],
+    ))
+    monkeypatch.setattr(targets, "resolve_allowed_addresses", lambda *_: ("8.8.8.8",))
+
+    class Slow:
+        @contextmanager
+        def stream(self, target, *, timeout, **kwargs):
+            budgets.append(timeout)
+            clock[0] += 6
+            yield httpx.Response(302, headers={"location": "/next"}, request=httpx.Request("GET", target.url))
+
+    result = collect_with_test_assessment("example.test", timeout=10, transport=Slow())
+    assert budgets == [10, 4]
+    assert result["error"] == collector.TIME_LIMIT and result["collection_status"] == "partial"
