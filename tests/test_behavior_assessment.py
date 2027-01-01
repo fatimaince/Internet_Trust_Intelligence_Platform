@@ -60,7 +60,8 @@ def test_single_execution_and_shared_assessment(pipeline, hsts, score):
     assert run.persistence_status == "saved" and run.data_quality == "sufficient"
     assert run.risk_score == row["risk_score"] == score
     assert run.score_model_version == row["score_model_version"] == "1.0"
-    assert run.confidence_score is run.error_code is None
+    assert run.confidence_score == row["confidence_score"] == 88  # timing not measured
+    assert run.error_code is None
     assert start <= run.started_at <= run.completed_at <= datetime.now(timezone.utc)
     public = run.model_dump_json()
     assert all(value not in public for value in ("private-", "example.test", row["source_id"], "raw_data"))
@@ -93,7 +94,8 @@ def test_degraded_observation_still_has_a_saved_record(pipeline, status, quality
     assert run.collection_ids == (UUID(pipeline.envelope.collection_id),)
     assert run.data_quality == quality and run.error_code == "collection_" + status
     assert run.persistence_status == "saved" and run.analysis_id == UUID(row["analysis_id"])
-    assert run.risk_score is run.confidence_score is None
+    assert run.risk_score is None
+    assert run.confidence_score == row["confidence_score"] == (63 if status == "partial" else None)
     assert run.score_model_version == "1.0"
     assert "private-" not in run.model_dump_json()
     pipeline.collect.assert_called_once()
@@ -111,7 +113,7 @@ def test_storage_failure_keeps_score_without_retry(pipeline, monkeypatch, error,
     save.assert_called_once()
     assert run.execution_status == "completed" and run.persistence_status == persistence
     assert run.error_code == code and run.analysis_id is None
-    assert run.risk_score == 0 and run.confidence_score is None
+    assert run.risk_score == 0 and run.confidence_score == 88
     assert run.collection_ids == (UUID(pipeline.envelope.collection_id),)
     assert run.finding_ids == run.evidence_ids == ()
     assert "private-" not in run.model_dump_json()
@@ -181,7 +183,57 @@ def test_unscored_success_is_not_zero_and_preserves_model_version(pipeline):
         started_at=start, completed_at=datetime.now(timezone.utc),
     )
     assert run.execution_status == "completed" and run.data_quality == "insufficient"
-    assert run.risk_score is run.confidence_score is None
+    assert run.risk_score is None and run.confidence_score == 88
     assert run.score_model_version == "v2-test"
     pipeline.collect.assert_called_once()
     pipeline.client.assert_not_called()
+
+
+def test_unmeasured_header_is_not_an_absent_header(pipeline):
+    raw = pipeline.envelope.raw_data
+    raw.update(content_type="text/html", response_time_seconds=0.0)
+    measured = behavior_analysis.run_behavior_analysis(TARGET, assessment_id=pipeline.assessment_id)
+    assert measured.risk_score == 5 and measured.confidence_score == 100
+    assert "CSP_MISSING" in measured.risk_contributions
+    del raw["security_headers"]["csp"]
+    unknown = behavior_analysis.run_behavior_analysis(TARGET, assessment_id=pipeline.assessment_id)
+    assert unknown.collection_status == "partial" and unknown.risk_score is None
+    assert unknown.confidence_score == 75 and unknown.features["has_csp"] is None
+    assert "CSP_MISSING" not in unknown.analysis.rules_evaluated
+    assert "CSP_MISSING" not in {item.code for item in unknown.analysis.findings}
+
+
+def test_redirect_only_does_not_imply_a_final_response(pipeline):
+    pipeline.envelope.collection_status = "partial"
+    pipeline.envelope.error = "redirect interrupted"
+    pipeline.envelope.raw_data = dict(empty_raw_data("behavior"), redirect_count=1, redirect_chain=[
+        {"from": "https://example.test", "to": "https://other.test", "status_code": 302},
+    ])
+    result = behavior_analysis.run_behavior_analysis(TARGET, assessment_id=pipeline.assessment_id)
+    assert result.confidence_score == 13 and result.risk_score is None
+    assert not result.confidence_checks.hsts and not result.confidence_checks.csp
+
+
+def test_only_linked_stored_ids_are_projected(pipeline):
+    db = pipeline.client.return_value
+    response = behavior_execution.execute_behavior(TARGET, assessment_id=pipeline.assessment_id)
+    repo = BehaviorResultRepository(db)
+    record = repo.get(response.analysis_id)
+    key = str(record.analysis_id)
+    db.store.update(findings=[], evidence=[])
+    for item in record.findings_snapshot:
+        finding, = db.table("findings").insert(dict(analysis_id=key, code=item.code)).execute().data
+        db.table("evidence").insert(dict(
+            analysis_id=key, finding_id=finding["id"], source_id=str(record.source_id),
+            description="private-text", raw={"secret": "private-body"},
+        )).execute()
+    response.references = repo.references(record)
+    now = datetime.now(timezone.utc)
+    run = build_behavior_module_run(response, assessment_id=record.assessment_id,
+                                    module_run_id=uuid4(), started_at=now, completed_at=now)
+    assert run.finding_ids == tuple(UUID(row["id"]) for row in db.store["findings"])
+    assert run.evidence_ids == tuple(UUID(row["id"]) for row in db.store["evidence"])
+    assert "private-text" not in response.model_dump_json()
+    assert "private-body" not in response.model_dump_json()
+    db.store["evidence"][0]["finding_id"] = str(uuid4())
+    assert repo.references(record) == ()

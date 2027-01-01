@@ -12,6 +12,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validat
 
 from common.envelope import CollectionStatus
 from modules.behavior.analysis import RULES, Category, Severity
+from modules.behavior.confidence import ConfidenceScore, Coverage
 from modules.behavior.scoring import RiskPoints, RiskScore, score_v1
 from modules.behavior.targets import BLOCKED_HOSTNAMES, BLOCKED_SUFFIXES, normalize_host
 
@@ -122,6 +123,8 @@ class BehaviorResultRecord(_RecordModel):
     rules_version: str = Field(pattern=r"^[0-9]+(\.[0-9]+)*$", max_length=32)
     rules_evaluated: tuple[RuleCode, ...]
     findings_snapshot: tuple[BehaviorFindingSnapshot, ...]
+    confidence_score: ConfidenceScore | None = None
+    confidence_checks: Coverage | None = None
     risk_score: RiskScore | None = None
     risk_contributions: dict[RuleCode, RiskPoints] | None = None
     score_model_version: Literal["1.0"] | None = None
@@ -155,6 +158,18 @@ class BehaviorResultRecord(_RecordModel):
             raise ValueError("Tekrarlanan kural veya bulgu kodu")
         if not set(codes).issubset(self.rules_evaluated):
             raise ValueError("Bulgu değerlendirilen kurallar arasında olmalı")
+        if self.confidence_checks is not None:
+            checks = self.confidence_checks
+            if (checks.score != self.confidence_score
+                    or checks.response != (self.observation.status_code is not None and self.collection_status != "failed")
+                    or checks.complete != (checks.response and self.collection_status == "success")
+                    or checks.timing != (checks.response and self.observation.response_time_seconds is not None)
+                    or checks.protocol != (checks.response and self.observation.https_enabled is not None)
+                    or checks.hsts != (self.derived_features.has_hsts is not None)
+                    or checks.csp != (self.derived_features.has_csp is not None)):
+                raise ValueError("Inconsistent HTTP coverage")
+        elif self.confidence_score is not None:
+            raise ValueError("Missing HTTP coverage")
         if self.score_model_version is None:
             if self.risk_score is not None or self.risk_contributions is not None:
                 raise ValueError("Sürümsüz eski kayıtta risk alanları boş olmalı")

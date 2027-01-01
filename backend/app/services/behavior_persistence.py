@@ -80,6 +80,8 @@ def build_behavior_record(
         }[result.collection_status],
         observation=observation,
         derived_features=derived,
+        confidence_score=result.confidence_score,
+        confidence_checks=result.confidence_checks,
         risk_score=result.risk_score,
         risk_contributions=result.risk_contributions,
         score_model_version=result.score_model_version,

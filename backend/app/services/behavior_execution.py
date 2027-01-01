@@ -34,7 +34,8 @@ def execute_behavior(
             if not source:
                 raise LookupError("HTTP observation source missing")
             source_id = UUID(str(source["id"]))
-        record = BehaviorResultRepository(client).save_result(result, source_id=source_id)
+        repository = BehaviorResultRepository(client)
+        record = repository.save_result(result, source_id=source_id)
     except BehaviorRecordConflict:
         result.persistence_status = "conflict"
         log.warning("Behavior kayıt kimliği çakıştı")
@@ -44,5 +45,6 @@ def execute_behavior(
         log.warning("Behavior kaydı doğrulanamadı")
     else:
         result.analysis_id = record.analysis_id
+        result.references = repository.references(record)
         result.persistence_status = "saved"
     return BehaviorAnalyzeResponse.model_validate(public_data(result.model_dump()))

@@ -20,7 +20,9 @@ def to_behavior_module_result(
     """
 
     risk_score = None
+    confidence_score = None
     if isinstance(analysis, BehaviorAnalyzeResponse):
+        confidence_score = analysis.confidence_score
         if analysis.collection_status == "success":
             risk_score = analysis.risk_score
         analysis = analysis.analysis
@@ -61,7 +63,7 @@ def to_behavior_module_result(
         module="behavior",
         entity=analysis.target,
         risk_score=risk_score,
-        confidence_score=None,
+        confidence_score=confidence_score,
         findings=shared_findings,
         analyzed_at=analysis.analyzed_at,
     )

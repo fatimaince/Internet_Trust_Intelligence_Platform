@@ -74,7 +74,7 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     assert all(r.assessment_id == detail.assessment_id and r.collection_ids for r in detail.modules)
     assert domain.analysis_id and infra.analysis_id and behavior.analysis_id
     assert infra.evidence_ids and infra.finding_ids
-    assert behavior.risk_score == 0 and behavior.confidence_score is None
+    assert behavior.risk_score == 0 and behavior.confidence_score == 100
     assert reputation.persistence_status == "saved" and reputation.analysis_id
     assert not reputation.evidence_ids
     assert len(client.db.store["reputation_results"]) == 1
@@ -101,6 +101,8 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     fetched = client.get(detail_url, headers=KEY)
     assert fetched.status_code == 200
     assert fetched.json()["assessment_id"] == str(detail.assessment_id)
+    saved_behavior = next(row for row in fetched.json()["modules"] if row["module"] == "behavior")
+    assert saved_behavior["confidence_score"] == behavior.confidence_score
     assert {row["module"] for row in fetched.json()["modules"]} == {"domain", "infrastructure", "behavior", "reputation"}
     history = client.get(PATH, headers=KEY, params={"limit": 10})
     assert history.status_code == 200 and len(history.json()) == 1

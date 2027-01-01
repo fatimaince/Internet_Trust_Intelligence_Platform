@@ -1,3 +1,4 @@
+import type { BehaviorReference } from "../behavior/types/api";
 import { request } from "../../services/api";
 import type { AssessmentModuleRun, Severity } from "../../types/integration";
 import { findingText } from "../reputation/components/findingText";
@@ -74,8 +75,22 @@ export async function loadModule(module: ModuleName, id: string, signal: AbortSi
     : await request<any>(`/api/reputation/analyses/${encodeURIComponent(id)}`, { signal });
   if (data?.analysis_id !== id) throw new Error("Foreign evidence response");
   const rows = list<RawFinding>(module === "behavior" ? data.analysis?.findings : data.module_result?.findings);
+  const findings = rows.map((row, index) => toFinding(module, row, index));
+  if (module === "behavior" && data.references?.length) {
+    let unlinked = 0;
+    for (const ref of list<BehaviorReference>(data.references)) {
+      const finding = findings.find(item => item.code === ref.code);
+      if (!finding) { unlinked += 1; continue; }
+      finding.key = "behavior-" + ref.finding_id;
+      if (ref.evidence_id) finding.evidence.push({
+        id: ref.evidence_id, source: "HTTP gözlemi", entity: safeText(data.target),
+        observedAt: data.analysis.observed_at, description: safeText(ref.description),
+      });
+    }
+    return { findings, detailed: true, sources: [], unlinked };
+  }
   return {
-    findings: rows.map((row, index) => toFinding(module, row, index)), detailed: false,
+    findings, detailed: false,
     sources: module === "reputation" ? list<string>(data.sources) : [], unlinked: 0,
   };
 }

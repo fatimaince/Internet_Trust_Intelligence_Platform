@@ -89,7 +89,7 @@ def test_service_uses_caller_assessment_id_and_runs_pipeline(monkeypatch):
 
     shared = to_behavior_module_result(result)
     assert shared.risk_score == result.risk_score == 0
-    assert shared.confidence_score is None
+    assert shared.confidence_score == result.confidence_score == 100
     assert shared.findings[0].evidence[0].source == "http_observation"
     assert result.analysis.target == "https://example.test/"
     assert result.analysis.observed_at == datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
@@ -431,13 +431,17 @@ def test_read_saved_by_either_id_without_new_collection_or_write(client, monkeyp
         saved = response.json()
         assert saved["analysis_id"] == row["analysis_id"] and saved["assessment_id"] == parent
         assert saved["collection_id"] == row["collection_id"] and saved["target"] == row["target"]
+        assert saved["confidence_score"] == row["confidence_score"] == 100
+        assert saved["confidence_checks"] == row["confidence_checks"]
         assert saved["risk_score"] == 0 and saved["score_model_version"] == "1.0"
         assert saved["analysis"]["findings"] and saved["normalized_data"] == row["observation"]
         assert all(s not in response.text for s in ("private", "hidden", "source_id", "page_title", "security_headers"))
     assert len(rows) == 2
     rows[0].update(risk_score=None, risk_contributions=None, score_model_version=None)
+    rows[0].pop("confidence_score")
+    rows[0].pop("confidence_checks")
     legacy = client.get("/api/behavior/analyses", params={"analysis_id": rows[0]["analysis_id"]})
-    assert legacy.json()["risk_score"] is None
+    assert legacy.json()["risk_score"] is legacy.json()["confidence_score"] is None
 
 
 def test_saved_behavior_requires_one_id_and_handles_read_errors(client, monkeypatch):

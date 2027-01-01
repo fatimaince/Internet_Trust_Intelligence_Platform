@@ -37,7 +37,7 @@ def execution(monkeypatch):
     monkeypatch.setattr(behavior_execution, "get_supabase", Mock(return_value=client))
     source_id = uuid4()
     lookup = Mock(return_value={"id": str(source_id)})
-    save = Mock(return_value=SimpleNamespace(analysis_id=uuid4()))
+    save = Mock(return_value=SimpleNamespace(analysis_id=uuid4(), confidence_checks=None))
     monkeypatch.setattr(behavior_execution.EvidenceSourceRepository, "get_by_code", lookup)
     monkeypatch.setattr(behavior_execution.BehaviorResultRepository, "save_result", save)
     return SimpleNamespace(
