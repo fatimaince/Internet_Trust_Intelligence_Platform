@@ -18,7 +18,7 @@ from tests.fakes import FakeClient
 from tests.infrastructure.fakes_dns import FakeTransport
 
 TABLES = ["evidence_sources", "analyses", "ip_addresses", "asn_records", "collection_errors",
-          "infrastructure_features", "findings", "evidence"]
+          "infrastructure_features", "findings", "evidence", "collection_envelopes"]
 ORIGIN = ('"13335 | 1.1.1.0/24 | AU | apnic | 2011-08-11"')
 ASN = '"13335 | US | arin | 2010-07-14 | CLOUDFLARENET, US"'
 
@@ -165,7 +165,7 @@ def test_run_analysis_uses_distinct_shared_assessment_id(monkeypatch):
     row = start(c)
     assessment_id = str(uuid4())
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
 
     collection_ids = run_analysis(
         c, good(), row["id"], "example.com", assessment_id=assessment_id
@@ -184,7 +184,7 @@ def test_run_analysis_generates_assessment_id_when_called_standalone(monkeypatch
     c = FakeClient(TABLES)
     row = start(c)
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
 
     collection_ids = run_analysis(c, good(), row["id"], "example.com")
 
@@ -202,7 +202,7 @@ def test_run_analysis_output_projects_into_shared_module_run(monkeypatch):
     row = start(c)
     assessment_id = uuid4()
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
 
     collection_ids = run_analysis(
         c, good(), row["id"], "example.com", assessment_id=assessment_id
@@ -239,7 +239,7 @@ def test_run_analysis_preserves_saved_collection_ids_when_later_persistence_fail
     row = start(c)
     assessment_id = uuid4()
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
 
     def fail_features(*args, **kwargs):
         raise RuntimeError("feature persistence failed")
@@ -261,7 +261,7 @@ def test_run_analysis_rejects_assessment_id_equal_to_local_analysis_id(monkeypat
     client = FakeClient(TABLES)
     row = start(client)
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
 
     collection_ids = run_analysis(
         client, good(), row["id"], "example.com", assessment_id=row["id"]
@@ -277,7 +277,7 @@ def test_run_analysis_returns_collection_ids_for_dns_partial_failure(monkeypatch
     client = FakeClient(TABLES)
     row = start(client)
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
     col = collector({
         ("example.com", "A"): DnsTimeout("timeout"),
         ("example.com", "AAAA"): DnsTimeout("timeout"),
@@ -298,7 +298,7 @@ def test_infrastructure_assessment_adapter_preserves_scores_and_real_references(
     row = start(client)
     assessment_id = uuid4()
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
 
     collection_ids = run_analysis(
         client, good(), row["id"], "example.com", assessment_id=assessment_id
