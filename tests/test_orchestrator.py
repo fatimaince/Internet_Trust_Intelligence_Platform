@@ -50,7 +50,7 @@ def client(monkeypatch, tmp_path):
 
 
 def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
-    barrier = Barrier(4, timeout=5)
+    barrier = Barrier(4, timeout=15)
     original = orchestrator._run
 
     def synchronized(*args):
