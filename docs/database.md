@@ -97,7 +97,7 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - Parent ve child kayıtları `persist_assessment_bundle` RPC'si içinde tek PostgreSQL transaction'ında yazılır; yarım bundle bırakılmaz.
 - Her iki tablo RLS ile korunur; `anon` ve `authenticated` erişimleri kapalıdır. Backend service-role kullanır.
 - `GET /api/assessments?limit=20` son özetleri; `GET /api/assessments/{assessment_id}` tek assessment ayrıntısını döndürür. Limit 1–100 aralığındadır.
-- Ortak Trust Engine v1 çalıştırılmışsa hesaplanan trust risk/score/confidence ve model sürümü parent kaydında saklanır. Puan hesaplanamıyorsa `not_assessable` durumu skor alanlarını boş tutar.
+- Trust Engine v1 yalnızca dört modülün tamamı başarılı, yeterli ve risk puanlı olduğunda hesaplanır; bir modül eksik/kısmi ise `not_assessable` ve boş skor alanları saklanır. Confidence dört modülün hepsinde mevcut değilse null kalır.
 
 
 ### Migration 017: Reputation sonuç geçmişi
