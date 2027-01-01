@@ -181,6 +181,9 @@ def test_one_collection_and_consistent_result(monkeypatch, scenario, status, cod
     assert response.collected_at == datetime.fromisoformat(record["collected_at"].replace("Z", "+00:00"))
     assert response.collected_at.utcoffset() == timedelta(0)
     assert response.score_model_version == scores.scoring_version
+    assert response.rules_version == analysis_args["analysis"].rules_version
+    assert response.sources == tuple(record["sources"])
+    assert response.analysis_id not in {response.assessment_id, response.collection_id}
     assert response.persistence_status == "not_attempted"
     assert response.error_code == code
     result = response.module_result
@@ -200,8 +203,11 @@ def test_none_builds_providers_and_generates_new_ids(monkeypatch):
     first = service.run_reputation_analysis(TARGET)
     second = service.run_reputation_analysis(TARGET, providers=None)
     assert factory.call_count == fake.lookup.call_count == 2
-    ids = {first.assessment_id, second.assessment_id, first.collection_id, second.collection_id}
-    assert len(ids) == 4 and all(isinstance(value, UUID) for value in ids)
+    ids = {
+        first.assessment_id, second.assessment_id, first.collection_id, second.collection_id,
+        first.analysis_id, second.analysis_id,
+    }
+    assert len(ids) == 6 and all(isinstance(value, UUID) for value in ids)
 
 
 def test_duplicate_normalized_names_fail_before_any_lookup(monkeypatch):
