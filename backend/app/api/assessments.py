@@ -2,8 +2,7 @@
 
 from hashlib import sha256
 import logging
-from threading import Lock
-from time import monotonic
+from uuid import UUID
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
@@ -12,19 +11,16 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.api.deps import get_app_settings, get_db, require_api_key
 from app.api.errors import api_error
 from app.core.config import Settings
-from app.database.repositories import AssessmentRepository
+from app.database.repositories import AssessmentAdmissionRepository, AssessmentRepository
 from app.schemas.assessment import AssessmentCreateRequest, AssessmentDetail, AssessmentSummary
 from app.services.orchestrator import execute_assessment
 from modules.domain.targets import normalize_domain
 
 router = APIRouter(prefix="/api/assessments", tags=["assessments"], dependencies=[Depends(require_api_key)])
 
-# Process-local admission and short replay window. Never cache submitted URLs.
-_lock = Lock()
-_active: dict[str, UUID | None] = {}
-_recent: dict[UUID, tuple[float, bytes, AssessmentDetail]] = {}
-_REPLAY_SECONDS = 300
-_MAX_REPLAYS = 256
+# PostgreSQL admission RPC coordinates every worker/instance. Only fingerprints,
+# normalized hostnames and assessment IDs are persisted, never submitted URLs.
+_ADMISSION_LEASE_SECONDS = 3600
 log = logging.getLogger(__name__)
 
 
@@ -85,39 +81,55 @@ def create_assessment(
         raise api_error(422, "invalid_target", "Geçerli bir domain veya HTTP(S) adresi girin.") from None
 
     response.headers["Cache-Control"] = "no-store"
-    key = body.idempotency_key
-    fingerprint = sha256(target.encode()).digest()
-    with _lock:
-        now = monotonic()
-        for expired in [k for k, (end, _, _) in _recent.items() if end <= now]:
-            del _recent[expired]
-        if key is not None and key in _recent:
-            _, previous, detail = _recent[key]
-            if previous != fingerprint:
-                raise api_error(409, "idempotency_conflict", "Anahtar farklı bir hedef için kullanıldı.")
-            return detail
-        if host in _active or (key is not None and key in _active.values()):
-            raise api_error(409, "assessment_active", "Analiz devam ediyor.")
-        if len(_active) >= settings.max_concurrent_analyses:
-            raise api_error(429, "capacity_exceeded", "Analiz kapasitesi dolu.", headers={"Retry-After": "30"})
-        _active[host] = key
+    key = str(body.idempotency_key) if body.idempotency_key is not None else None
+    fingerprint = sha256(target.encode("utf-8")).hexdigest()
+    admission = AssessmentAdmissionRepository(client)
+    try:
+        decision = admission.reserve(
+            host,
+            key,
+            fingerprint,
+            max_active=settings.max_concurrent_analyses,
+            lease_seconds=_ADMISSION_LEASE_SECONDS,
+        )
+    except Exception as exc:  # noqa: BLE001 - do not expose DB/RPC details
+        log.error("Assessment admission reservation failed")
+        raise api_error(
+            503, "assessment_admission_unavailable",
+            "Değerlendirme şu anda başlatılamıyor.",
+        ) from exc
 
+    outcome = decision["outcome"]
+    if outcome == "conflict":
+        raise api_error(409, "idempotency_conflict", "Anahtar farklı bir hedef için kullanıldı.")
+    if outcome == "active":
+        raise api_error(409, "assessment_active", "Bu hedef için analiz zaten devam ediyor.")
+    if outcome == "capacity":
+        raise api_error(429, "capacity_exceeded", "Analiz kapasitesi dolu.", headers={"Retry-After": "30"})
+    if outcome == "replay":
+        try:
+            previous = AssessmentRepository(client).get_detail(str(decision["assessment_id"]))
+        except Exception as exc:  # noqa: BLE001
+            log.error("Assessment idempotency replay lookup failed")
+            raise api_error(503, "assessment_history_unavailable",
+                            "Önceki değerlendirme sonucu şu anda okunamıyor.") from exc
+        if previous is None:
+            raise api_error(503, "assessment_history_unavailable",
+                            "Önceki değerlendirme kaydı bulunamadı.")
+        return previous
+
+    reservation_id = str(decision["reservation_id"])
     try:
         detail = execute_assessment(host, target, settings)
-        try:
-            AssessmentRepository(client).save(detail)
-        except Exception as exc:  # noqa: BLE001 - RPC is transactional; do not claim an unsaved history row
-            log.exception("Assessment sonucu kalıcı olarak kaydedilemedi")
-            raise api_error(
-                503, "assessment_storage_unavailable",
-                "Analiz tamamlandı ancak sonucu kalıcı olarak kaydedilemedi.",
-            ) from exc
-        if key is not None:
-            with _lock:
-                if len(_recent) >= _MAX_REPLAYS:
-                    del _recent[next(iter(_recent))]
-                _recent[key] = (monotonic() + _REPLAY_SECONDS, fingerprint, detail)
+        AssessmentRepository(client).save(detail, reservation_id=reservation_id)
         return detail
-    finally:
-        with _lock:
-            del _active[host]
+    except Exception as exc:  # noqa: BLE001 - avoid leaking URL, provider, or database details
+        try:
+            admission.release(reservation_id)
+        except Exception:
+            log.error("Assessment admission release failed")
+        log.error("Assessment execution or final persistence failed")
+        raise api_error(
+            503, "assessment_storage_unavailable",
+            "Değerlendirme tamamlandı ancak sonucu güvenli biçimde kaydedilemedi.",
+        ) from exc
