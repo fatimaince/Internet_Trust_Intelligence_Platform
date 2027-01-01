@@ -177,3 +177,43 @@ def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monk
     assert result.error_code == "analysis_failed"
     assert result.finding_ids == (UUID(persisted["finding_id"]),)
     assert result.evidence_ids == (UUID(persisted["evidence_id"]),)
+
+def test_execute_infrastructure_partial_collection_returns_partial_run(monkeypatch):
+    client = FakeClient(TABLES)
+    assessment_id = uuid4()
+    envelope = _envelope(assessment_id, status="partial")
+
+    def fake_partial_analysis(db, collector, analysis_id, domain, *, assessment_id, history_limit):
+        repo = AnalysisRepository(db)
+        repo.mark_running(analysis_id)
+        now = datetime.now(timezone.utc).isoformat()
+        repo.update(
+            analysis_id,
+            status="completed",
+            risk_score=12.0,
+            confidence_score=70.0,
+            score_model_version="1.0",
+            started_at=now,
+            completed_at=now,
+        )
+        return (envelope.collection_id,)
+
+    monkeypatch.setattr(execution, "run_analysis", fake_partial_analysis)
+    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
+
+    result = execution.execute_infrastructure(
+        client,
+        collector=object(),
+        target="example.com",
+        assessment_id=assessment_id,
+    )
+
+    assert result.execution_status == "partial"
+    assert result.collection_status == "partial"
+    assert result.data_quality == "partial"
+    assert result.persistence_status == "saved"
+    assert result.error_code == "collection_partial"
+    assert result.risk_score == 12.0
+    assert result.confidence_score == 70.0
+    assert result.score_model_version == "1.0"
+
