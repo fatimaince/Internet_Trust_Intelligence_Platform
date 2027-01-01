@@ -27,6 +27,39 @@ class BehaviorTransport(Protocol):
     ) -> ContextManager[httpx.Response]: ...
 
 
+class _DeadlineStream(httpcore.NetworkStream):
+    """Prevent a slow peer from resetting its timeout on each socket operation."""
+
+    def __init__(self, stream, deadline: float):
+        self.stream = stream
+        self.deadline = deadline
+
+    def _budget(self, timeout, error):
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise error("HTTP collection deadline reached")
+        return min(timeout, remaining) if timeout is not None else remaining
+
+    def read(self, max_bytes, timeout=None):
+        return self.stream.read(max_bytes, timeout=self._budget(timeout, httpcore.ReadTimeout))
+
+    def write(self, buffer, timeout=None):
+        self.stream.write(buffer, timeout=self._budget(timeout, httpcore.WriteTimeout))
+
+    def start_tls(self, ssl_context, server_hostname=None, timeout=None):
+        self.stream = self.stream.start_tls(
+            ssl_context, server_hostname=server_hostname,
+            timeout=self._budget(timeout, httpcore.ConnectTimeout),
+        )
+        return self
+
+    def get_extra_info(self, info):
+        return self.stream.get_extra_info(info)
+
+    def close(self):
+        self.stream.close()
+
+
 class _PinnedNetworkBackend(httpcore.NetworkBackend):
     """Tek bir hostname/port için doğrulanmış IP'lere TCP bağlantısı kurar."""
 
@@ -62,7 +95,12 @@ class _PinnedNetworkBackend(httpcore.NetworkBackend):
             )
 
         last_error = None
+        deadline = time.monotonic() + timeout if timeout is not None else None
         for address in self._addresses:
+            if deadline is not None:
+                timeout = deadline - time.monotonic()
+                if timeout <= 0:
+                    raise httpcore.ConnectTimeout("Connection budget exhausted")
             try:
                 stream = self._backend.connect_tcp(
                     address,
@@ -89,7 +127,7 @@ class _PinnedNetworkBackend(httpcore.NetworkBackend):
                 raise httpcore.ConnectError(
                     "Connected peer IP did not match the validated address"
                 )
-            return stream
+            return _DeadlineStream(stream, deadline) if deadline is not None else stream
 
         if last_error is not None:
             raise last_error
@@ -162,6 +200,7 @@ class HttpxPinnedTransport:
         timeout: float,
         headers: Mapping[str, str],
     ) -> Iterator[httpx.Response]:
+        deadline = time.monotonic() + timeout
         parts = urlsplit(target.url)
         port = parts.port or (443 if parts.scheme == "https" else 80)
         backend = _PinnedNetworkBackend(
@@ -181,6 +220,10 @@ class HttpxPinnedTransport:
             max_keepalive_connections=0,
         )
         request = httpx.Request("GET", target.url, headers=headers)
+        timeout = deadline - time.monotonic()
+        if timeout <= 0:
+            pool.close()
+            raise httpx.ConnectTimeout("HTTP collection deadline reached")
         core_request = httpcore.Request(
             method=request.method,
             url=httpcore.URL(

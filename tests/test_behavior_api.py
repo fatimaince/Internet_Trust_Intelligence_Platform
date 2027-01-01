@@ -457,3 +457,51 @@ def test_saved_behavior_requires_one_id_and_handles_read_errors(client, monkeypa
     monkeypatch.setattr(client.db, "table", unavailable)
     response = client.get(path, params={"analysis_id": new_uuid()})
     assert response.status_code == 503 and "private-db" not in response.text
+
+
+@pytest.mark.parametrize("status", [403, 503])
+def test_error_page_scope_and_quoted_hsts(client, observed_http, status):
+    calls = observed_http(status, {"strict-transport-security": 'max-age="3600"', "content-type": "text/plain"})
+    data = client.post("/api/behavior/analyze", json={"target": "example.test"}).json()
+    assert calls == ["https://example.test/"]
+    assert data["risk_score"] == 0 and data["features"]["has_hsts"] is True
+    finding = next(f for f in data["analysis"]["findings"] if f["code"] == "HTTP_STATUS_OBSERVED")
+    assert "hata yanıtı" in finding["rationale"]
+
+
+def test_certificate_failure_stays_private_and_never_falls_back(client, monkeypatch):
+    import ssl
+
+    calls = []
+    monkeypatch.setattr(targets, "resolve_allowed_addresses", lambda *_: ("8.8.8.8",))
+
+    def stream(self, target, **kwargs):
+        calls.append(target.url)
+        raise httpx.ConnectError("hidden") from ssl.SSLCertVerificationError("private-ca")
+
+    monkeypatch.setattr(collector.HttpxPinnedTransport, "stream", stream)
+    response = client.post("/api/behavior/analyze", json={"target": "example.test"})
+    assert calls == ["https://example.test/"]
+    assert response.json()["collection_error"] == "tls_certificate_invalid"
+    assert response.json()["risk_score"] is None and "private-ca" not in response.text
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_meta_does_not_supply_http_header_and_truncation_is_explicit(client, monkeypatch, extra):
+    monkeypatch.setattr(targets, "resolve_allowed_addresses", lambda *_: ("8.8.8.8",))
+
+    @contextmanager
+    def stream(self, target, **kwargs):
+        content = b'<meta http-equiv="Content-Security-Policy" content="default-src https:">'
+        yield httpx.Response(200, content=content.ljust(collector.MAX_BODY_SIZE + extra),
+                             headers={"content-type": "text/html", "strict-transport-security": "max-age=60"},
+                             request=httpx.Request("GET", target.url))
+
+    monkeypatch.setattr(collector.HttpxPinnedTransport, "stream", stream)
+    data = client.post("/api/behavior/analyze", json={"target": "example.test"}).json()
+    assert data["persistence_status"] == "saved" and data["features"]["has_csp"] is False
+    assert data["risk_score"] == (None if extra else 5)
+    if extra:
+        assert data["collection_error"] == "body_limit"
+        assert data["features"]["has_page_title"] is None
+        assert "HTML_PAGE_TITLE_MISSING" not in {item["code"] for item in data["analysis"]["findings"]}

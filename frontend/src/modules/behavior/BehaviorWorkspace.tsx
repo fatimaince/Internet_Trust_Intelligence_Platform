@@ -14,11 +14,27 @@ const collectionLabels: Record<string, string> = {
   failed: "HTTP yanıtı alınamadı",
 };
 
+function collectionNote(result: BehaviorReport) {
+  const status = result.normalized_data.status_code;
+  if (result.collection_error === "tls_certificate_invalid")
+    return "TLS sertifikası doğrulanamadı. Sertifika kontrolü atlanmadı ve HTTP’ye geçilmedi.";
+  if (result.collection_error === "collection_timeout")
+    return "HTTP toplama süresi doldu. Eksik gözlem için risk puanı hesaplanmadı.";
+  if (result.collection_error === "body_limit")
+    return "Yanıt gövdesi 1 MB sınırını aştı. Başlıklar gösteriliyor, kısmi sonuç için risk puanı hesaplanmadı.";
+  if (status === 403 || status === 503)
+    return `HTTP ${status} · ${status === 403 ? "Erişim reddedildi" : "Hizmet geçici olarak kullanılamıyor"}. Değerlendirme yalnızca bu hata yanıtını kapsar.`;
+  if (!result.snapshot && result.collection_error)
+    return "Hedefin herkese açık bir web adresi olduğunu kontrol edin. Eksik ölçümler değerlendirmeye alınmadı.";
+  return null;
+}
+
 export default function BehaviorWorkspace({ initialTarget = "", initialAssessmentId }: { initialTarget?: string; initialAssessmentId?: string }) {
   const [target, setTarget] = useState(initialTarget);
   const [result, setResult] = useState<BehaviorReport | null>(null);
   const [loading, setLoading] = useState<"analysis" | "saved" | null>(null);
   const busy = loading !== null;
+  const note = result && collectionNote(result);
   const [lookup, setLookup] = useState<BehaviorLookup>(initialAssessmentId ? "assessment_id" : "analysis_id");
   const [recordId, setRecordId] = useState(initialAssessmentId || "");
   const [readError, setReadError] = useState("");
@@ -158,7 +174,7 @@ export default function BehaviorWorkspace({ initialTarget = "", initialAssessmen
           </div>
 
           <RiskSummary result={result} />
-          {!result.snapshot && result.collection_error && <div className="behavior-collection-note">Hedefin herkese açık bir web adresi olduğunu kontrol edin. Eksik ölçümler değerlendirmeye alınmadı.</div>}
+          {note && <div className="behavior-collection-note">{note}</div>}
           <HttpMetrics result={result} />
           <ResponseDetails result={result} />
           <FindingsList result={result} />

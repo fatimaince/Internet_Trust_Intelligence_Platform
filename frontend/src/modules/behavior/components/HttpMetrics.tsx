@@ -16,7 +16,7 @@ export function HttpMetrics({ result }: { result: BehaviorReport }) {
       <Metric label="YÖNLENDİRME" value={(!data.redirect_count && (data.status_code == null || checks?.redirects === false)) ? "—" : String(data.redirect_count)} detail="Gözlenen yönlendirme" />
       <Metric label="HSTS" value={checks?.hsts === false ? "Veri yok" : result.snapshot ? presence(result.has_hsts) : hstsDuration(result.normalized_data)}
         detail={result.snapshot ? "Etkin HSTS politikası" : "Tarayıcının HTTPS kullanacağı süre"} />
-      <Metric label="CSP" value={checks?.csp === false ? "—" : result.snapshot ? presence(result.has_csp) : data.status_code == null ? "—" : presence(Boolean(result.normalized_data.security_headers.csp_header))} detail="Sayfanın yükleyebileceği kaynakları sınırlar" />
+      <Metric label="CSP (HTTP)" value={checks?.csp === false ? "—" : result.snapshot ? presence(result.has_csp) : data.status_code == null ? "—" : presence(Boolean(result.normalized_data.security_headers.csp_header))} detail="Yalnızca yanıt başlığı kontrol edilir. HTML meta etiketi kapsam dışıdır." />
     </div>
   );
 }

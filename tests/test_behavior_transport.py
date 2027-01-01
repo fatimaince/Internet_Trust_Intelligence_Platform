@@ -136,3 +136,21 @@ def test_httpcore_timeout_is_translated_to_httpx_timeout():
             headers={},
         ):
             pass
+
+
+def test_slow_peer_cannot_reset_deadline(monkeypatch):
+    from types import SimpleNamespace
+    from modules.behavior import transport
+
+    clock = [0.0]
+    monkeypatch.setattr(transport, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    raw = _FakeStream()
+    backend = _PinnedNetworkBackend("site.example", 443, ("8.8.8.8",), backend=_FakeBackend(raw))
+    connection = backend.connect_tcp("site.example", 443, timeout=2)
+    clock[0] = 1.0
+    assert connection.read(1, timeout=2) == b"H"
+    clock[0] = 2.0
+    with pytest.raises(httpcore.ReadTimeout):
+        connection.read(1, timeout=2)
+    connection.close()
+    assert raw.closed

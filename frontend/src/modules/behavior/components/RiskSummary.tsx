@@ -17,7 +17,7 @@ const riskReasons: Record<string, string> = {
   HTTPS_REDIRECT_DOWNGRADE: "Yönlendirme sırasında şifreli bağlantıdan HTTP’ye geçildi.",
   HTTPS_NOT_USED: "Son yanıt şifrelenmeden iletildi.",
   HSTS_NOT_EFFECTIVE: "Tarayıcı sonraki ziyaretlerde HTTPS kullanmaya zorlanmıyor.",
-  CSP_MISSING: "Sayfanın yükleyebileceği kodları sınırlayan CSP başlığı bulunamadı.",
+  CSP_MISSING: "HTML yanıtında CSP HTTP başlığı bulunamadı.",
 };
 
 export function RiskSummary({ result }: { result: BehaviorReport }) {

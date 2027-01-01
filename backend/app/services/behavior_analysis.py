@@ -13,7 +13,7 @@ from uuid import UUID
 from app.schemas.behavior import BehaviorAnalyzeResponse
 from common.envelope import CollectionEnvelope, new_uuid
 from modules.behavior.analysis import RULES, BehaviorAnalyzer, carry_behavior_analysis
-from modules.behavior.collector import collect
+from modules.behavior.collector import BODY_LIMIT, TIME_LIMIT, TLS_ERROR, collect
 from modules.behavior.confidence import coverage_v1
 from modules.behavior.feature_engineering import engineer_behavior_features
 from modules.behavior.normalization import normalize_behavior_data
@@ -55,11 +55,16 @@ def run_behavior_analysis(
             excluded.add("NO_REDIRECTS_OBSERVED")
         if excluded and not issues:
             issues.append("measurement_unavailable")
+    if envelope.error == BODY_LIMIT or envelope.error == TIME_LIMIT:
+        # A missing title in a prefix is not evidence that the page has none.
+        excluded.add("HTML_PAGE_TITLE_MISSING")
     if issues and status == "success":
         status = "partial"
     # The raw envelope error may contain exception text or request credentials.
     error = None if status == "success" else f"collection_{status}"
-    if issues:
+    if envelope.error in (TLS_ERROR, TIME_LIMIT, BODY_LIMIT) and status != "success":
+        error = "body_limit" if envelope.error == BODY_LIMIT else envelope.error
+    elif issues:
         error = ", ".join(issues)
     features = engineer_behavior_features(normalized)
     coverage = coverage_v1(status, normalized, envelope.raw_data, issues)
@@ -67,6 +72,8 @@ def run_behavior_analysis(
     analysis = BehaviorAnalyzer(rules=rules).analyze(
         normalized, target=envelope.target, observed_at=envelope.collected_at, features=features
     )
+    if "HTML_PAGE_TITLE_MISSING" in excluded and features["has_page_title"] is False:
+        features["has_page_title"] = None
     if not coverage.csp or not coverage.hsts:
         for header in ("csp", "hsts"):
             if not getattr(coverage, header):

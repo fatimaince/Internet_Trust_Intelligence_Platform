@@ -274,6 +274,7 @@ def test_redirect_chain_is_reported_with_count(cleaned_data):
     findings = _findings(cleaned_data)
 
     assert "REDIRECTS_OBSERVED" in findings
+    assert findings["REDIRECTS_OBSERVED"].details == {"host_change_indexes": [1]}
     assert "NO_REDIRECTS_OBSERVED" not in findings
     assert {item["feature"]: item["value"] for item in findings["REDIRECTS_OBSERVED"].basis}["redirect_count"] == 2
     assert "HTTPS_REDIRECT_DOWNGRADE" not in findings
