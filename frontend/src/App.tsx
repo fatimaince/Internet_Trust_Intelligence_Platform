@@ -723,7 +723,28 @@ export default function App() {
             <h2>{assessment.display_target}</h2>
             <p>Durum: {statusText(assessment.status)} · {assessment.modules.filter(m => m.execution_status === "completed").length}/4 tamamlandı</p>
             <p>Genel risk: {scoreText(assessment.trust.risk_score)} · Güven skoru: {scoreText(assessment.trust.trust_score)}</p>
-            {assessment.trust.status !== "calculated" && <p>Ortak skor henüz hesaplanmadı; modül puanları ayrı gösterilir.</p>}
+
+{assessment.trust.status === "not_assessable" && (
+  <p>
+    Ortak risk ve güven skoru hesaplanamadı.
+    Dört modülün de yeterli veriyle tamamlanması gerekiyor.
+    Mevcut modül sonuçları aşağıda gösterilmektedir.
+  </p>
+)}
+
+{assessment.trust.status === "not_calculated" && (
+  <p>Ortak skor henüz hesaplanmadı.</p>
+)}
+
+{assessment.trust.status === "calculated" && (
+  <p>
+    Veri güvenilirliği: {scoreText(assessment.trust.confidence_score)}
+    {" · "}
+    Skor modeli: {assessment.trust.score_model_version}
+    {" · "}
+    Her modülün ağırlığı: %25
+  </p>
+)}
             <div className="assessment-grid">
               {assessment.modules.map(m => <article key={m.module_run_id}>
                 <h3>{m.module.toUpperCase()}</h3>
