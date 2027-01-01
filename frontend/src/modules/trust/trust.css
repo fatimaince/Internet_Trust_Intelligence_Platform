@@ -1,0 +1,20 @@
+.trust-explanation {
+  margin-top: 18px; padding: 20px 22px; min-width: 0; overflow-wrap: anywhere;
+  color: var(--text); font-size: 14px; line-height: 1.6;
+  background: var(--panel); border: 1px solid var(--line-bright); border-radius: 14px;
+}
+.trust-explanation h3 { margin: 0 0 8px; font-size: 18px; }
+.trust-explanation p { margin: 0 0 10px; color: var(--text-soft); }
+.trust-explanation ul { margin: 14px 0; padding: 0; list-style: none; }
+.trust-explanation li { padding: 10px 0; border-top: 1px solid var(--line); }
+.trust-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.trust-row strong { min-width: 118px; }
+.trust-explanation li span { color: var(--text-soft); }
+.trust-row b { margin-left: auto; color: var(--warning); }
+.trust-track { height: 6px; margin-top: 8px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.trust-track i { display: block; height: 100%; border-radius: inherit; background: var(--warning); }
+.trust-explanation .trust-note { margin: 12px 0 0; font-size: 13px; }
+@media (max-width: 520px) {
+  .trust-explanation { padding: 18px 16px; }
+  .trust-row strong { flex-basis: 100%; }
+}

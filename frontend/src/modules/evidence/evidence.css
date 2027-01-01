@@ -1,0 +1,37 @@
+.shared-evidence {
+  margin-top: 18px; padding: 20px 22px; min-width: 0; overflow-wrap: anywhere;
+  color: var(--text); font-size: 14px; line-height: 1.6;
+  background: var(--panel); border: 1px solid var(--line-bright); border-radius: 14px;
+}
+.shared-evidence > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.shared-evidence h3 { margin: 0; font-size: 18px; }
+.shared-evidence h4 { margin: 6px 0 2px; font-size: 15px; }
+.shared-evidence p { margin: 6px 0 0; color: var(--text-soft); }
+.shared-evidence ul { margin: 0; padding: 0; list-style: none; }
+.evidence-filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.evidence-filters label { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-size: 13px; }
+.evidence-filters select {
+  min-height: 36px; padding: 0 10px; color: var(--text); background: var(--bg-raised);
+  border: 1px solid var(--line-bright); border-radius: 8px; font: inherit;
+}
+.evidence-findings { padding-top: 8px !important; }
+.evidence-findings > li { padding: 14px 0; border-top: 1px solid var(--line); }
+.evidence-findings > li:first-child { border-top: 0; }
+.evidence-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--text-soft); font-size: 13px; }
+.evidence-level { padding: 1px 9px; border: 1px solid currentColor; border-radius: 20px; font-size: 12px; font-weight: 650; }
+.level-critical, .level-high { color: var(--danger); }
+.level-medium { color: var(--warning); }
+.level-low { color: var(--blue); }
+.level-info { color: var(--text-soft); }
+.shared-evidence details { margin-top: 8px; }
+.shared-evidence summary { cursor: pointer; color: var(--cyan); }
+.shared-evidence details li { margin-top: 10px; padding-left: 14px; border-left: 2px solid var(--line-bright); }
+.shared-evidence time, .shared-evidence small { color: var(--text-soft); font-size: 12px; }
+.evidence-error { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--danger); border-radius: 10px; }
+.evidence-error p { margin: 0 0 10px; color: var(--text); }
+.evidence-error button {
+  min-height: 36px; padding: 0 14px; color: var(--cyan); background: transparent;
+  border: 1px solid var(--line-bright); border-radius: 8px; font: inherit; cursor: pointer;
+}
+.evidence-notes { margin-top: 14px !important; padding-top: 12px !important; border-top: 1px solid var(--line); color: var(--text-soft); font-size: 13px; }
+@media (max-width: 520px) { .shared-evidence { padding: 18px 16px; } }
