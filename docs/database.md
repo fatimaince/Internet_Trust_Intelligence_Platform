@@ -13,6 +13,10 @@
 | `findings` | Domain ve Infrastructure modüllerinin bulguları: kod, başlık, gerekçe, severity, kategori ve ayrıntılar |
 | `evidence` | Domain ve Infrastructure kanıtları: kaynak, bulgu, varlık, gözlem zamanı ve minimum ham veri |
 | `behavior_results` | Behavior modülünün normalize edilmiş gözlemi, türetilmiş feature'ları, kural bulguları ve skor kaydı |
+| `assessment_records` | Dört modülün ortak değerlendirmesine ait güvenli üst kayıt ve özet skor alanları |
+| `assessment_module_runs` | Assessment başına her modülün durum, skor ve gerçek kayıt kimlikleri snapshot'ı |
+| `reputation_results` | Reputation analizinin sürüm, skor, kaynak ve güvenli bulgu snapshot'ı |
+| `assessment_reservations` | Çoklu worker hedef rezervasyonu, idempotency ve lease durumu |
 
 ## İlişkiler ve kimlikler
 
@@ -82,6 +86,45 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - Modül/domain/tarih ve modül/durum/tarih sorguları için indeksler ekler.
 - Yeni Domain ve Infrastructure kayıtlarının servis katmanında modül belirtilerek oluşturulması gerekir.
 
+
+### Migration 016: ortak assessment geçmişi
+
+`016_assessment_history.sql`:
+
+- `assessment_records` tablosunda ortak assessment kimliği, normalize edilmiş hostname, hedef türü, terminal durum, TrustSummary alanları ve zamanlar saklanır.
+- `assessment_module_runs` tablosunda modül başına tek snapshot, yerel analysis/collection/finding/evidence kimlikleri, durumlar ve mevcut modül skorları saklanır.
+- Ham URL yolu, query string, fragment, ham collector verisi, exception metni veya sağlayıcı payload'u ortak geçmişe yazılmaz.
+- Parent ve child kayıtları `persist_assessment_bundle` RPC'si içinde tek PostgreSQL transaction'ında yazılır; yarım bundle bırakılmaz.
+- Her iki tablo RLS ile korunur; `anon` ve `authenticated` erişimleri kapalıdır. Backend service-role kullanır.
+- `GET /api/assessments?limit=20` son özetleri; `GET /api/assessments/{assessment_id}` tek assessment ayrıntısını döndürür. Limit 1–100 aralığındadır.
+- Ortak Trust Engine v1 çalıştırılmışsa hesaplanan trust risk/score/confidence ve model sürümü parent kaydında saklanır. Puan hesaplanamıyorsa `not_assessable` durumu skor alanlarını boş tutar.
+
+
+### Migration 017: Reputation sonuç geçmişi
+
+`017_reputation_results.sql`:
+
+- Her Reputation analizi için ayrı `analysis_id`, ortak `assessment_id` ve `collection_id` saklanır.
+- `target_host` alanında yalnızca doğrulanmış hostname/IP bulunur. URL yolu, query ve fragment kaydedilmez.
+- Kural ve skor motoru sürümleri, collection durumu, kaynak adları, risk-confidence skorları ve güvenli bulgu özeti saklanır.
+- Sağlayıcı ham yanıtları, API anahtarları, ham göstergeler ve ayrıntılı kanıt payload'ları bu tabloda tutulmaz.
+- RLS aktiftir; `anon` ve `authenticated` erişimleri kapalıdır. Backend service-role ile yazar ve okur.
+- `GET /api/reputation/history` ve `GET /api/reputation/analyses/{analysis_id}` geçmişi sunar.
+- Kayıt hatası analiz skorunu düşürmez; response `persistence_status=failed` ile bunu açıkça bildirir.
+
+
+### Migration 018: çoklu worker assessment admission
+
+`018_assessment_admission.sql`:
+
+- `assessment_reservations` tablosu hedef rezervasyonunu, isteğe bağlı idempotency anahtarını, hedef fingerprint'ini, durumunu ve lease zamanını saklar.
+- `reserve_assessment_admission` transaction-scoped advisory lock altında aktif hedef, idempotency ve global kapasite kararını atomik verir.
+- Aynı hedefte aynı anda yalnızca bir `running` rezervasyon olabilir. Kapasite sayımı da tüm worker/instance'lar için ortak veritabanından yapılır.
+- Aynı idempotency anahtarı + aynı fingerprint tamamlanmış sonucu beş dakika içinde replay eder; farklı fingerprint 409 conflict olur.
+- Bir saatlik lease süresi dolmuş worker rezervasyonları bir sonraki admission isteğinde `expired` olarak temizlenir.
+- `finalize_assessment_bundle`, assessment snapshot'ını ve rezervasyonun `completed` durumunu aynı PostgreSQL transaction'ında yazar.
+- API artık process-local `_active` / `_recent` kilitlerine dayanmaz. Yalnızca hedef hostname ve SHA-256 fingerprint saklanır; ham URL path/query/fragment saklanmaz.
+
 ## Ortak kararlar
 
 - **Erişim:** Backend, Supabase service-role anahtarıyla veri erişimi yapar. Tarayıcıdan doğrudan Supabase erişimi kapalıdır. RLS ve yetki iptalleri migration'larda uygulanır.
@@ -95,6 +138,6 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 
 ## Migration sırası ve birleştirme
 
-Güncel migration sırası `database/migrations/001 … 015` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
+Güncel migration sırası `database/migrations/001 … 018` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
 
 Migration'ları canlı Supabase'e uygulamadan önce mevcut veritabanındaki uygulanmış migration'lar kontrol edilmelidir. Birleştirilmiş SQL dosyasını tekrar çalıştırmak, her migration'ın idempotent olduğu varsayımına dayanarak yapılmamalıdır.
