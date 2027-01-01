@@ -22,12 +22,16 @@ from modules.reputation.analyzers.engine import (
 )
 
 
+# Doğrudan OpenPhish kanıtı için kayıt tam hedef URL ile eşleşmeli.
+TARGET = "https://example.com/login"
+
+
 @pytest.fixture
 def record():
     return CollectionEnvelope(
         assessment_id=str(uuid4()),
         module="reputation",
-        target="example.com",
+        target=TARGET,
         sources=[
             "virustotal",
             "openphish",
@@ -50,7 +54,7 @@ def record():
                 },
             ],
             "blacklist_matches": ["openphish"],
-            "phishing_indicators": ["fake_login"],
+            "phishing_indicators": [TARGET],
             "malware_indicators": [],
         },
     ).model_dump()
@@ -81,7 +85,7 @@ def test_analysis_preserves_collection_id(record):
 def test_analysis_preserves_target(record):
     result = analyze_reputation(record)
 
-    assert result.entity == "example.com"
+    assert result.entity == TARGET
 
 
 def test_analysis_preserves_collection_status(record):
@@ -103,7 +107,7 @@ def test_analysis_evaluates_all_rules_on_success(record):
         RULE_SEVERITIES
     )
 
-    assert len(result.rules_evaluated) == 9
+    assert len(result.rules_evaluated) == 10
 
 
 def test_analysis_generates_findings(record):

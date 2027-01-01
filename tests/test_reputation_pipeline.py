@@ -170,6 +170,7 @@ def test_reputation_pipeline_failed():
 
 def test_full_pipeline_with_malicious_target():
     assessment_id = str(uuid.uuid4())
+    target = "https://example.com/login"
 
     providers = [
         FakeProvider(
@@ -178,7 +179,7 @@ def test_full_pipeline_with_malicious_target():
                 provider="virustotal",
                 verdict="malicious",
                 threat_type="phishing",
-                phishing_indicators=["fake_login"],
+                phishing_indicators=[target],
             ),
         ),
         FakeProvider(
@@ -187,12 +188,13 @@ def test_full_pipeline_with_malicious_target():
                 provider="openphish",
                 verdict="malicious",
                 blacklist_matches=["openphish"],
+                phishing_indicators=[target],
             ),
         ),
     ]
 
     record = collect(
-        "example.com",
+        target,
         assessment_id,
         providers,
     )
@@ -203,7 +205,7 @@ def test_full_pipeline_with_malicious_target():
 
     assert isinstance(analysis, ReputationAnalysis)
     assert analysis.collection_status == "success"
-    assert analysis.entity == "example.com"
+    assert analysis.entity == target
 
     assert str(analysis.assessment_id) == assessment_id
 

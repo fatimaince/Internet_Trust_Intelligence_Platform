@@ -6,6 +6,7 @@ from collections import Counter
 from math import fsum
 from types import MappingProxyType
 
+from .context import direct_context
 from .config import ScoringConfig, confidence_limit
 from .models import (
     ConfidenceComponent, ConfidenceComponentName, ConfidenceScore,
@@ -50,6 +51,7 @@ def calculate_confidence(
     *,
     config: ScoringConfig | None = None,
 ) -> ConfidenceScore:
+    context = direct_context(context)
     weights = (config if config is not None else ScoringConfig()).confidence_weights
     # Context oluşturulurken sağlayıcı adları normalize edilir.
     returned = set(context.sources) or set(context.provider_verdicts)
@@ -91,7 +93,7 @@ def calculate_confidence(
             f"Kanıt kaynağı durumu: {provenance}." if evidence is not None
             else "Kanıt bağlamı sağlanmadı.",
         ),
-        "provider_diversity": (_diversity(count), f"{count} benzersiz kaynak."),
+        "provider_diversity": (_diversity(comparable), f"{comparable} kesin karar veren kaynak."),
     }
     total = fsum(getattr(weights, key) for key, (v, _) in values.items() if v is not None)
     components = []
@@ -110,7 +112,7 @@ def calculate_confidence(
     if count and expected and coverage is not None:
         coverage_loss = active["provider_coverage"] * (1.0 - coverage)
         diversity_loss = active["provider_diversity"] * max(
-            0.0, _diversity(len(expected)) - _diversity(count)
+            0.0, _diversity(comparable + len(expected) - count) - _diversity(comparable)
         )
         overlap = min(coverage_loss, diversity_loss)
 

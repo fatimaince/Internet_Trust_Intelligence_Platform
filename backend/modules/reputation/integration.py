@@ -10,6 +10,7 @@ from app.schemas.integration import Finding, ModuleResult
 from .analyzers.findings import ReputationAnalysis
 from .anomaly.snapshot import ReputationSnapshot
 from .evidence.generation import build_finding_evidence, safe_value
+from .scoring.context import direct_context, resolved_findings
 from .scoring.models import ReputationScores, ReputationScoringContext
 
 
@@ -45,7 +46,7 @@ def to_reputation_module_result(
 
     contributions = {c.code: c for c in scores.risk.contributions}
     findings = []
-    for finding in analysis.findings:
+    for finding in resolved_findings(analysis, context, direct_context(context)):
         evidence = build_finding_evidence(finding, context, history=history)
         code = finding.code
         if not re.fullmatch(r"REP_[A-Za-z0-9_][A-Za-z0-9_.-]{0,95}", code):

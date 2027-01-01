@@ -110,10 +110,10 @@ def run_reputation_analysis(
     if record.get("collection_id") != str(evidence.collection_id):
         raise ValueError("Evidence collection identity mismatch")
 
-    analysis = analyze_reputation(record, history=None)
     context = build_scoring_context(
         record, evidence_context=evidence, expected_providers=tuple(expected) or None,
     )
+    analysis = analyze_reputation(record, history=None, evidence_context=context.evidence_context)
     scores = score_reputation(analysis, context)
     result = to_reputation_module_result(analysis, context, scores, history=None)
     return ReputationAnalyzeResponse(

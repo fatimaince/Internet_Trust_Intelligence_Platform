@@ -17,6 +17,8 @@ from modules.reputation.scoring.context import build_scoring_context
 
 URL = "https://example.test/Pay?Key=Ab"
 OTHER = "https://example.test/download"
+IP = "8.8.8.8"
+CONTEXT = "REP_CONTEXT_ONLY"
 PHISH = "REP_PHISHING_DETECTED"
 MALWARE = "REP_MALWARE_DETECTED"
 BLACKLIST = "REP_BLACKLIST_MATCH"
@@ -35,7 +37,21 @@ def offline(monkeypatch):
     monkeypatch.setattr(requests.Session, "send", forbidden)
 
 
-def case(*results, evidence=True, extra_phishing=()):
+def urlhaus(verdict, *urls, **fields):
+    """Doğrudan URLhaus kanıtı çevrimiçi URL kaydı gerektirir."""
+    return ProviderResult("urlhaus", verdict, malware_indicators=list(urls),
+                          url_metadata={url: ("online", None) for url in urls}, **fields)
+
+
+def ip_events():
+    """Aynı IP için iki kaynağın birbirinden ayrı doğrudan kanıtı."""
+    return (
+        ProviderResult("virustotal", "unknown", malware_indicators=[IP]),
+        ProviderResult("abuseipdb", "unknown", blacklist_matches=["abuseipdb"]),
+    )
+
+
+def case(*results, evidence=True, extra_phishing=(), target=URL, two_step=False):
     """Toplu Analyzer bulgularını gerçek Builder'ın tekil gözlemleriyle eşleştir."""
     raw = {"indicators": [item.indicator() for item in results]}
     for field in ("blacklist_matches", "phishing_indicators", "malware_indicators"):
@@ -47,12 +63,14 @@ def case(*results, evidence=True, extra_phishing=()):
         assessment_id="a0000000-0000-4000-8000-000000000001",
         collection_id="c0000000-0000-4000-8000-000000000002",
         collected_at="2026-12-04T09:15:00Z",
-        module="reputation", target=URL, collection_status="success",
+        module="reputation", target=target, collection_status="success",
         sources=[item.provider for item in results], raw_data=raw,
     )
     record = envelope.model_dump()
     proof = build_evidence_context(envelope, results) if evidence else None
-    return analyze_reputation(record), build_scoring_context(record, evidence_context=proof)
+    # İki aşamalı eski kullanımda analyzer yalnızca ham kaydı görür.
+    analysis = analyze_reputation(record, evidence_context=None if two_step else proof)
+    return analysis, build_scoring_context(record, evidence_context=proof)
 
 
 def correlate(analysis, context, **options):
@@ -139,7 +157,7 @@ def test_single_and_multiple_verdicts_do_not_stack():
 
 def test_provider_names_alone_do_not_prove_independence():
     pair = case(ProviderResult("virustotal", "malicious"),
-                ProviderResult("urlhaus", "suspicious"))
+                ProviderResult("independent_feed", "suspicious"))
     assert included(correlate(*pair)) == [(MALICIOUS, 65)]
 
 
@@ -149,7 +167,7 @@ def test_shared_url_across_types_and_categories_forms_one_component():
         ProviderResult("openphish", "unknown", phishing_indicators=[URL]),
         ProviderResult("virustotal", "unknown", phishing_indicators=[URL],
                        malware_indicators=[URL]),
-        ProviderResult("urlhaus", "unknown", malware_indicators=[URL]),
+        urlhaus("unknown", URL),
     )
     rows = correlate(analysis, context)
     candidates = [r for r in rows if r.code in (PHISH, MALWARE)]
@@ -164,35 +182,80 @@ def test_shared_url_across_types_and_categories_forms_one_component():
     "https://example.test/Pay?key=Ab",
 ])
 def test_url_path_and_query_are_case_sensitive(other):
-    pair = case(
-        ProviderResult("virustotal", "unknown", phishing_indicators=[URL]),
-        ProviderResult("urlhaus", "unknown", malware_indicators=[other]),
-    )
-    rows = correlate(*pair)
-    assert included(rows) == sorted([(PHISH, 60), (MALWARE, 65)])
-    assert len({r.group for r in rows if r.included}) == 2
+    def evaluate(malware_url):
+        analysis, context = case(
+            ProviderResult("virustotal", "unknown", phishing_indicators=[URL]),
+            urlhaus("unknown", malware_url),
+        )
+        return {f.code for f in analysis.findings}, included(correlate(analysis, context))
+
+    codes, rows = evaluate(other)
+    assert MALWARE not in codes and CONTEXT in codes
+    assert rows == [(PHISH, 60)]
+    # Kontrol: yalnızca host yazımı farklıysa aynı hedeftir.
+    codes, rows = evaluate(URL.replace("example", "EXAMPLE"))
+    assert MALWARE in codes and CONTEXT not in codes
+    assert rows == [(MALWARE, 65)]
 
 
-def test_same_provider_and_same_text_do_not_merge_pulse_and_family():
-    pair = case(ProviderResult(
+def test_pulse_and_family_names_are_context_without_risk_events():
+    analysis, context = case(ProviderResult(
         "alienvault_otx", "unknown", phishing_indicators=["Delta"],
         malware_indicators=["Delta"],
     ))
-    rows = correlate(*pair)
-    assert included(rows) == sorted([(PHISH, 60), (MALWARE, 65)])
-    assert len({r.group for r in rows if r.included}) == 2
+    codes = {f.code for f in analysis.findings}
+    assert CONTEXT in codes and not codes & {PHISH, MALWARE}
+    rows = correlate(analysis, context)
+    assert included(rows) == []
+    assert all(r.points == 0 and r.reason.strip() for r in rows)
 
 
-def test_aggregate_finding_cannot_bridge_two_distinct_events():
-    # A'nın malware eşleşmesi B'nin phishing katkısını bastırmamalı.
+def test_other_url_in_the_same_feed_cannot_add_an_event():
     analysis, context = case(
         ProviderResult("openphish", "unknown", phishing_indicators=[URL, OTHER]),
-        ProviderResult("urlhaus", "unknown", malware_indicators=[URL]),
+        urlhaus("unknown", URL),
     )
-    assert sum(f.code == PHISH for f in analysis.findings) == 1
+    phishing, = [f for f in analysis.findings if f.code == PHISH]
+    assert phishing.basis["phishing_indicator_count"] == 1
     rows = correlate(analysis, context)
-    assert included(rows) == sorted([(MALWARE, 65), (PHISH, 60)])
+    assert included(rows) == [(MALWARE, 65)]
+    assert len({r.group for r in rows if r.code in (PHISH, MALWARE)}) == 1
+
+
+def test_distinct_events_on_the_same_ip_are_both_kept():
+    rows = correlate(*case(*ip_events(), target=IP))
+    assert included(rows) == sorted([(MALWARE, 65), (BLACKLIST, 30)])
     assert len({r.group for r in rows if r.included}) == 2
+
+
+@pytest.mark.parametrize("weights, winner", [
+    ({}, (MULTIPLE, 85)),
+    ({"malware": 95}, (MALWARE, 95)),
+    ({"blacklist": 95}, (BLACKLIST, 95)),
+])
+def test_agreed_malicious_verdict_counts_its_own_evidence_once(weights, winner):
+    # MULTIPLE iki kaynağın desteğini kullanır. Aynı destek ayrıca puan eklememeli.
+    analysis, context = case(
+        ProviderResult("virustotal", "malicious", malware_indicators=[IP]),
+        ProviderResult("abuseipdb", "malicious", blacklist_matches=["abuseipdb"]),
+        target=IP,
+    )
+    rows = correlate(analysis, context, config=ScoringConfig(risk_weights=RiskWeights(**weights)))
+    assert included(rows) == [winner]
+    assert {r.code for r in rows if r.points} == {MULTIPLE, MALWARE, BLACKLIST}
+    assert len({r.group for r in rows if r.points}) == 1
+
+
+def test_two_step_analysis_matches_the_verified_analysis():
+    results = (
+        ProviderResult("virustotal", "malicious", malware_indicators=[URL]),
+        ProviderResult("openphish", "malicious", phishing_indicators=[URL],
+                       blacklist_matches=["openphish"]),
+        urlhaus("malicious", URL),
+    )
+    rows = correlate(*case(*results))
+    assert included(rows) == [(MULTIPLE, 85)]
+    assert correlate(*case(*results, two_step=True)) == rows
 
 
 
@@ -201,7 +264,7 @@ def test_verified_chain_and_equal_weights_have_a_stable_winner():
     pair = case(
         ProviderResult("openphish", "malicious", phishing_indicators=[URL],
                        blacklist_matches=["openphish"]),
-        ProviderResult("urlhaus", "unknown", malware_indicators=[URL]),
+        urlhaus("unknown", URL),
     )
     rows = correlate(*pair)
     assert {r.code for r in rows} == {BLACKLIST, MALICIOUS, PHISH, MALWARE}
@@ -211,8 +274,8 @@ def test_verified_chain_and_equal_weights_have_a_stable_winner():
 
 def test_no_evidence_keeps_only_the_max_without_inventing_a_source():
     analysis, context = case(
-        ProviderResult("openphish", "unknown", phishing_indicators=[URL]),
-        ProviderResult("urlhaus", "unknown", malware_indicators=[OTHER]),
+        ProviderResult("virustotal", "unknown", phishing_indicators=[URL],
+                       malware_indicators=[URL]),
         evidence=False,
     )
     assert context.evidence_context is None
@@ -224,19 +287,18 @@ def test_no_evidence_keeps_only_the_max_without_inventing_a_source():
 
 def test_partial_evidence_preserves_two_proven_events_without_a_third_vote():
     analysis, context = case(
-        ProviderResult("openphish", "unknown", phishing_indicators=[URL]),
-        ProviderResult("urlhaus", "unknown", malware_indicators=[OTHER]),
-        extra_phishing=["https://unattributed.test/"],
+        *ip_events(), target=IP, extra_phishing=["https://unattributed.test/"],
     )
     assert context.evidence_context.provenance_status == "partial"
+    assert CONTEXT in {f.code for f in analysis.findings}
     rows = correlate(analysis, context)
-    assert included(rows) == sorted([(PHISH, 60), (MALWARE, 65)])
+    assert included(rows) == sorted([(MALWARE, 65), (BLACKLIST, 30)])
     assert len({r.group for r in rows if r.included}) == 2
 
 
 def test_deterministic_groups_ignore_input_order_and_preserve_inputs():
     feed = ProviderResult("openphish", "unknown", phishing_indicators=[URL, OTHER])
-    second = ProviderResult("urlhaus", "unknown", malware_indicators=[URL])
+    second = urlhaus("unknown", URL)
     analysis, context = case(feed, second)
     reversed_analysis, reversed_context = case(
         second, ProviderResult("openphish", "unknown", phishing_indicators=[OTHER, URL]),
@@ -244,6 +306,7 @@ def test_deterministic_groups_ignore_input_order_and_preserve_inputs():
     reversed_analysis.findings.reverse()
     before = analysis.model_dump(), context.model_dump()
     rows = correlate(analysis, context)
+    assert included(rows) == [(MALWARE, 65)]
     assert rows == correlate(analysis, context)
     assert rows == correlate(reversed_analysis, reversed_context)
     assert before == (analysis.model_dump(), context.model_dump())
@@ -271,23 +334,27 @@ def test_confirmed_contradiction_is_not_missing_evidence():
         correlate(analysis, context)
 
 
-def test_urlhaus_without_observed_url_has_one_blacklist_candidate():
-    item = ProviderResult("urlhaus", "unknown", blacklist_matches=["urlhaus", "a", "b"])
-    analysis, context = case(item)
+def test_urlhaus_labels_need_an_observed_url_and_form_one_candidate():
+    labels = ["urlhaus", "a", "b"]
+    analysis, context = case(urlhaus("unknown", blacklist_matches=labels))
     assert not context.malware_indicators
-    rows = correlate(analysis, context)
-    assert included(rows) == [(BLACKLIST, 30)]
-    assert sum(row.code == BLACKLIST for row in rows) == 1
+    assert BLACKLIST not in {f.code for f in analysis.findings}
+    assert included(correlate(analysis, context)) == []
+
+    rows = correlate(*case(urlhaus("unknown", URL, blacklist_matches=labels)))
+    assert included(rows) == [(MALWARE, 65)]
+    row, = [r for r in rows if r.code == BLACKLIST]
+    assert row.points == 30 and not row.included
 
 
 def test_urlhaus_label_order_and_repeats_do_not_split_one_event():
     def rows(labels):
-        item = ProviderResult("urlhaus", "malicious", blacklist_matches=labels)
+        item = urlhaus("malicious", URL, blacklist_matches=labels)
         return correlate(*case(item))
 
     original = rows(["urlhaus", "a", "b"])
     assert original == rows(["b", " A ", "urlhaus", "a", "b"])
-    assert {r.code for r in original} == {MALICIOUS, BLACKLIST}
+    assert {r.code for r in original} == {MALICIOUS, BLACKLIST, MALWARE}
     assert len({r.group for r in original}) == 1
     assert included(original) == [(MALICIOUS, 65)]
     assert any(r.code == BLACKLIST and r.points == 30 and not r.included for r in original)
@@ -328,7 +395,7 @@ def test_missing_support_cannot_erase_a_verified_finding_in_any_order(provenance
 def test_distinct_valid_provider_support_is_combined_without_a_second_vote():
     analysis, context = case(
         ProviderResult("virustotal", "suspicious"),
-        ProviderResult("urlhaus", "suspicious", malware_indicators=[URL]),
+        urlhaus("suspicious", URL),
     )
     code = "REP_SUSPICIOUS_VERDICT"
     combined = next(f for f in analysis.findings if f.code == code)

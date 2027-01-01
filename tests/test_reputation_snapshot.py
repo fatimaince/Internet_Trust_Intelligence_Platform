@@ -12,6 +12,41 @@ from modules.reputation.anomaly.snapshot import (
     ReputationSnapshot,
     snapshot_from_record,
 )
+from modules.reputation.evidence.builder import build_evidence_context
+from modules.reputation.providers import ProviderResult
+
+
+URL = "https://example.com/login"
+
+
+def verified_snapshot(phishing=(URL,)):
+    """Göstergeleri tam hedefle eşleşen, kaynağı doğrulanmış snapshot."""
+    results = [
+        ProviderResult("openphish", "malicious", phishing_indicators=list(phishing)),
+        ProviderResult(
+            "urlhaus", "malicious", blacklist_matches=["urlhaus"],
+            malware_indicators=[URL], url_metadata={URL: ("online", None)},
+        ),
+    ]
+    envelope = CollectionEnvelope(
+        assessment_id=str(uuid4()),
+        collection_id=str(uuid4()),
+        collected_at="2026-12-10T08:00:00Z",
+        module="reputation",
+        target=URL,
+        sources=[r.provider for r in results],
+        collection_status="success",
+        raw_data={
+            "indicators": [r.indicator() for r in results],
+            "blacklist_matches": ["urlhaus"],
+            "phishing_indicators": list(phishing),
+            "malware_indicators": [URL],
+        },
+    )
+    return snapshot_from_record(
+        envelope.model_dump(),
+        evidence_context=build_evidence_context(envelope, results),
+    )
 
 
 @pytest.fixture
@@ -132,34 +167,37 @@ def test_snapshot_provider_verdicts(record):
     }
 
 
-def test_snapshot_blacklist_matches(record):
-    snapshot = snapshot_from_record(record)
+def test_snapshot_blacklist_matches():
+    snapshot = verified_snapshot()
 
     assert "urlhaus" in snapshot.blacklist_matches
 
 
-def test_snapshot_phishing_indicators(record):
+def test_snapshot_phishing_indicators():
+    snapshot = verified_snapshot()
+
+    assert URL in snapshot.phishing_indicators
+
+
+def test_snapshot_malware_indicators():
+    snapshot = verified_snapshot()
+
+    assert URL in snapshot.malware_indicators
+
+
+def test_snapshot_excludes_unattributed_raw_labels(record):
     snapshot = snapshot_from_record(record)
 
-    assert "fake_login" in snapshot.phishing_indicators
+    assert snapshot.scope_version == "raw-v2"
+    assert snapshot.blacklist_matches == frozenset()
+    assert snapshot.phishing_indicators == frozenset()
+    assert snapshot.malware_indicators == frozenset()
 
 
-def test_snapshot_malware_indicators(record):
-    snapshot = snapshot_from_record(record)
+def test_snapshot_removes_duplicate_indicators():
+    snapshot = verified_snapshot(phishing=[URL, URL, URL])
 
-    assert "trojan" in snapshot.malware_indicators
-
-
-def test_snapshot_removes_duplicate_indicators(record):
-    record["raw_data"]["phishing_indicators"] = [
-        "fake_login",
-        "fake_login",
-        "fake_login",
-    ]
-
-    snapshot = snapshot_from_record(record)
-
-    assert len(snapshot.phishing_indicators) == 1
+    assert snapshot.phishing_indicators == frozenset({URL})
 
 
 def test_snapshot_normalizes_provider_names(record):

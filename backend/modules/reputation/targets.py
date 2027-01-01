@@ -87,3 +87,26 @@ def parse_target(value: str) -> Target:
         return Target(original=raw, type="ip", host=host)
     except ValueError:
         return Target(original=raw, type="domain", host=host)
+
+
+
+def url_key(value: str) -> tuple[str, str, int, str, str] | None:
+    """Compare host case-insensitively without stripping path/query slashes."""
+    try:
+        parts = urlsplit(value)
+        if parts.scheme not in {"http", "https"} or not parts.hostname or parts.username is not None:
+            return None
+        port = parts.port
+        if port is None:
+            port = 443 if parts.scheme == "https" else 80
+        return parts.scheme, _normalize_host(parts.hostname), port, parts.path or "/", parts.query
+    except (ValueError, UnicodeError):
+        return None
+
+
+def same_url(left: str, right: str) -> bool:
+    # Older stored targets may contain userinfo. Never strip it into a match.
+    if left == right and left.lower().startswith(("http://", "https://")):
+        return True
+    key = url_key(left)
+    return key is not None and key == url_key(right)

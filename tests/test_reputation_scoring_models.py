@@ -98,7 +98,7 @@ def test_result_preserves_metadata_and_normalizes_time_to_utc():
     assert scores.collection_status == "success"
     assert scores.observed_at == OBSERVED
     assert scores.observed_at.utcoffset() == timedelta(0)
-    assert scores.scoring_version == "1.0.0"
+    assert scores.scoring_version == "1.1.0"
     assert type(scores).model_validate_json(scores.model_dump_json()) == scores
 
 

@@ -30,7 +30,7 @@ def test_default_weights_and_version():
     )
 
     config = ScoringConfig()
-    assert config.scoring_version == "1.0.0"
+    assert config.scoring_version == "1.1.0"
     assert isinstance(config.risk_weights, RiskWeights)
     assert isinstance(config.confidence_weights, ConfidenceWeights)
     assert config.risk_weights.model_dump() == RISK

@@ -14,7 +14,8 @@ from modules.reputation.scoring.context import build_scoring_context
 from modules.reputation.scoring.models import ConfidenceScore
 
 
-PROVIDERS = ("virustotal", "urlhaus", "openphish", "alienvault_otx")
+# URLhaus kararı çevrimiçi URL kaydı ister. Burada yalnızca karar sayıları ölçülür.
+PROVIDERS = ("virustotal", "independent_feed", "openphish", "alienvault_otx")
 THREE = PROVIDERS[:3]
 H, M, S, U = "harmless", "malicious", "suspicious", "unknown"
 WEIGHTS = {
@@ -131,9 +132,9 @@ def test_consistency_uses_only_malicious_and_harmless(verdicts, expected):
 
 @pytest.mark.parametrize("verdicts, raw, final", [
     ((M, M, H), 260 / 3, 86.67),
-    ((H, H, U), 275 / 3, 91.67),
-    ((M, H, S), 80, 80),
-    ((M, H, U), 215 / 3, 71.67),
+    ((H, H, U), 260 / 3, 86.67),
+    ((M, H, S), 75, 75),
+    ((M, H, U), 200 / 3, 66.67),
 ])
 def test_only_final_confidence_is_rounded(verdicts, raw, final):
     result = confidence(context_for(verdicts))
@@ -143,19 +144,19 @@ def test_only_final_confidence_is_rounded(verdicts, raw, final):
 
 def test_returned_sources_and_known_verdicts_have_separate_denominators():
     result = confidence(context_for(
-        (H, H), sources=[" VirusTotal ", "virustotal", "URLHAUS", "openphish"],
+        (H, H), sources=[" VirusTotal ", "virustotal", "INDEPENDENT_FEED", "openphish"],
         provenance=None,
     ))
     components = parts(result)
     assert components["provider_coverage"].value == 1
     assert components["verdict_coverage"].value == pytest.approx(2 / 3)
-    assert components["provider_diversity"].value == 1
+    assert components["provider_diversity"].value == 0.5
     assert result.overlap_adjustment == 0
 
 
 def test_normalized_duplicates_never_make_known_count_exceed_returned_count():
-    context = context_for((M, H), expected=["urlhaus", " VirusTotal ", "VIRUSTOTAL"],
-                          sources=["urlhaus", " URLHAUS ", "virustotal"])
+    context = context_for((M, H), expected=["independent_feed", " VirusTotal ", "VIRUSTOTAL"],
+                          sources=["independent_feed", " INDEPENDENT_FEED ", "virustotal"])
     components = parts(confidence(context))
     assert components["provider_coverage"].value == 1
     assert components["verdict_coverage"].value == 1
@@ -168,7 +169,7 @@ def test_missing_legacy_sources_use_only_known_provider_names(sources):
     components = parts(result)
     assert components["provider_coverage"].value == pytest.approx(2 / 3)
     assert components["verdict_coverage"].value == 0.5
-    assert components["provider_diversity"].value == 0.5
+    assert components["provider_diversity"].value == 0
     assert components["verdict_consistency"].value is None
     assert result.overlap_adjustment == pytest.approx(6.25)
 
@@ -194,6 +195,15 @@ def test_diversity_saturates_and_only_applicable_providers_are_expected(count, d
         assert components["verdict_consistency"].value is None
         assert result.uncapped_score == 87.5
         assert result.score == 60
+
+
+@pytest.mark.parametrize("verdicts, diversity", [
+    ((M, M, H), 1), ((M, H, S), 0.5), ((H, H, U), 0.5), ((H, U, U), 0), ((S, S, S), 0),
+])
+def test_diversity_counts_only_malicious_and_harmless_sources(verdicts, diversity):
+    components = parts(confidence(context_for(verdicts)))
+    assert components["provider_coverage"].value == 1
+    assert components["provider_diversity"].value == diversity
 
 
 def test_partial_collection_corrects_only_the_shared_loss_then_caps():
@@ -272,7 +282,7 @@ def test_unknown_verdicts_are_not_harmless_even_with_complete_provenance(indicat
 def test_only_one_known_verdict_limits_confidence_despite_three_sources():
     result = confidence(context_for((S, U, U)))
     assert parts(result)["verdict_coverage"].value == pytest.approx(1 / 3)
-    assert result.uncapped_score == pytest.approx(475 / 6)
+    assert result.uncapped_score == pytest.approx(200 / 3)
     assert result.score == 60
 
 

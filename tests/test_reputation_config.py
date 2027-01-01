@@ -13,11 +13,11 @@ from modules.reputation.analyzers.config import (
 
 
 def test_rules_version():
-    assert RULES_VERSION == "1.0.0"
+    assert RULES_VERSION == "1.1.0"
 
 
 def test_rule_count():
-    assert len(RULE_SEVERITIES) == 9
+    assert len(RULE_SEVERITIES) == 10
 
 
 def test_all_rules_have_reputation_prefix():
@@ -52,6 +52,7 @@ def test_threshold_is_positive_integer():
         ("REP_MALWARE_DETECTED", "high"),
         ("REP_VERDICT_CONFLICT", "info"),
         ("REP_INSUFFICIENT_DATA", "info"),
+        ("REP_CONTEXT_ONLY", "info"),
         ("REP_PARTIAL_COLLECTION", "info"),
     ],
 )

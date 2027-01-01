@@ -13,6 +13,8 @@ from ..analyzers.findings import ReputationFinding
 from ..anomaly.snapshot import ReputationSnapshot
 from ..scoring.models import ReputationScoringContext
 from ..targets import parse_target
+from ..scoring.context import direct_context
+from .evaluation import CONTEXT_CODE, direct_observation, scope_version
 from .builder import VALUE_TYPE_MAPPING
 
 COLLECTION = "reputation_collection"
@@ -138,6 +140,8 @@ def _history(finding, context, history):
         when = datetime.fromisoformat(str(basis["previous_observed_at"]))
     if when is not None and (when.tzinfo is None or when >= context.observed_at):
         raise ValueError("Invalid previous observation time")
+    if snapshot and snapshot.scope_version != scope_version(context.evidence_context):
+        raise ValueError("Historical snapshot scope mismatch")
     if snapshot and (
         snapshot.collection_id != previous or snapshot.entity != context.entity
         or snapshot.observed_at != when or snapshot.collection_status == "failed"
@@ -222,7 +226,7 @@ def build_finding_evidence(
         raise ValueError("Finding entity mismatch")
     _check_context(context)
     code = finding.code
-    if code not in VERDICTS and code not in CATEGORIES and code not in QUALITY:
+    if code not in VERDICTS and code not in CATEGORIES and code not in QUALITY and code != CONTEXT_CODE:
         return []
     entity = safe_value(context.entity)
     items: list[EvidenceItem] = []
@@ -233,6 +237,35 @@ def build_finding_evidence(
             description=description[:300], raw=raw,
             severity="info" if historical else finding.severity,
         ))
+
+    if code == CONTEXT_CODE:
+        evidence = context.evidence_context
+        if evidence:
+            summaries = set()
+            for provider in evidence.providers:
+                if not _source(provider.provider):
+                    continue
+                for obs in provider.observations:
+                    if direct_observation(obs, evidence):
+                        continue
+                    if obs.scope == "campaign_context":
+                        message = "Kampanya raporunda ilişki var. Doğrudan hedef tespiti yok."
+                    elif obs.activity == "offline":
+                        message = "Geçmiş URL kaydı çevrimdışı. Güncel tehdit olarak sayılmadı."
+                    elif obs.scope == "hosted_content":
+                        message = "Aynı sunucuda farklı bir URL kaydı bulundu."
+                    else:
+                        message = "Kaydın hedefle ilişkisi veya güncelliği doğrulanamadı."
+                    summaries.add((provider.provider, message))
+            for source, message in sorted(summaries):
+                emit(source, message, {"scope_context": True})
+        if not items:
+            emit(COLLECTION, "Doğrulanmamış ek kayıtlar puanlanmadı.", {})
+        if len(items) > MAX_ITEMS:
+            omitted = len(items) - MAX_ITEMS + 1
+            items = items[:MAX_ITEMS - 1]
+            emit(COLLECTION, "Ek bağlamsal kayıtlar.", {"omitted_count": omitted})
+        return items
 
     if code in QUALITY:
         if str(finding.basis.get("current_collection_id", context.collection_id)) != str(context.collection_id):
@@ -248,6 +281,7 @@ def build_finding_evidence(
                  {"collection_status": context.collection_status})
         return items
 
+    context = direct_context(context)
     snapshot = None
     previous_time = None
     comparison = {}

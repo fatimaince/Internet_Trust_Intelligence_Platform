@@ -1,6 +1,7 @@
 """Reputation modülü için özellik çıkarma işlemleri."""
 
 from collections import Counter
+from collections.abc import Mapping
 from typing import Any
 
 from .cleaner import clean_reputation_raw_data
@@ -68,6 +69,15 @@ def extract_features_from_cleaned(
             continue
 
         provider_verdicts[provider] = verdict
+
+    return summarize_verdicts(provider_verdicts, data)
+
+
+def summarize_verdicts(
+    provider_verdicts: Mapping[str, str],
+    data: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Normalize edilmiş kararları ve gösterge listelerini özetler."""
 
     # Kararların dağılımını hesapla.
     verdict_counts = Counter(provider_verdicts.values())

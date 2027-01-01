@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any, get_args
 
 from common.envelope import CollectionStatus
@@ -51,6 +52,115 @@ def _create_finding(
         providers=providers or [],
         basis=basis or {},
         is_anomaly=False,
+    )
+
+
+def malicious_finding(
+    entity: str, malicious_providers: list[str], provider_count: int,
+    malicious_ratio: float | None,
+) -> ReputationFinding | None:
+    """Use the same labels, severity and basis after evidence filtering."""
+    malicious_count = len(malicious_providers)
+    if malicious_count >= MULTIPLE_MALICIOUS_THRESHOLD:
+        return _create_finding(
+            code="REP_MULTIPLE_MALICIOUS",
+            title="Multiple malicious verdicts",
+            category="indicator",
+            rationale=(
+                f"{malicious_count} reputation providers "
+                "reported malicious verdicts."
+            ),
+            entity=entity,
+            providers=malicious_providers,
+            basis={
+                "malicious_count": malicious_count,
+                "provider_count": provider_count,
+                "malicious_ratio": malicious_ratio,
+            },
+        )
+
+    elif malicious_count > 0:
+        return _create_finding(
+            code="REP_MALICIOUS_VERDICT",
+            title="Malicious provider verdict",
+            category="indicator",
+            rationale=(
+                f"{malicious_count} reputation provider(s) "
+                "reported a malicious verdict."
+            ),
+            entity=entity,
+            providers=malicious_providers,
+            basis={
+                "malicious_count": malicious_count,
+                "provider_count": provider_count,
+                "malicious_ratio": malicious_ratio,
+            },
+        )
+    return None
+
+
+def suspicious_finding(
+    entity: str, providers: list[str], ratio: float | None,
+) -> ReputationFinding:
+    return _create_finding(
+        code="REP_SUSPICIOUS_VERDICT",
+        title="Suspicious provider verdict",
+        category="indicator",
+        rationale=f"{len(providers)} reputation provider(s) reported suspicious activity.",
+        entity=entity,
+        providers=providers,
+        basis={"suspicious_count": len(providers), "suspicious_ratio": ratio},
+    )
+
+
+# Gösterge kuralları: alan, sayaç, başlık ve açıklama.
+INDICATOR_RULES = {
+    "REP_BLACKLIST_MATCH": (
+        "blacklist_matches", "blacklist_match_count",
+        "Blacklist match detected", "blacklist match(es) were identified.",
+    ),
+    "REP_PHISHING_DETECTED": (
+        "phishing_indicators", "phishing_indicator_count",
+        "Phishing indicators detected", "phishing indicator(s) were identified.",
+    ),
+    "REP_MALWARE_DETECTED": (
+        "malware_indicators", "malware_indicator_count",
+        "Malware indicators detected", "malware indicator(s) were identified.",
+    ),
+}
+
+
+def indicator_finding(
+    entity: str, code: str, count: int, values: Sequence[str],
+) -> ReputationFinding:
+    """Use the same labels and basis before and after evidence filtering."""
+    field, counter, title, description = INDICATOR_RULES[code]
+    basis: dict[str, Any] = {counter: count}
+    if field == "blacklist_matches":
+        basis[field] = list(values)
+    return _create_finding(
+        code=code,
+        title=title,
+        category="indicator",
+        rationale=f"{count} {description}",
+        entity=entity,
+        basis=basis,
+    )
+
+
+def insufficient_data_finding(
+    entity: str, features: Mapping[str, Any],
+) -> ReputationFinding:
+    return _create_finding(
+        code="REP_INSUFFICIENT_DATA",
+        title="Insufficient reputation data",
+        category="data_quality",
+        rationale="No known reputation verdicts are available.",
+        entity=entity,
+        basis={
+            "provider_count": features["provider_count"],
+            "unknown_count": features["unknown_count"],
+        },
     )
 
 
@@ -132,132 +242,26 @@ def evaluate_reputation_rules(
     # RULE 1-2: Zararlı kaynak kararları.
     # Tek kaynak ve çoklu kaynak kuralları birbirini dışlar.
 
-    if malicious_count >= MULTIPLE_MALICIOUS_THRESHOLD:
-        findings.append(
-            _create_finding(
-                code="REP_MULTIPLE_MALICIOUS",
-                title="Multiple malicious verdicts",
-                category="indicator",
-                rationale=(
-                    f"{malicious_count} reputation providers "
-                    "reported malicious verdicts."
-                ),
-                entity=entity,
-                providers=malicious_providers,
-                basis={
-                    "malicious_count": malicious_count,
-                    "provider_count": features["provider_count"],
-                    "malicious_ratio": features["malicious_ratio"],
-                },
-            )
-        )
-
-    elif malicious_count > 0:
-        findings.append(
-            _create_finding(
-                code="REP_MALICIOUS_VERDICT",
-                title="Malicious provider verdict",
-                category="indicator",
-                rationale=(
-                    f"{malicious_count} reputation provider(s) "
-                    "reported a malicious verdict."
-                ),
-                entity=entity,
-                providers=malicious_providers,
-                basis={
-                    "malicious_count": malicious_count,
-                    "provider_count": features["provider_count"],
-                    "malicious_ratio": features["malicious_ratio"],
-                },
-            )
-        )
+    malicious = malicious_finding(
+        entity, malicious_providers, features["provider_count"], features["malicious_ratio"],
+    )
+    if malicious is not None:
+        findings.append(malicious)
 
     # RULE 3: Şüpheli kaynak kararı.
 
     if suspicious_count > 0:
-        findings.append(
-            _create_finding(
-                code="REP_SUSPICIOUS_VERDICT",
-                title="Suspicious provider verdict",
-                category="indicator",
-                rationale=(
-                    f"{suspicious_count} reputation provider(s) "
-                    "reported suspicious activity."
-                ),
-                entity=entity,
-                providers=suspicious_providers,
-                basis={
-                    "suspicious_count": suspicious_count,
-                    "suspicious_ratio": features["suspicious_ratio"],
-                },
-            )
-        )
+        findings.append(suspicious_finding(
+            entity, suspicious_providers, features["suspicious_ratio"],
+        ))
 
-    # RULE 4: Kara liste eşleşmesi.
+    # RULE 4-6: Kara liste, phishing ve malware göstergeleri.
 
-    blacklist_count = features["blacklist_match_count"]
-
-    if blacklist_count > 0:
-        findings.append(
-            _create_finding(
-                code="REP_BLACKLIST_MATCH",
-                title="Blacklist match detected",
-                category="indicator",
-                rationale=(
-                    f"{blacklist_count} blacklist match(es) "
-                    "were identified."
-                ),
-                entity=entity,
-                basis={
-                    "blacklist_match_count": blacklist_count,
-                    "blacklist_matches": list(
-                        cleaned_data["blacklist_matches"]
-                    ),
-                },
-            )
-        )
-
-    # RULE 5: Phishing göstergeleri.
-
-    phishing_count = features["phishing_indicator_count"]
-
-    if phishing_count > 0:
-        findings.append(
-            _create_finding(
-                code="REP_PHISHING_DETECTED",
-                title="Phishing indicators detected",
-                category="indicator",
-                rationale=(
-                    f"{phishing_count} phishing indicator(s) "
-                    "were identified."
-                ),
-                entity=entity,
-                basis={
-                    "phishing_indicator_count": phishing_count,
-                },
-            )
-        )
-
-    # RULE 6: Malware göstergeleri.
-
-    malware_count = features["malware_indicator_count"]
-
-    if malware_count > 0:
-        findings.append(
-            _create_finding(
-                code="REP_MALWARE_DETECTED",
-                title="Malware indicators detected",
-                category="indicator",
-                rationale=(
-                    f"{malware_count} malware indicator(s) "
-                    "were identified."
-                ),
-                entity=entity,
-                basis={
-                    "malware_indicator_count": malware_count,
-                },
-            )
-        )
+    for code, (field, counter, _, _) in INDICATOR_RULES.items():
+        if features[counter] > 0:
+            findings.append(indicator_finding(
+                entity, code, features[counter], cleaned_data[field],
+            ))
 
     # RULE 7: Kaynaklar arasında karar çelişkisi.
 
@@ -285,21 +289,7 @@ def evaluate_reputation_rules(
     # RULE 8: Yetersiz veri.
 
     if known_count == 0:
-        findings.append(
-            _create_finding(
-                code="REP_INSUFFICIENT_DATA",
-                title="Insufficient reputation data",
-                category="data_quality",
-                rationale=(
-                    "No known reputation verdicts are available."
-                ),
-                entity=entity,
-                basis={
-                    "provider_count": features["provider_count"],
-                    "unknown_count": features["unknown_count"],
-                },
-            )
-        )
+        findings.append(insufficient_data_finding(entity, features))
 
     # RULE 9: Kısmen tamamlanan veri toplama işlemi.
 

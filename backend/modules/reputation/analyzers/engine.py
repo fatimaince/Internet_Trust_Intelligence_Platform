@@ -15,6 +15,8 @@ from ..anomaly.snapshot import (
     snapshot_from_cleaned,
 )
 
+from ..evidence.evaluation import CONTEXT_CODE, FIELDS, applicable, check_identity, contextual_sources
+from ..evidence.models import ReputationEvidenceContext
 from ..cleaner import clean_reputation_raw_data
 from ..feature_engineering import extract_features_from_cleaned
 
@@ -71,6 +73,7 @@ def analyze_reputation(
     record: dict[str, Any],
     *,
     history: Iterable[ReputationSnapshot] | None = None,
+    evidence_context: ReputationEvidenceContext | None = None,
     anomaly_config: AnomalyConfig | None = None,
 ) -> ReputationAnalysis:
     """
@@ -97,7 +100,11 @@ def analyze_reputation(
         rules_evaluated = list(RULE_SEVERITIES)
 
     # 3. Veriyi yalnızca bir kez temizle.
-    cleaned_data = clean_reputation_raw_data(raw_data)
+    original = clean_reputation_raw_data(raw_data)
+    if evidence_context is not None:
+        check_identity(envelope, evidence_context)
+    cleaned_data = applicable(original, envelope.target, evidence_context,
+                              candidates=evidence_context is None)
 
     # 4. Özellikleri çıkar.
     features = extract_features_from_cleaned(
@@ -112,6 +119,15 @@ def analyze_reputation(
         features=features,
     )
 
+    sources = contextual_sources(evidence_context)
+    if sources or any(original[field] != cleaned_data[field] for field in FIELDS.values()):
+        findings.append(ReputationFinding(
+            code=CONTEXT_CODE, category="data_quality", severity="info",
+            entity=envelope.target, title="Bağlamsal tehdit kayıtları",
+            rationale="İlişkili kayıtlar hedef için doğrudan ve güncel tehdit kanıtı sağlamıyor.",
+            providers=sources,
+        ))
+
     # 6. Geçmiş veri sağlandığında anomali analizi yap.
     if (
         history is not None
@@ -119,7 +135,8 @@ def analyze_reputation(
     ):
         current_snapshot = snapshot_from_cleaned(
             envelope,
-            cleaned_data,
+            original,
+            evidence_context=evidence_context,
         )
 
         anomaly_findings, anomaly_rules = (

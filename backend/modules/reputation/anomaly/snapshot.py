@@ -20,6 +20,8 @@ from pydantic import (
 from common.envelope import CollectionEnvelope, CollectionStatus
 
 from ..cleaner import clean_reputation_raw_data
+from ..evidence.evaluation import applicable, check_identity, scope_version
+from ..evidence.models import ReputationEvidenceContext
 from ..raw_data import Verdict
 from ..targets import TargetType, parse_target
 
@@ -35,6 +37,7 @@ class ReputationSnapshot(BaseModel):
         frozen=True,
     )
 
+    scope_version: str | None = None
     assessment_id: UUID
 
     collection_id: UUID
@@ -127,6 +130,8 @@ def _extract_provider_verdicts(
 def snapshot_from_cleaned(
     envelope: CollectionEnvelope,
     cleaned_data: dict[str, Any],
+    *,
+    evidence_context: ReputationEvidenceContext | None = None,
 ) -> ReputationSnapshot:
     """Doğrulanmış kayıt ve temizlenmiş veriden snapshot oluşturur."""
 
@@ -153,7 +158,11 @@ def snapshot_from_cleaned(
 
     failed = envelope.collection_status == "failed"
 
+    if evidence_context is not None:
+        check_identity(envelope, evidence_context)
+    cleaned_data = applicable(cleaned_data, envelope.target, evidence_context)
     return ReputationSnapshot(
+        scope_version=scope_version(evidence_context),
         assessment_id=envelope.assessment_id,
         collection_id=envelope.collection_id,
         entity=envelope.target,
@@ -181,6 +190,8 @@ def snapshot_from_cleaned(
 
 def snapshot_from_record(
     record: dict[str, Any],
+    *,
+    evidence_context: ReputationEvidenceContext | None = None,
 ) -> ReputationSnapshot:
     """Ortak JSON kaydından snapshot oluşturur."""
 
@@ -212,4 +223,5 @@ def snapshot_from_record(
     return snapshot_from_cleaned(
         envelope,
         cleaned_data,
+        evidence_context=evidence_context,
     )

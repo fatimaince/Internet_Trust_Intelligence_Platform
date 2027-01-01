@@ -26,7 +26,9 @@ from modules.reputation.scoring.models import ReputationScores, ReputationScorin
 ASSESSMENT = "a0000000-0000-4000-8000-000000000001"
 TARGET = "https://example.test/Pay?Key=Ab"
 OTHER = "https://example.test/download"
-SOURCES = ("virustotal", "urlhaus", "openphish")
+# Karar testlerinde ikinci kaynak nötrdür. URLhaus kararı çevrimiçi URL kaydı ister.
+SOURCES = ("virustotal", "independent_feed", "openphish")
+FEEDS = ("virustotal", "urlhaus", "openphish")
 M, S, H, U = "malicious", "suspicious", "harmless", "unknown"
 
 
@@ -83,6 +85,17 @@ def gather():
         assert item == original
 
 
+def feeds(malware_url=None):
+    """Kararsız üç kaynak. URLhaus kaydı verilirse çevrimiçidir."""
+    urls = [malware_url] if malware_url else []
+    return [
+        ProviderResult("virustotal", U),
+        ProviderResult("urlhaus", U, malware_indicators=urls,
+                       url_metadata={url: ("online", None) for url in urls}),
+        ProviderResult("openphish", U),
+    ]
+
+
 def responses(*verdicts):
     """None, karar yokluğundan farklı olarak sentetik sorgu hatasıdır."""
     items = []
@@ -97,7 +110,7 @@ def responses(*verdicts):
 def evaluate(record, evidence, expected=SOURCES, *, history=None, config=None):
     before = deepcopy(record)
     proof_before = evidence.model_dump() if evidence is not None else None
-    analysis = analyze_reputation(record, history=history)
+    analysis = analyze_reputation(record, history=history, evidence_context=evidence)
     context = build_scoring_context(
         record, evidence_context=evidence, expected_providers=expected,
     )
@@ -111,7 +124,7 @@ def evaluate(record, evidence, expected=SOURCES, *, history=None, config=None):
 @pytest.mark.parametrize("verdicts, status, risk, confidence", [
     ((H, H, H), "success", 0, 100),
     ((M, M, M), "success", 85, 100),
-    ((S, S, S), "success", 35, 100),
+    ((S, S, S), "success", 35, 87.5),
     ((U, U, U), "success", None, 0),
     ((M, M, H), "success", 85, 86.67),
     ((M, M, None), "partial", 85, 70),
@@ -140,41 +153,43 @@ def test_collection_to_scores(gather, verdicts, status, risk, confidence):
 
 
 @pytest.mark.parametrize("malware_url, expected_risk", [
-    (None, 60), (TARGET, 65), (OTHER, 86),
+    (None, 60), (TARGET, 65), (OTHER, 60),
 ])
-def test_unknown_verdict_preserves_threats_and_only_counts_independent_urls(
+def test_unknown_verdict_preserves_threats_and_only_counts_the_exact_target(
     gather, malware_url, expected_risk,
 ):
-    results = responses(U, U, U)
+    results = feeds(malware_url)
     results[0].phishing_indicators = [TARGET]
     results[2].phishing_indicators = [TARGET]
-    if malware_url:
-        results[1].malware_indicators = [malware_url]
     record, evidence = gather(*results)
     assert record["raw_data"]["phishing_indicators"] == [TARGET]
     assert {obs.value_type for p in evidence.providers for obs in p.observations
             if obs.indicator_category == "phishing"} == {"url", "target"}
-    _, _, scores = evaluate(record, evidence)
+    analysis, _, scores = evaluate(record, evidence, FEEDS)
     assert scores.risk.score == expected_risk
     assert scores.confidence.score == 40
     counted = [row for row in scores.risk.contributions if row.included]
-    assert len(counted) == (2 if malware_url == OTHER else 1)
+    assert len(counted) == 1
+    codes = {f.code for f in analysis.findings}
+    assert ("REP_MALWARE_DETECTED" in codes) == (malware_url == TARGET)
+    assert ("REP_CONTEXT_ONLY" in codes) == (malware_url == OTHER)
 
 
 def test_partial_evidence_keeps_supported_events_without_inventing_a_third(gather):
-    results = responses(U, U, U)
+    results = feeds(TARGET)
     results[0].phishing_indicators = [TARGET]
-    results[1].malware_indicators = [OTHER]
     # OpenPhish için malware eşlemesi yok. Diğer iki ilişki korunmalı.
     results[2].malware_indicators = ["unmapped"]
     record, evidence = gather(*results)
     assert record["collection_status"] == "success"
     assert evidence.provenance_status == "partial"
-    _, context, scores = evaluate(record, evidence)
+    _, context, scores = evaluate(record, evidence, FEEDS)
     assert "unmapped" in context.malware_indicators
     assert all(obs.value != "unmapped" for p in evidence.providers for obs in p.observations)
-    assert scores.risk.score == 86
-    assert sorted(row.points for row in scores.risk.contributions if row.included) == [60, 65]
+    # Phishing ve malware aynı URL'ye ait. Tek olay bir kez puanlanır.
+    assert scores.risk.score == 65
+    assert sorted((row.points, row.included) for row in scores.risk.contributions
+                  if row.points) == [(60, False), (65, True)]
     provenance = next(c for c in scores.confidence.components if c.name == "evidence_provenance")
     assert provenance.value == 0.5
     assert scores.confidence.score == 40
@@ -211,7 +226,13 @@ def test_history_adds_real_anomalies_without_rescoring_the_current_event(gather)
     old["collected_at"] = (observed - timedelta(days=1)).isoformat()
     for indicator in old["raw_data"]["indicators"]:
         indicator["verdict"] = H
-    snapshot = snapshot_from_record(old)
+    old_proof = evidence.model_copy(update={
+        "assessment_id": UUID(old["assessment_id"]),
+        "collection_id": UUID(old["collection_id"]),
+        "observed_at": observed - timedelta(days=1),
+        "providers": tuple(p.model_copy(update={"verdict": H}) for p in evidence.providers),
+    })
+    snapshot = snapshot_from_record(old, evidence_context=old_proof)
     before = snapshot.model_dump()
 
     _, _, current = evaluate(record, evidence)
@@ -248,7 +269,7 @@ def test_same_collection_can_be_rescored_with_independent_settings(gather):
     assert changed_risk.scoring_version == "1.2.3"
     assert original.confidence == changed_risk.confidence
     assert original.risk == changed_confidence.risk
-    assert (original.confidence.score, changed_confidence.confidence.score) == (91.67, 66.67)
+    assert (original.confidence.score, changed_confidence.confidence.score) == (86.67, 66.67)
     assert score_reputation(analysis, context) == original
     assert (analysis.model_dump(), context.model_dump()) == before
 
@@ -274,14 +295,14 @@ def test_shared_json_is_unchanged_and_serialized_inputs_reproduce_scores(gather)
 
 
 def test_provider_order_does_not_change_contributions_or_confidence(gather):
-    results = responses(U, U, U)
+    results = feeds(TARGET)
     results[0].phishing_indicators = [TARGET]
-    results[1].malware_indicators = [OTHER]
     results[2].phishing_indicators = [TARGET]
     first = gather(*results)
     second = gather(*reversed(results))
-    _, _, a = evaluate(*first)
-    _, _, b = evaluate(*second, expected=SOURCES[::-1])
+    _, _, a = evaluate(*first, expected=FEEDS)
+    _, _, b = evaluate(*second, expected=FEEDS[::-1])
+    assert a.risk.score == 65
     # Bunlar farklı collection kayıtlarıdır. Yalnızca puanları ve açıklamaları karşılaştır.
     assert a.collection_id != b.collection_id
     assert a.risk == b.risk

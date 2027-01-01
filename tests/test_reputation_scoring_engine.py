@@ -21,7 +21,8 @@ from modules.reputation.scoring.config import ConfidenceWeights, RiskWeights, Sc
 from modules.reputation.scoring.models import ReputationScores
 
 
-SOURCES = ("virustotal", "urlhaus", "openphish")
+# İkinci kaynak yalnızca karar verir. URLhaus kararı çevrimiçi URL kaydı gerektirirdi.
+SOURCES = ("virustotal", "independent_feed", "openphish")
 TARGET = "https://example.test/Path?Key=Ab"
 H, M, U = "harmless", "malicious", "unknown"
 
@@ -51,7 +52,7 @@ def inputs(verdicts=(H, H, H), *, status="success"):
     context = context_module.build_scoring_context(
         record, evidence_context=proof, expected_providers=SOURCES,
     )
-    return analyze_reputation(record), context, record
+    return analyze_reputation(record, evidence_context=proof), context, record
 
 
 def score(analysis, context, **options):
@@ -77,7 +78,7 @@ def test_engine_preserves_identity_time_and_score_semantics(status, verdicts, ri
     assert result.entity == TARGET
     assert result.observed_at == datetime(2026, 12, 4, 9, 15, tzinfo=timezone.utc)
     assert result.collection_status == status
-    assert result.scoring_version == "1.0.0"
+    assert result.scoring_version == "1.1.0"
     assert result.risk.score == risk
     assert result.confidence.score == confidence
 
@@ -103,7 +104,7 @@ def test_engine_calls_each_calculator_once_with_same_context_and_config(monkeypa
     confidence_spy = watch(monkeypatch, engine, confidence_module, calculate_confidence)
     build_spy = watch(monkeypatch, engine, context_module, context_module.build_scoring_context)
 
-    config = ScoringConfig(scoring_version="1.1.0") if custom else None
+    config = ScoringConfig(scoring_version="9.9.9") if custom else None
     result = score(analysis, context, config=config)
     build_spy.assert_not_called()
     risk_spy.assert_called_once()
@@ -134,7 +135,7 @@ def test_changing_confidence_weights_cannot_change_risk():
         evidence_provenance=0, provider_diversity=0,
     ))
     changed = score(analysis, context, config=config)
-    assert original.confidence.score == 91.67
+    assert original.confidence.score == 86.67
     assert changed.confidence.score == 66.67
     assert changed.risk == original.risk
     assert changed.risk.score == 85

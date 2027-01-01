@@ -5,6 +5,7 @@ from __future__ import annotations
 from math import prod
 
 from ..analyzers.findings import ReputationAnalysis
+from .context import direct_context
 from .config import ScoringConfig
 from .correlation import RISK_WEIGHT_FIELDS, correlate_findings
 from .models import ReputationScoringContext, RiskScore
@@ -18,6 +19,7 @@ def calculate_risk(
 ) -> RiskScore:
     """Veri yetersizliğinde None, değerlendirilebilir risksiz sonuçta 0 döndür."""
     contributions = correlate_findings(analysis, context, config=config)
+    context = direct_context(context)
     included = [item.points for item in contributions if item.included]
     score: float | None = None
     if context.collection_status != "failed":

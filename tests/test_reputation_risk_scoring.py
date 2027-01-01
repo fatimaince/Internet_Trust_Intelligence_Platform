@@ -12,15 +12,16 @@ from modules.reputation.evidence.builder import build_evidence_context
 from modules.reputation.providers import BaseProvider, ProviderResult
 from modules.reputation.scoring.config import ConfidenceWeights, RiskWeights, ScoringConfig
 from modules.reputation.scoring.context import build_scoring_context
-from modules.reputation.scoring.models import RiskScore
+from modules.reputation.scoring.models import RiskContribution, RiskScore
 
 
 TARGET = "example.test"
 PHISH_URL = "https://example.test/Login"
-MALWARE_URL = "https://example.test/Download"
+IP = "8.8.8.8"
 PHISH = "REP_PHISHING_DETECTED"
 MALWARE = "REP_MALWARE_DETECTED"
 MALICIOUS = "REP_MALICIOUS_VERDICT"
+BLACKLIST = "REP_BLACKLIST_MATCH"
 
 
 @pytest.fixture(autouse=True)
@@ -34,7 +35,7 @@ def offline(monkeypatch):
     monkeypatch.setattr(requests.Session, "send", forbidden)
 
 
-def inputs(*results, status="success", evidence=None):
+def inputs(*results, status="success", evidence=None, target=TARGET):
     raw = {
         "indicators": [item.indicator() for item in results],
         "blacklist_matches": [v for item in results for v in item.blacklist_matches],
@@ -44,14 +45,15 @@ def inputs(*results, status="success", evidence=None):
     envelope = CollectionEnvelope(
         assessment_id="a0000000-0000-4000-8000-000000000001",
         collection_id="c0000000-0000-4000-8000-000000000002",
-        module="reputation", target=TARGET, collected_at="2026-12-04T09:15:00Z",
+        module="reputation", target=target, collected_at="2026-12-04T09:15:00Z",
         collection_status=status, sources=[r.provider for r in results], raw_data=raw,
     )
     proof = None
     if evidence is not None:
         proof = build_evidence_context(envelope, evidence)
     record = envelope.model_dump()
-    return analyze_reputation(record), build_scoring_context(record, evidence_context=proof)
+    return (analyze_reputation(record, evidence_context=proof),
+            build_scoring_context(record, evidence_context=proof))
 
 
 def risk(analysis, context, **options):
@@ -63,10 +65,17 @@ def risk(analysis, context, **options):
 
 
 def independent_events():
+    """Aynı IP için iki kaynağın birbirinden ayrı doğrudan kanıtı."""
     return (
-        ProviderResult("openphish", "unknown", phishing_indicators=[PHISH_URL]),
-        ProviderResult("urlhaus", "unknown", malware_indicators=[MALWARE_URL]),
+        ProviderResult("virustotal", "unknown", malware_indicators=[IP]),
+        ProviderResult("abuseipdb", "unknown", blacklist_matches=["abuseipdb"]),
     )
+
+
+def urlhaus(verdict, *urls, labels=("urlhaus", "a", "b")):
+    return ProviderResult("urlhaus", verdict, blacklist_matches=list(labels),
+                          malware_indicators=list(urls),
+                          url_metadata={url: ("online", None) for url in urls})
 
 
 def additional_finding(code, *, anomaly=False):
@@ -77,21 +86,25 @@ def additional_finding(code, *, anomaly=False):
     )
 
 
-@pytest.mark.parametrize("code, field, results", [
-    ("REP_MULTIPLE_MALICIOUS", "multiple_malicious", (
-        ProviderResult("virustotal", "malicious"), ProviderResult("urlhaus", "malicious"),
+@pytest.mark.parametrize("code, field, target, results", [
+    ("REP_MULTIPLE_MALICIOUS", "multiple_malicious", TARGET, (
+        ProviderResult("virustotal", "malicious"),
+        ProviderResult("independent_feed", "malicious"),
     )),
-    (MALICIOUS, "malicious_verdict", (ProviderResult("virustotal", "malicious"),)),
-    ("REP_SUSPICIOUS_VERDICT", "suspicious", (ProviderResult("urlhaus", "suspicious"),)),
-    (PHISH, "phishing", (ProviderResult("openphish", "unknown",
-                                       phishing_indicators=[PHISH_URL]),)),
-    (MALWARE, "malware", (ProviderResult("urlhaus", "unknown",
-                                        malware_indicators=[MALWARE_URL]),)),
-    ("REP_BLACKLIST_MATCH", "blacklist", (ProviderResult("abuseipdb", "unknown",
-                                                        blacklist_matches=["abuseipdb"]),)),
+    (MALICIOUS, "malicious_verdict", TARGET, (ProviderResult("virustotal", "malicious"),)),
+    ("REP_SUSPICIOUS_VERDICT", "suspicious", TARGET,
+     (ProviderResult("independent_feed", "suspicious"),)),
+    (PHISH, "phishing", PHISH_URL, (ProviderResult("openphish", "unknown",
+                                                  phishing_indicators=[PHISH_URL]),)),
+    (MALWARE, "malware", TARGET, (ProviderResult("virustotal", "unknown",
+                                                malware_indicators=[TARGET]),)),
+    (BLACKLIST, "blacklist", IP, (ProviderResult("abuseipdb", "unknown",
+                                                blacklist_matches=["abuseipdb"]),)),
 ])
-def test_each_risk_code_uses_its_configured_weight_even_without_evidence(code, field, results):
-    pair = inputs(*results)
+def test_each_risk_code_uses_its_configured_weight_even_without_evidence(
+    code, field, target, results,
+):
+    pair = inputs(*results, target=target)
     assert risk(*pair).score == getattr(RiskWeights(), field)
     config = ScoringConfig(risk_weights=RiskWeights(**{field: 17.25}))
     result = risk(*pair, config=config)
@@ -117,7 +130,7 @@ def test_data_sufficiency_and_zero_are_distinct(status, verdict, expected):
 
 
 def test_unavailable_provenance_does_not_erase_risk_or_prove_independence():
-    pair = inputs(*independent_events(), evidence=[])
+    pair = inputs(*independent_events(), evidence=[], target=IP)
     assert pair[1].evidence_context.provenance_status == "unavailable"
     assert risk(*pair).score == 65
 
@@ -149,7 +162,7 @@ def test_unsupported_code_is_explained_and_cannot_imply_safety(with_known):
 def test_correlated_candidates_retain_points_without_increasing_score():
     item = ProviderResult("openphish", "malicious", phishing_indicators=[PHISH_URL],
                           blacklist_matches=["openphish"])
-    result = risk(*inputs(item, evidence=[item]))
+    result = risk(*inputs(item, evidence=[item], target=PHISH_URL))
     assert result.score == 65
     assert {r.code: (r.points, r.included) for r in result.contributions} == {
         MALICIOUS: (65, True), PHISH: (60, False), "REP_BLACKLIST_MATCH": (30, False),
@@ -157,33 +170,39 @@ def test_correlated_candidates_retain_points_without_increasing_score():
     assert all(r.reason.strip() for r in result.contributions)
 
 
-@pytest.mark.parametrize("phishing, malware, expected", [
-    (60, 65, 86), (35, 65, 77.25), (100, 65, 100), (0, 65, 65),
+@pytest.mark.parametrize("blacklist, malware, expected", [
+    (30, 65, 75.5), (60, 65, 86), (35, 65, 77.25), (100, 65, 100), (0, 65, 65),
 ])
-def test_independent_events_combine_and_zero_weight_is_disabled(phishing, malware, expected):
+def test_independent_events_combine_and_zero_weight_is_disabled(blacklist, malware, expected):
     events = independent_events()
-    config = ScoringConfig(risk_weights=RiskWeights(phishing=phishing, malware=malware))
-    result = risk(*inputs(*events, evidence=events), config=config)
+    config = ScoringConfig(risk_weights=RiskWeights(blacklist=blacklist, malware=malware))
+    result = risk(*inputs(*events, evidence=events, target=IP), config=config)
     assert result.score == expected
     counted = {row.code: row.points for row in result.contributions if row.included}
-    assert counted == ({PHISH: phishing, MALWARE: malware} if phishing else {MALWARE: malware})
-    if phishing == 0:
-        assert any(r.code == PHISH and not r.included and r.points == 0
+    assert counted == ({BLACKLIST: blacklist, MALWARE: malware} if blacklist
+                       else {MALWARE: malware})
+    if blacklist == 0:
+        assert any(r.code == BLACKLIST and not r.included and r.points == 0
                    for r in result.contributions)
 
 
-def test_three_independent_contributions_round_only_at_the_end():
-    events = (*independent_events(),
-              ProviderResult("abuseipdb", "unknown", blacklist_matches=["abuseipdb"]))
-    pair = inputs(*events, evidence=events)
-    assert risk(*pair).score == 90.20
-    config = ScoringConfig(risk_weights=RiskWeights(
-        phishing=12.34, malware=23.45, blacklist=13.75,
-    ))
-    result = risk(*pair, config=config)
+@pytest.mark.parametrize("points, expected", [
+    ((60, 65, 30), 90.20),
     # İlk iki puanı birleştirip erken yuvarlamak 42.13 üretir.
-    assert result.score == 42.12
-    assert sorted(r.points for r in result.contributions if r.included) == [12.34, 13.75, 23.45]
+    ((12.34, 23.45, 13.75), 42.12),
+])
+def test_three_independent_contributions_round_only_at_the_end(monkeypatch, points, expected):
+    from modules.reputation.scoring import risk as module
+
+    # Birleştirme formülünü korelasyondan ayrı sınar.
+    rows = tuple(
+        RiskContribution(code=code, group=f"event-{i}", points=value, included=True, reason="Test")
+        for i, (code, value) in enumerate(zip((PHISH, MALWARE, BLACKLIST), points), 1)
+    )
+    monkeypatch.setattr(module, "correlate_findings", lambda *args, **kwargs: rows)
+    result = risk(*inputs(ProviderResult("virustotal", "malicious")))
+    assert result.score == expected
+    assert result.contributions == rows
 
 
 def test_single_weight_retains_precision_even_when_final_score_is_rounded():
@@ -195,33 +214,34 @@ def test_single_weight_retains_precision_even_when_final_score_is_rounded():
 
 
 def test_partial_evidence_does_not_create_an_independent_blacklist_event():
-    verified = independent_events()
-    extra = ProviderResult("abuseipdb", "unknown", blacklist_matches=["abuseipdb"])
-    pair = inputs(*verified, extra, evidence=verified)
-    assert pair[1].evidence_context.provenance_status == "partial"
-    result = risk(*pair)
-    assert result.score == 86
-    assert sorted(r.points for r in result.contributions if r.included) == [60, 65]
-    assert any(r.code == "REP_BLACKLIST_MATCH" and not r.included
-               and r.points == 30 and r.reason.strip() for r in result.contributions)
+    verified, extra = independent_events()
+    analysis, context = inputs(verified, extra, evidence=[verified], target=IP)
+    assert context.evidence_context.provenance_status == "partial"
+    assert "abuseipdb" in context.blacklist_matches
+    result = risk(analysis, context)
+    assert result.score == 65
+    assert [(r.code, r.points) for r in result.contributions if r.included] == [(MALWARE, 65)]
+    # Kaynağı doğrulanamayan kayıt kaybolmaz, bağlam olarak açıklanır.
+    assert "REP_CONTEXT_ONLY" in {f.code for f in analysis.findings}
 
 
 def test_order_duplicate_and_same_event_anomaly_do_not_change_risk():
     events = independent_events()
-    analysis, context = inputs(*events, evidence=events)
+    analysis, context = inputs(*events, evidence=events, target=IP)
     before = analysis.model_dump(), context.model_dump()
     first = risk(analysis, context)
-    assert first.score == 86
+    assert first.score == 75.5
     assert first == risk(analysis, context)
     assert before == (analysis.model_dump(), context.model_dump())
 
-    phishing = next(f for f in analysis.findings if f.code == PHISH)
+    malware = next(f for f in analysis.findings if f.code == MALWARE)
     analysis.findings.reverse()
     assert risk(analysis, context).score == first.score
-    analysis.findings.append(phishing.model_copy(deep=True))
+    analysis.findings.append(malware.model_copy(deep=True))
     assert risk(analysis, context).score == first.score
-    anomaly = additional_finding("REP_NEW_PHISHING_INDICATOR", anomaly=True)
-    anomaly.basis = {"new_indicators": [PHISH_URL], "new_indicator_count": 1}
+    anomaly = additional_finding("REP_NEW_MALWARE_INDICATOR", anomaly=True)
+    anomaly.entity = IP
+    anomaly.basis = {"new_indicators": [IP], "new_indicator_count": 1}
     analysis.findings.append(anomaly)
     repeated = risk(analysis, context)
     assert repeated.score == first.score
@@ -230,12 +250,14 @@ def test_order_duplicate_and_same_event_anomaly_do_not_change_risk():
 
 def test_confidence_weights_do_not_change_risk_or_contributions():
     events = independent_events()
-    pair = inputs(*events, evidence=events)
+    pair = inputs(*events, evidence=events, target=IP)
     changed = ScoringConfig(confidence_weights=ConfidenceWeights(
         provider_coverage=0, verdict_coverage=0, verdict_consistency=0,
         evidence_provenance=100, provider_diversity=0,
     ))
-    assert risk(*pair, config=changed) == risk(*pair)
+    original = risk(*pair)
+    assert original.score == 75.5
+    assert risk(*pair, config=changed) == original
 
 
 @pytest.mark.parametrize("field, value", [
@@ -258,27 +280,36 @@ def test_risk_rejects_a_provider_verdict_contradicted_by_complete_evidence():
         risk(analysis, context)
 
 
-@pytest.mark.parametrize("verdict, expected", [("malicious", 65), ("suspicious", 35)])
-def test_urlhaus_without_observed_url_does_not_stack_blacklist_and_verdict(verdict, expected):
-    item = ProviderResult("urlhaus", verdict, blacklist_matches=["urlhaus", "a", "b"])
-    result = risk(*inputs(item, evidence=[item]))
-    assert result.score == expected
-    assert [r.points for r in result.contributions if r.included] == [expected]
+@pytest.mark.parametrize("verdict", ["malicious", "suspicious"])
+def test_urlhaus_without_observed_url_is_not_a_current_threat(verdict):
+    item = urlhaus(verdict)
+    result = risk(*inputs(item, evidence=[item], target=PHISH_URL))
+    assert result.score is None
+    assert not any(r.included for r in result.contributions)
 
 
-def test_urlhaus_without_observed_url_can_favor_the_blacklist_weight():
-    item = ProviderResult("urlhaus", "malicious", blacklist_matches=["urlhaus", "a"])
+@pytest.mark.parametrize("verdict", ["malicious", "suspicious"])
+def test_urlhaus_observed_url_does_not_stack_blacklist_verdict_and_malware(verdict):
+    item = urlhaus(verdict, PHISH_URL)
+    result = risk(*inputs(item, evidence=[item], target=PHISH_URL))
+    assert result.score == 65
+    assert [r.points for r in result.contributions if r.included] == [65]
+    assert any(r.code == BLACKLIST and r.points == 30 for r in result.contributions)
+
+
+def test_urlhaus_observed_url_can_favor_the_blacklist_weight():
+    item = urlhaus("malicious", PHISH_URL, labels=("urlhaus", "a"))
     config = ScoringConfig(risk_weights=RiskWeights(blacklist=90))
-    result = risk(*inputs(item, evidence=[item]), config=config)
+    result = risk(*inputs(item, evidence=[item], target=PHISH_URL), config=config)
     assert result.score == 90
-    assert [r.code for r in result.contributions if r.included] == ["REP_BLACKLIST_MATCH"]
+    assert [r.code for r in result.contributions if r.included] == [BLACKLIST]
 
 
-def test_urlhaus_group_preserves_an_independent_phishing_url():
+def test_unverified_urlhaus_group_does_not_hide_a_direct_phishing_url():
     items = (
-        ProviderResult("urlhaus", "malicious", blacklist_matches=["urlhaus", "a"]),
+        urlhaus("malicious", labels=("urlhaus", "a")),
         ProviderResult("openphish", "unknown", phishing_indicators=[PHISH_URL]),
     )
-    result = risk(*inputs(*items, evidence=items))
-    assert result.score == 86
-    assert {r.code for r in result.contributions if r.included} == {MALICIOUS, PHISH}
+    result = risk(*inputs(*items, evidence=items, target=PHISH_URL))
+    assert result.score == 60
+    assert {r.code for r in result.contributions if r.included} == {PHISH}
