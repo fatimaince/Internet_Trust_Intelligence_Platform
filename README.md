@@ -642,6 +642,8 @@ otomatik testler çalıştırılmaktadır.
 
 ## Güvenlik ve Etik
 
+> **Çok kullanıcılı dağıtım sınırı:** Mevcut API, kullanıcı hesabı/tenant kimliği yerine ortak `API_KEY` ile korunur. Assessment geçmişinde kullanıcı sahipliği veya kullanıcı bazlı satır izolasyonu yoktur; aynı anahtara sahip istemciler aynı ortak geçmişi görebilir. Anahtarı tarayıcı dışındaki güvenilir backend ortamında tutun. Kullanıcı/tenant izolasyonu ve RLS politikaları tamamlanmadan bu kurulumu herkese açık çok kiracılı hizmet olarak sunmayın.
+
 Proje, internet kaynaklarının güvenilirliğini değerlendirmek
 ve güvenlik farkındalığını artırmak amacıyla geliştirilmektedir.
 
