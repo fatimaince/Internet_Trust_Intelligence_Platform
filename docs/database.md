@@ -121,7 +121,8 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - `reserve_assessment_admission` transaction-scoped advisory lock altında aktif hedef, idempotency ve global kapasite kararını atomik verir.
 - Aynı hedefte aynı anda yalnızca bir `running` rezervasyon olabilir. Kapasite sayımı da tüm worker/instance'lar için ortak veritabanından yapılır.
 - Aynı idempotency anahtarı + aynı fingerprint tamamlanmış sonucu beş dakika içinde replay eder; farklı fingerprint 409 conflict olur.
-- Bir saatlik lease süresi dolmuş worker rezervasyonları bir sonraki admission isteğinde `expired` olarak temizlenir.
+- Rezervasyonlar 15 dakikalık lease ile açılır. Analiz devam ederken backend heartbeat'i her 4 dakikada bir `renew_assessment_admission` RPC'siyle lease'i uzatır; geçici DB hatalarında 30 saniyede yeniden dener. Lease sahibi artık aktif değilse rezervasyon yenilenmez ve final kayıt reddedilir.
+- Lease yenileme RPC'si yalnızca halen aktif ve süresi dolmamış rezervasyonu uzatabilir; süresi dolmuş bir rezervasyon yeniden canlandırılamaz.
 - `finalize_assessment_bundle`, assessment snapshot'ını ve rezervasyonun `completed` durumunu aynı PostgreSQL transaction'ında yazar.
 - API artık process-local `_active` / `_recent` kilitlerine dayanmaz. Yalnızca hedef hostname ve SHA-256 fingerprint saklanır; ham URL path/query/fragment saklanmaz.
 
