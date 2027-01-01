@@ -14,6 +14,7 @@ REQUIRED_TABLES = (
     "assessment_module_runs",
     "assessment_reservations",
     "reputation_results",
+    "collection_envelopes",
 )
 
 
