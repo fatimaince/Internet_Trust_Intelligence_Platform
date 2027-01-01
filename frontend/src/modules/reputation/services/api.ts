@@ -1,5 +1,5 @@
 import { request } from "../../../services/api";
-import type { ReputationResponse } from "../types/api";
+import type { ReputationHistorySummary, ReputationResponse } from "../types/api";
 
 function validScore(value: unknown) {
   return value === null || (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100);
@@ -54,4 +54,19 @@ export function prepareTarget(input: string) {
     }
   } catch { return null; }
   return null;
+}
+
+export function getReputationHistory(
+  target: string,
+  limit = 1,
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    target,
+    limit: String(Math.min(100, Math.max(1, Math.trunc(limit)))),
+  });
+  return request<ReputationHistorySummary[]>(
+    `/api/reputation/history?${params.toString()}`,
+    { signal },
+  );
 }
