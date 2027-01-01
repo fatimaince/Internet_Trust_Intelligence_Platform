@@ -167,7 +167,7 @@ export default function AssessmentWorkspace({
             {busy ? "Dört modül çalışıyor…" : "Dört modülü çalıştır"}
           </button>
         </div>
-        <p>Analiz süresince hedefinize ait veriler modüller tarafından kendi kaynaklarıyla toplanır. Ham URL ayrıntıları geçmişe kaydedilmez. Ortak değerlendirme domain veya HTTP(S) adresi kabul eder; doğrudan IP/ASN incelemesi için Infrastructure içindeki IP / ASN ağı bölümünü kullanın.</p>
+        <p>Analiz süresince hedefinize ait veriler modüller tarafından kendi kaynaklarıyla toplanır. Ham URL ayrıntıları geçmişe kaydedilmez. Ortak değerlendirme tekil IP hedefini kabul etmez. IP ve ASN kayıtları, bir alan adı analizinin Infrastructure sonuçlarındaki IP / ASN ağı bölümünde görüntülenir.</p>
       </form>
 
       {error && <p className="shared-error" role="alert">{error}</p>}
