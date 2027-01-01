@@ -8,7 +8,14 @@ const result = {
   module: "reputation", entity: "example.test", analyzed_at: time,
   risk_score: 0, confidence_score: 85, findings: [],
 };
-const payload = { collection_status: "success", collected_at: time, module_result: result };
+const payload = {
+  analysis_id: "33000000-0000-4000-8000-000000000003",
+  assessment_id: "11000000-0000-4000-8000-000000000001",
+  collection_id: "22000000-0000-4000-8000-000000000002",
+  collection_status: "success", collected_at: time, rules_version: "1.0.0",
+  score_model_version: "1.0.0", sources: ["openphish"],
+  persistence_status: "saved", error_code: null, module_result: result,
+};
 
 function start(body: unknown, status = 200) {
   const fetch = vi.fn().mockResolvedValue({ ok: status === 200, status, json: async () => body });
