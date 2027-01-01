@@ -45,7 +45,7 @@ def test_run_analysis_persists_envelopes_to_database_without_local_json(tmp_path
 
     ids = infrastructure_analysis.run_analysis(
         client,
-        collector=object(),
+        collector=SimpleNamespace(collect=lambda domain: object()),
         analysis_id=analysis["id"],
         domain="example.com",
         assessment_id=assessment_id,
