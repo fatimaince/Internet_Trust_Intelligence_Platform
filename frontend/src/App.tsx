@@ -3,12 +3,13 @@ import {
   AnalysisView, EvidenceResponse, Finding, NetworkIp, getAnalyses, getAnalysis,
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
+import ReputationWorkspace from "./modules/reputation";
 import BehaviorWorkspace from "./modules/behavior";
 import InfrastructureWorkspace from "./modules/infrastructure";
 import DomainWorkspace from "./modules/domain";
 import "./styles.css";
 
-type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain";
+type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
@@ -586,7 +587,7 @@ export default function App() {
   if (tab === "domain") return <DomainWorkspace onExit={() => setTab("overview")} />;
 
   return (
-    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : "")}>
+    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : "")}>
       <aside className="iti-sidebar">
         <a className="iti-brand" href="#top" aria-label="Internet Trust Intelligence ana sayfa">
           <span className="iti-brand-mark"><ShieldMark /></span>
@@ -607,7 +608,7 @@ export default function App() {
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
             <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
             <button onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
-            <button className="nav-soon" disabled title="Bu modül henüz etkin değil"><NavIcon type="radar" /> Threat Intelligence <small>SOON</small></button>
+            <button aria-current={tab === "reputation" ? "page" : undefined} className={tab === "reputation" ? "active" : ""} onClick={() => navigate("reputation")}><NavIcon type="shield" /> Reputation Analysis</button>
             <button aria-current={tab === "evidence" ? "page" : undefined} className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
             <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
           </nav>
@@ -626,12 +627,13 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : "")} id="top">
+      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : "")} id="top">
         <header className="topbar">
-          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
+          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
           <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
         </header>
 
+        {tab === "reputation" && <ReputationWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         {tab === "behavior" && <BehaviorWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         <section className="hero-intelligence">
           <div className="hero-copy">
@@ -908,6 +910,7 @@ function NavIcon({ type }: { type: string }) {
     globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-8 9h16M12 3c2.5 2.5 3.5 5.5 3.5 9S14.5 18.5 12 21c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3Z",
     network: "M12 5v5m0 4v5M5 12h14M12 12 5 5m7 7 7-7M12 12l7 7m-7-7-7 7",
     layers: "m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5",
+    shield: "M12 3 3.8 6v5c0 4.6 3.8 8.2 8.2 10 4.4-1.8 8.2-5.4 8.2-10V6ZM9 12l2 2 4-4",
     radar: "M12 12 19 5M12 3v2m9 7h-2M12 21v-2M3 12h2M5.6 5.6 7 7m10 10 1.4 1.4M12 7a5 5 0 1 0 5 5",
     file: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
     chart: "M4 19V5m0 14h17M7 15l4-4 3 2 6-7",
