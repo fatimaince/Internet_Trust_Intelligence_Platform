@@ -56,7 +56,7 @@ describe("Unified assessment workspace", () => {
         saved = true;
         return { ok: true, status: 200, json: async () => detail } as Response;
       }
-      if (path === "/api/assessments?limit=20") {
+      if (url.pathname === "/api/assessments" && init?.method !== "POST") {
         return { ok: true, status: 200, json: async () => saved ? [summary] : [] } as Response;
       }
       if (path === `/api/assessments/${assessmentId}`) {
@@ -79,7 +79,7 @@ describe("Unified assessment workspace", () => {
     const post = fetch.mock.calls.find(([path, init]) => String(path) === "/api/assessments" && init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ target: "example.com", idempotency_key: expect.any(String) });
 
-    await waitFor(() => expect(screen.getByText("example.com")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: /example.com/ })).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: /example.com/ }));
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(`/api/assessments/${assessmentId}`, expect.anything()));
     expect(screen.getByText("76 / 100")).toBeTruthy();
