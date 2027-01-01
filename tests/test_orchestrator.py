@@ -72,7 +72,13 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     assert domain.analysis_id and infra.analysis_id and behavior.analysis_id
     assert infra.evidence_ids and infra.finding_ids
     assert behavior.risk_score == 0 and behavior.confidence_score is None
-    assert reputation.persistence_status == "not_attempted" and not reputation.evidence_ids
+    assert reputation.persistence_status == "saved" and reputation.analysis_id
+    assert not reputation.evidence_ids
+    assert len(client.db.store["reputation_results"]) == 1
+    rep_record = client.db.store["reputation_results"][0]
+    assert rep_record["target_host"] == "example.com"
+    assert "private" not in str(rep_record)
+    assert "private-path" not in str(rep_record)
     assert client.post(PATH, headers=KEY, json=body).json() == response.json()
     assert client.post(PATH, headers=KEY, json={**body, "target": "example.org"}).status_code == 409
     for call in client.calls:
