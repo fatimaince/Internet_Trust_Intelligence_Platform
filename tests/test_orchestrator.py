@@ -62,7 +62,19 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     response = client.post(PATH, headers=KEY, json=body)
     assert response.status_code == 200
     detail = AssessmentDetail.model_validate_json(response.content)
-    assert detail.status == "completed", response.json()
+    assert detail.status == "completed", {
+        "assessment_status": detail.status,
+        "modules": [
+            {
+                "module": run.module,
+                "execution_status": run.execution_status,
+                "collection_status": run.collection_status,
+                "error_code": run.error_code,
+                "data_quality": run.data_quality,
+            }
+            for run in detail.modules
+        ],
+    }
     assert detail.display_target == "example.com" and detail.target_type == "url"
     assert detail.trust.status == "calculated"
     assert detail.trust.risk_score is not None
