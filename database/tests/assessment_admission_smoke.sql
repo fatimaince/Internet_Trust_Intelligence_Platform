@@ -1,4 +1,4 @@
--- PostgreSQL 16 integration smoke test for migrations 016-018.
+-- PostgreSQL 16 integration smoke test for migrations 016-019.
 -- The workflow creates anon/authenticated/service_role before applying migrations.
 
 set role service_role;
@@ -6,6 +6,7 @@ set role service_role;
 do $smoke$
 declare
   v_assessment_id uuid := gen_random_uuid();
+  v_collection_id uuid := gen_random_uuid();
   v_reservation_id uuid;
   v_active_reservation_id uuid;
   v_key uuid := gen_random_uuid();
@@ -132,6 +133,41 @@ begin
     raise exception 'Released target could not be reserved again: %', v_released;
   end if;
   perform public.release_assessment_admission((v_released->>'reservation_id')::uuid);
+
+  insert into public.collection_envelopes (
+    collection_id, assessment_id, schema_version, module, target_host,
+    sources, collected_at, collection_status, raw_data
+  ) values (
+    v_collection_id, v_assessment_id, '1.0', 'infrastructure', 'smoke.example',
+    array['dns', 'cymru'], v_now, 'success',
+    jsonb_build_object(
+      'ip_address', '203.0.113.7',
+      'asn', 'AS64500',
+      'organization', 'Example Network',
+      'country', 'ZZ',
+      'network', '203.0.113.0/24',
+      'hosting_provider', null
+    )
+  );
+
+  if not exists (
+    select 1 from public.collection_envelopes
+    where collection_id = v_collection_id
+      and assessment_id = v_assessment_id
+      and target_host = 'smoke.example'
+      and raw_data->>'ip_address' = '203.0.113.7'
+  ) then
+    raise exception 'Infrastructure collection envelope was not persisted';
+  end if;
+
+  if has_table_privilege('anon', 'public.collection_envelopes', 'SELECT')
+     or has_table_privilege('authenticated', 'public.collection_envelopes', 'SELECT') then
+    raise exception 'Collection envelope table must not be readable by anon/authenticated';
+  end if;
+  if not has_table_privilege('service_role', 'public.collection_envelopes', 'SELECT')
+     or not has_table_privilege('service_role', 'public.collection_envelopes', 'INSERT') then
+    raise exception 'Service role is missing collection envelope privileges';
+  end if;
 end;
 $smoke$;
 
