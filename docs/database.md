@@ -10,13 +10,13 @@
 | `asn_records` | IP başına ASN, AS adı, prefix, registry, tahsis tarihi ve lookup durumu |
 | `infrastructure_features` | Infrastructure analizine ait sürümlü feature JSON'u |
 | `collection_errors` | Infrastructure pipeline aşamalarında oluşan hatalar |
-| `findings` | Infrastructure bulguları: kod, başlık, gerekçe, severity, kategori ve ayrıntılar |
-| `evidence` | Infrastructure kanıtları: kaynak, bulgu, varlık, gözlem zamanı ve minimum ham veri |
+| `findings` | Domain ve Infrastructure modüllerinin bulguları: kod, başlık, gerekçe, severity, kategori ve ayrıntılar |
+| `evidence` | Domain ve Infrastructure kanıtları: kaynak, bulgu, varlık, gözlem zamanı ve minimum ham veri |
 | `behavior_results` | Behavior modülünün normalize edilmiş gözlemi, türetilmiş feature'ları, kural bulguları ve skor kaydı |
 
 ## İlişkiler ve kimlikler
 
-Infrastructure kayıtları:
+Domain ve Infrastructure kayıtları:
 
 ```
 analyses 1─N ip_addresses 1─N asn_records
