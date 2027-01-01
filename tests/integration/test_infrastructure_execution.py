@@ -124,10 +124,10 @@ def test_execute_infrastructure_does_not_reuse_active_analysis_from_another_asse
             started_at=now,
             completed_at=now,
         )
+        CollectionEnvelopeRepository(db).add_many([envelope])
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_run_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client, object(), "example.com", assessment_id=assessment_id
@@ -185,6 +185,7 @@ def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monk
         persisted["finding_id"] = finding["id"]
         persisted["evidence_id"] = evidence["id"]
         repo.mark_failed(analysis_id, "DNS failed")
+        CollectionEnvelopeRepository(db).add_many([envelope])
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_failed_analysis)
@@ -222,6 +223,7 @@ def test_execute_infrastructure_partial_collection_returns_partial_run(monkeypat
             started_at=now,
             completed_at=now,
         )
+        CollectionEnvelopeRepository(db).add_many([envelope])
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_partial_analysis)
