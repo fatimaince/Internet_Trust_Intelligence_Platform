@@ -1,5 +1,6 @@
 """Exercise the shared endpoint with real module pipelines and offline providers."""
 
+from datetime import datetime, timedelta, timezone
 from threading import Barrier
 from unittest.mock import Mock
 from uuid import uuid4
@@ -8,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import assessments
-from app.api.deps import get_app_settings
+from app.api.deps import get_app_settings, get_db
 from app.core.config import Settings
 from app.main import create_app
 from app.schemas.assessment import AssessmentDetail
@@ -27,7 +28,7 @@ URL = "https://EXAMPLE.com/private-path?ref=private-query#private-fragment"
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    db = FakeClient([*TABLES, "behavior_results"])
+    db = FakeClient([*TABLES, "behavior_results", "assessment_records", "assessment_module_runs", "reputation_results", "assessment_reservations"])
     db.store["evidence_sources"].append({"code": "http_observation", "id": str(uuid4())})
     monkeypatch.setattr(orchestrator, "get_supabase", lambda: db)
     monkeypatch.setattr(behavior_execution, "get_supabase", lambda: db)
@@ -39,9 +40,9 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(orchestrator, "get_collector", lambda: infra)
     monkeypatch.setattr(behavior_analysis, "collect", http)
     monkeypatch.setattr(reputation_analysis, "build_providers", lambda: [reputation])
-    monkeypatch.setattr(assessments, "_recent", {})
     app = create_app()
     app.dependency_overrides[get_app_settings] = lambda: Settings(api_key=KEY["X-API-Key"], _env_file=None)
+    app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as api:
         api.db = db
         api.calls = (domain.collect, infra.collect, http, reputation.lookup)
@@ -63,18 +64,11 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     detail = AssessmentDetail.model_validate_json(response.content)
     assert detail.status == "completed", response.json()
     assert detail.display_target == "example.com" and detail.target_type == "url"
-
     assert detail.trust.status == "calculated"
-
-    expected_risk = round(
-        sum(run.risk_score for run in detail.modules) / 4,
-        2,
-    )
-
+    expected_risk = round(sum(run.risk_score for run in detail.modules) / 4, 2)
     assert detail.trust.risk_score == expected_risk
     assert detail.trust.trust_score == round(100 - expected_risk, 2)
     assert detail.trust.score_model_version == "1.0.0"
-
     assert not any(s in response.text for s in ("private-", "raw_data", body["idempotency_key"]))
     domain, infra, behavior, reputation = detail.modules
     assert [r.module for r in detail.modules] == ["domain", "infrastructure", "behavior", "reputation"]
@@ -82,7 +76,13 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     assert domain.analysis_id and infra.analysis_id and behavior.analysis_id
     assert infra.evidence_ids and infra.finding_ids
     assert behavior.risk_score == 0 and behavior.confidence_score is None
-    assert reputation.persistence_status == "not_attempted" and not reputation.evidence_ids
+    assert reputation.persistence_status == "saved" and reputation.analysis_id
+    assert not reputation.evidence_ids
+    assert len(client.db.store["reputation_results"]) == 1
+    rep_record = client.db.store["reputation_results"][0]
+    assert rep_record["target_host"] == "example.com"
+    assert "private" not in str(rep_record)
+    assert "private-path" not in str(rep_record)
     assert client.post(PATH, headers=KEY, json=body).json() == response.json()
     assert client.post(PATH, headers=KEY, json={**body, "target": "example.org"}).status_code == 409
     for call in client.calls:
@@ -93,6 +93,19 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     )
     assert len(client.db.store["analyses"]) == 2
     assert len(client.db.store["behavior_results"]) == 1
+    assert len(client.db.store["assessment_records"]) == 1
+    assert len(client.db.store["assessment_module_runs"]) == 4
+    stored = client.db.store["assessment_records"][0]
+    assert stored["display_target"] == "example.com"
+    assert all("private" not in str(row) for row in [stored, *client.db.store["assessment_module_runs"]])
+    detail_url = f"{PATH}/{detail.assessment_id}"
+    fetched = client.get(detail_url, headers=KEY)
+    assert fetched.status_code == 200
+    assert fetched.json()["assessment_id"] == str(detail.assessment_id)
+    assert {row["module"] for row in fetched.json()["modules"]} == {"domain", "infrastructure", "behavior", "reputation"}
+    history = client.get(PATH, headers=KEY, params={"limit": 10})
+    assert history.status_code == 200 and len(history.json()) == 1
+    assert history.json()[0]["assessment_id"] == str(detail.assessment_id)
 
 
 def test_failure_and_timeout_keep_other_runs(client, monkeypatch):
@@ -142,7 +155,12 @@ def test_reject_before_execution(client, monkeypatch):
     assert client.post(PATH, json=body).status_code == 401
     for bad in ("localhost", "127.0.0.1", "https://user:password@example.com", "https://example.com:9090"):
         assert client.post(PATH, headers=KEY, json={"target": bad}).status_code == 422
-    monkeypatch.setattr(assessments, "_active", {"example.com": None})
+    client.db.store["assessment_reservations"].append({
+        "reservation_id": str(uuid4()), "target_host": "example.com",
+        "idempotency_key": None, "fingerprint": "0" * 64, "state": "running",
+        "assessment_id": None, "lease_until": datetime.now(timezone.utc) + timedelta(minutes=30),
+        "replay_until": None,
+    })
     assert client.post(PATH, headers=KEY, json=body).status_code == 409
     for call in client.calls:
         call.assert_not_called()
