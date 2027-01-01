@@ -1987,3 +1987,7 @@
     padding: 14px;
   }
 }
+
+/* Üstteki üç rapor kutusu aynı yükseklikte olsun. */
+.domain-app .domain-security-report-grid { align-items: stretch !important; }
+.domain-app .domain-security-report-grid > article { align-self: stretch !important; height: auto !important; }

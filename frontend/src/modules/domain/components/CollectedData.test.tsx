@@ -18,3 +18,8 @@ test("veri yoksa hiçbir şey göstermez", () => {
   const { container } = render(<CollectedData />);
   expect(container.innerHTML).toBe("");
 });
+
+test("CT verisi yoksa uyarı gösterir", () => {
+  render(<CollectedData data={{ dns: {} }} />);
+  expect(screen.getByRole("alert").textContent).toContain("could not be retrieved");
+});
