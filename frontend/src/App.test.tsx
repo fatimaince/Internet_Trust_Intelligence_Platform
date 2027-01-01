@@ -24,7 +24,7 @@ vi.mock("./services/api", () => ({
   getEvidence: vi.fn().mockResolvedValue({ items: [], source_summary: [] }),
   getNetwork: vi.fn().mockResolvedValue([]),
   startAssessment: vi.fn(),
-  request: vi.fn(),
+  request: vi.fn().mockResolvedValue([]),
 }));
 
 const savedAnalysis = {
@@ -152,6 +152,8 @@ describe("Infrastructure Analysis UI", () => {
     expect(await screen.findByRole("heading", { name: "Reputation Analysis" })).toBeTruthy();
     expect((screen.getByLabelText("Analiz edilecek domain, URL veya IP") as HTMLInputElement).value).toBe("example.test");
     expect(screen.getByRole("button", { name: /Reports/ }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Unified Assessment/ }));
+    expect(await screen.findByRole("heading", { name: "Ortak Güven Değerlendirmesi" })).toBeTruthy();
   });
 
   it("opens the ZIP's Infrastructure workspace and can return to the multi-module dashboard", async () => {
