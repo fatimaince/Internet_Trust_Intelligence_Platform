@@ -12,6 +12,9 @@ from uuid import UUID
 
 from app.database.repositories import AnalysisRepository
 from common.envelope import CollectionStatus
+from app.services.domain.domain_anomaly_evidence import (
+    build_anomaly_evidence,
+)
 from app.services.domain.domain_evidence_sources import (
     ensure_domain_sources,
 )
@@ -367,6 +370,11 @@ def run_analysis(
         evidence_records = build_evidence(
             collection_result=collection_result,
             findings=analysis_result.get("findings", []),
+        )
+
+        evidence_records = list(evidence_records) + build_anomaly_evidence(
+            collection_result,
+            anomaly_result.get("anomalies", []),
         )
 
         source_ids = ensure_domain_sources(client)
