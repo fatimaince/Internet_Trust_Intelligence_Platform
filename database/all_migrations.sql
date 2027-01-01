@@ -686,7 +686,6 @@ create index if not exists idx_reputation_results_collection
 alter table public.reputation_results enable row level security;
 revoke all on public.reputation_results from anon, authenticated;
 grant select, insert on public.reputation_results to service_role;
-
 -- 018: Coordinate active shared assessments and idempotent replays across API workers.
 create table if not exists public.assessment_reservations (
   reservation_id uuid primary key,
