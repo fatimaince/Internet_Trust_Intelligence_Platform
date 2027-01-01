@@ -190,9 +190,11 @@ def assert_private(caplog, response=None, *extra):
 
 def response_data(status="success"):
     return {
+        "analysis_id": str(UUID(int=303)),
         "assessment_id": str(ASSESSMENT), "collection_id": str(COLLECTION),
         "collection_status": status, "collected_at": INSTANT,
-        "score_model_version": "8.1.2", "persistence_status": "not_attempted",
+        "rules_version": "1.0.0", "score_model_version": "8.1.2",
+        "sources": ["virustotal"], "persistence_status": "not_attempted",
         "error_code": None if status == "success" else f"collection_{status}",
         "module_result": {
             "module": "reputation", "entity": TARGET, "analyzed_at": INSTANT,
