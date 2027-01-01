@@ -38,7 +38,7 @@ kalibre edilmemiştir. Her değerlendirme güvenli snapshot olarak kalıcı kayd
 ile tamamlanmış sonuç beş dakika içinde saklanan assessment kaydından replay edilir.
 Aynı anahtarın başka bir hedefle kullanılması veya aynı hedef için hâlen çalışan bir
 rezervasyon bulunması 409 döner. Global kapasite doluysa 429 döner. Rezervasyon
-lease süresi bir saattir; süresi dolan işler sonraki admission isteğinde temizlenir.
+lease süresi 15 dakikadır; heartbeat analiz sürerken her 4 dakikada yeniler ve geçici RPC hatalarında 30 saniyelik aralıklarla tekrar dener. Süresi dolmuş lease yeniden canlandırılmaz.
 
 ## Girdi ve kimlikler
 
