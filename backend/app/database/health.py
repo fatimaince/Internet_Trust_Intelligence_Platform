@@ -12,6 +12,7 @@ REQUIRED_TABLES = (
     "behavior_results",
     "assessment_records",
     "assessment_module_runs",
+    "reputation_results",
 )
 
 
