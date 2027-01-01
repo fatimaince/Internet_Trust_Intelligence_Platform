@@ -1,5 +1,7 @@
-import { useEffect } from "react";
+
+import { useEffect, useState } from "react";
 import HomePage from "./pages/HomePage";
+import AnalysisPage from "./pages/AnalysisPage";
 import "./styles/domain.css";
 
 interface DomainWorkspaceProps {
@@ -7,6 +9,8 @@ interface DomainWorkspaceProps {
 }
 
 export default function DomainWorkspace({ onExit }: DomainWorkspaceProps) {
+  const [analysisId, setAnalysisId] = useState<string | null>(null);
+
   useEffect(() => {
     document.title = "Domain Intelligence — Internet Trust Intelligence";
     window.scrollTo(0, 0);
@@ -21,16 +25,27 @@ export default function DomainWorkspace({ onExit }: DomainWorkspaceProps) {
       <div className="domain-workspace-bar">
         <button
           type="button"
-          onClick={onExit}
-          aria-label="Back to main workspace"
+          onClick={() => {
+            if (analysisId) {
+              setAnalysisId(null);
+            } else {
+              onExit();
+            }
+          }}
+          aria-label="Back"
         >
           ←
         </button>
+
         <span>DOMAIN INTELLIGENCE</span>
       </div>
 
       <div className="domain-app">
-        <HomePage />
+        {analysisId ? (
+          <AnalysisPage id={analysisId} />
+        ) : (
+          <HomePage onAnalysisStarted={setAnalysisId} />
+        )}
       </div>
     </div>
   );
