@@ -181,7 +181,7 @@ def test_one_collection_and_consistent_result(monkeypatch, scenario, status, cod
     assert response.collected_at == datetime.fromisoformat(record["collected_at"].replace("Z", "+00:00"))
     assert response.collected_at.utcoffset() == timedelta(0)
     assert response.score_model_version == scores.scoring_version
-    assert response.rules_version == analysis_args["analysis"].rules_version
+    assert response.rules_version == conversion["analysis"].rules_version
     assert response.sources == tuple(record["sources"])
     assert response.analysis_id not in {response.assessment_id, response.collection_id}
     assert response.persistence_status == "not_attempted"
