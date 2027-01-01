@@ -16,6 +16,7 @@
 | `assessment_records` | Dört modülün ortak değerlendirmesine ait güvenli üst kayıt ve özet skor alanları |
 | `assessment_module_runs` | Assessment başına her modülün durum, skor ve gerçek kayıt kimlikleri snapshot'ı |
 | `reputation_results` | Reputation analizinin sürüm, skor, kaynak ve güvenli bulgu snapshot'ı |
+| `assessment_reservations` | Çoklu worker hedef rezervasyonu, idempotency ve lease durumu |
 
 ## İlişkiler ve kimlikler
 
