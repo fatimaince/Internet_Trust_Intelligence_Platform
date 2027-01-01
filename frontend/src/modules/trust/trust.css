@@ -18,3 +18,62 @@
   .trust-explanation { padding: 18px 16px; }
   .trust-row strong { flex-basis: 100%; }
 }
+
+
+/* Trust explanation uses the same layered panels and signal accents as the module workspaces. */
+.trust-explanation {
+  margin-top: 18px;
+  padding: 22px 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.7;
+  background: linear-gradient(110deg, rgba(11, 27, 48, .94), rgba(9, 20, 37, .92));
+  border: 1px solid rgba(89, 229, 227, .2);
+  border-radius: 14px;
+  box-shadow: inset 0 1px rgba(255,255,255,.02);
+}
+.trust-explanation h3 {
+  margin: 0 0 9px;
+  color: #eaf5ff;
+  font-size: 17px;
+  letter-spacing: -.25px;
+}
+.trust-explanation > p { margin: 0 0 11px; color: #9db2c8; }
+.trust-explanation ul { margin: 15px 0; padding: 0; list-style: none; }
+.trust-explanation li { padding: 12px 0; border-top: 1px solid var(--line); }
+.trust-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 14px; }
+.trust-row strong {
+  min-width: 118px;
+  color: #e2f1ff;
+  font-size: 12px;
+}
+.trust-explanation li span { color: #91a8bf; font-size: 12px; }
+.trust-row b { margin-left: auto; color: var(--warning); font: 700 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+.trust-track {
+  height: 6px;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: rgba(121, 170, 209, .13);
+  overflow: hidden;
+}
+.trust-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f3bd72, #e99570);
+  box-shadow: 0 0 12px rgba(243, 189, 114, .24);
+}
+.trust-explanation .trust-note {
+  margin: 13px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: #829bb3;
+  font-size: 12px;
+}
+@media (max-width: 520px) {
+  .trust-explanation { padding: 18px 16px; }
+  .trust-row strong { flex-basis: 100%; }
+  .trust-row b { margin-left: 0; }
+}
