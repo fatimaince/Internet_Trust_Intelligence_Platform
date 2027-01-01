@@ -1,5 +1,6 @@
 """Exercise the shared endpoint with real module pipelines and offline providers."""
 
+from datetime import datetime, timedelta, timezone
 from threading import Barrier
 from unittest.mock import Mock
 from uuid import uuid4
@@ -156,7 +157,7 @@ def test_reject_before_execution(client, monkeypatch):
     client.db.store["assessment_reservations"].append({
         "reservation_id": str(uuid4()), "target_host": "example.com",
         "idempotency_key": None, "fingerprint": "0" * 64, "state": "running",
-        "assessment_id": None, "lease_until": __import__("datetime").datetime.now(__import__("datetime").timezone.utc) + __import__("datetime").timedelta(minutes=30),
+        "assessment_id": None, "lease_until": datetime.now(timezone.utc) + timedelta(minutes=30),
         "replay_until": None,
     })
     assert client.post(PATH, headers=KEY, json=body).status_code == 409
