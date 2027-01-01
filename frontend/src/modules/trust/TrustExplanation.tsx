@@ -1,5 +1,5 @@
 import type { AssessmentDetail } from "../../types/integration";
-import { explainTrust, type ModuleName } from "./explain";
+import { explainTrust, type Blocker, type ModuleName } from "./explain";
 import "./trust.css";
 
 const labels: Record<ModuleName, string> = {
@@ -7,12 +7,30 @@ const labels: Record<ModuleName, string> = {
 };
 const number = (value: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(value);
 
+function Blockers({ items, label }: { items: Blocker[]; label: string }) {
+  return (
+    <ul aria-label={label}>
+      {items.map(item => (
+        <li key={item.module}><strong>{labels[item.module]}</strong> <span>{item.reason}</span></li>
+      ))}
+    </ul>
+  );
+}
+
 function Calculated({ detail }: { detail: AssessmentDetail }) {
   const { trust, modules } = detail;
-  const rows = explainTrust(detail).contributions;
+  const { contributions: rows, blockers, provisional } = explainTrust(detail);
+  const noThreatData = modules.some(item => item.module === "reputation" && item.risk_score === null);
   return (
     <>
-      <h3>Bu puan nasıl oluştu?</h3>
+      <h3>{provisional ? "Geçici skor nasıl oluştu?" : "Bu puan nasıl oluştu?"}</h3>
+      {provisional && (
+        <>
+          <p>Bu puan eldeki sonuçlarla hesaplandı, veri tamamlanınca değişebilir. Riski olmayan modül hesaba katılmaz, sıfır risk sayılmaz. Eksik veya kısmi kalanlar:</p>
+          <Blockers items={blockers} label="Eksik modüller" />
+          {noThreatData && <p><strong>Dikkat:</strong> Tehdit kaynaklarından yeterli bilgi alınamadı. Puan gerçekte olduğundan iyi görünebilir.</p>}
+        </>
+      )}
       {rows ? (
         <>
           <p>{rows[0].points > 0
@@ -59,12 +77,8 @@ function Missing({ detail }: { detail: AssessmentDetail }) {
       <h3>Puan neden hesaplanamadı?</h3>
       {blockers.length ? (
         <>
-          <p>Ortak puan için dört modülün de eksiksiz sonuç vermesi gerekir. Eksik kalanlar:</p>
-          <ul>
-            {blockers.map(item => (
-              <li key={item.module}><strong>{labels[item.module]}</strong> <span>{item.reason}</span></li>
-            ))}
-          </ul>
+          <p>Ortak puan için yeterli sayıda modül sonucu alınamadı. Eksik kalanlar:</p>
+          <Blockers items={blockers} label="Eksik modüller" />
         </>
       ) : <p>Ortak puan henüz hesaplanmadı.</p>}
       <p className="trust-note">Puanın olmaması, adresin güvenli olduğu anlamına gelmez.</p>

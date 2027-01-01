@@ -130,6 +130,21 @@ describe("Unified assessment workspace", () => {
     expect(screen.queryByText(/Kullanılabilir risk sonucu bulunamadı/)).toBeNull();
   });
 
+  it("labels a provisional score in the result and in the history", async () => {
+    const trust = { ...detail.trust, risk_score: 21, trust_score: 79, score_model_version: "1.1.0-provisional" };
+    const modules = detail.modules.map(item => item.module === "reputation" ? { ...item, risk_score: null } : item);
+    vi.stubGlobal("fetch", vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => ({
+      ok: true, status: 200,
+      json: async () => init?.method === "POST" ? { ...detail, trust, modules } : [{ ...summary, trust }],
+    }) as Response));
+    render(<AssessmentWorkspace onExit={vi.fn()} />);
+    expect((await screen.findByRole("button", { name: /example.com/ })).textContent).toContain("Geçici trust: 79 / 100");
+    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
+    expect(await screen.findByText("Trust score (geçici skor)")).toBeTruthy();
+    expect(screen.getByText(/Tehdit kaynaklarından yeterli bilgi alınamadı/)).toBeTruthy();
+  });
+
   it("keeps live results visible when the common snapshot could not be saved", async () => {
     const unsaved = { ...detail, error_code: "storage_failed" };
     const fetch = vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => {

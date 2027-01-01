@@ -1,2 +1,2 @@
 export { default } from "./TrustExplanation";
-export { explainTrust } from "./explain";
+export { explainTrust, isProvisional } from "./explain";
