@@ -21,7 +21,7 @@ export interface DomainAnalysisView {
   id: string;
   domain: string;
   status: AnalysisStatus;
-  created_at: string;
+  created_at: string | null;
   started_at?: string | null;
   completed_at?: string | null;
   error_message?: string | null;
@@ -29,9 +29,9 @@ export interface DomainAnalysisView {
   confidence?: ConfidenceView | null;
   score_model_version?: string | null;
   summary?: string | null;
-  data_quality?: Record<string, unknown>;
+  data_quality?: Record<string, unknown> | null;
   links?: Record<string, string>;
-  score_breakdown?: Record<string, unknown>;
+  score_breakdown?: Record<string, unknown> | null;
 }
 
 export interface DomainAnalyzeAccepted {
@@ -56,8 +56,8 @@ export interface DomainFindingView {
 
 export interface DomainEvidenceView {
   id: string;
-  finding_id: string;
-  finding_code: string;
+  finding_id?: string | null;
+  finding_code?: string | null;
   source: string | null;
   entity: string;
   observed_at: string;
