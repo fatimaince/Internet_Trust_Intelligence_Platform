@@ -6,7 +6,8 @@ import logging
 from uuid import UUID
 
 from modules.infrastructure.envelope_adapter import build_envelopes
-from common.envelope import new_uuid, save_record
+from common.envelope import new_uuid
+from app.database.collection_envelope_repository import CollectionEnvelopeRepository
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -120,7 +121,7 @@ def run_analysis(client: Any, collector: Any, analysis_id: str, domain: str, *, 
         persist_collection(client, analysis_id, cleaned)
         envelopes = build_envelopes(cleaned, resolved_assessment_id)
         for envelope in envelopes:
-            save_record(envelope)
+            CollectionEnvelopeRepository(client).save(envelope)
             collection_ids.append(envelope["collection_id"])
 
         save_features(client, analysis_id, features)

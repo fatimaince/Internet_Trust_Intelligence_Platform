@@ -17,6 +17,7 @@ TABLES = [
     "infrastructure_features",
     "findings",
     "evidence",
+    "collection_envelopes",
 ]
 
 
@@ -78,7 +79,7 @@ def test_execute_infrastructure_returns_shared_run_with_persisted_references(mon
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_run_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
+    monkeypatch.setattr(execution, "load_saved_envelopes", lambda db, ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client,
@@ -125,7 +126,7 @@ def test_execute_infrastructure_does_not_reuse_active_analysis_from_another_asse
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_run_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
+    monkeypatch.setattr(execution, "load_saved_envelopes", lambda db, ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client, object(), "example.com", assessment_id=assessment_id
@@ -186,7 +187,7 @@ def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monk
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_failed_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
+    monkeypatch.setattr(execution, "load_saved_envelopes", lambda db, ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client, object(), "example.com", assessment_id=assessment_id
@@ -223,7 +224,7 @@ def test_execute_infrastructure_partial_collection_returns_partial_run(monkeypat
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_partial_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
+    monkeypatch.setattr(execution, "load_saved_envelopes", lambda db, ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client,
