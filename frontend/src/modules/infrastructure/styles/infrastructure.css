@@ -962,3 +962,38 @@
   .infrastructure-workspace .finding-tags { justify-content: flex-start; }
   .infrastructure-workspace .friendly-finding-top { align-items: flex-start; }
 }
+
+
+/* Infrastructure is a module view inside the main ITI shell, not a separate app. */
+.infrastructure-workspace {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+}
+.infrastructure-workspace .infrastructure-workspace-bar {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 22px 0 0;
+  background: transparent;
+}
+.infrastructure-workspace .app {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 0 52px;
+}
+.infrastructure-workspace .site-header {
+  padding: 12px 0 19px;
+}
+@media (max-width: 900px) {
+  .infrastructure-workspace .app,
+  .infrastructure-workspace .infrastructure-workspace-bar {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+@media (max-width: 760px) {
+  .infrastructure-workspace .app { padding: 18px 0 38px; }
+  .infrastructure-workspace .infrastructure-workspace-bar { padding-top: 14px; }
+}

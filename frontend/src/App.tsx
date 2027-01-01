@@ -584,12 +584,10 @@ export default function App() {
     }
   };
 
-  if (tab === "assessment") return <AssessmentWorkspace initialTarget={domain.trim() || analysis?.domain} onExit={() => setTab("overview")} />;
-  if (tab === "infrastructure") return <InfrastructureWorkspace onExit={() => setTab("overview")} />;
   if (tab === "domain") return <DomainWorkspace onExit={() => setTab("overview")} />;
 
   return (
-    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : "")}>
+    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : tab === "assessment" ? " assessment-active" : tab === "infrastructure" ? " infrastructure-active" : "")}>
       <aside className="iti-sidebar">
         <a className="iti-brand" href="#top" aria-label="Internet Trust Intelligence ana sayfa">
           <span className="iti-brand-mark"><ShieldMark /></span>
@@ -606,11 +604,11 @@ export default function App() {
           <div className="sidebar-section-label">WORKSPACE</div>
           <nav className="iti-nav" aria-label="Ana gezinme">
             <button aria-current={tab === "overview" ? "page" : undefined} className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
-            <button onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
+            <button aria-current={tab === "assessment" ? "page" : undefined} className={tab === "assessment" ? "active" : ""} onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
             <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
             <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
-            <button onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
+            <button aria-current={tab === "infrastructure" ? "page" : undefined} className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
             <button aria-current={tab === "reputation" ? "page" : undefined} className={tab === "reputation" ? "active" : ""} onClick={() => navigate("reputation")}><NavIcon type="shield" /> Reputation Analysis</button>
             <button aria-current={tab === "evidence" ? "page" : undefined} className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
             <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
@@ -630,14 +628,18 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : "")} id="top">
+      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : tab === "assessment" ? " assessment-mode" : tab === "infrastructure" ? " infrastructure-mode" : "")} id="top">
         <header className="topbar">
-          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
+          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : tab === "assessment" ? "UNIFIED ASSESSMENT" : tab === "infrastructure" ? "INFRASTRUCTURE ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
           <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
         </header>
 
         {tab === "reputation" && <ReputationWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         {tab === "behavior" && <BehaviorWorkspace initialTarget={domain.trim() || analysis?.domain} />}
+        {tab === "assessment" && <AssessmentWorkspace initialTarget={domain.trim() || analysis?.domain} onExit={() => setTab("overview")} />}
+        {tab === "infrastructure" && <InfrastructureWorkspace onExit={() => setTab("overview")} />}
+        {tab !== "assessment" && tab !== "infrastructure" && tab !== "reputation" && tab !== "behavior" && (
+          <>
         <section className="hero-intelligence">
           <div className="hero-copy">
             <div className="hero-kicker"><span className="kicker-line" /> DIGITAL TRUST / MODULE 02</div>
@@ -881,6 +883,8 @@ export default function App() {
         )}
 
         <footer className="iti-footer"><span>INTERNET TRUST INTELLIGENCE</span><span>DOMAIN INTELLIGENCE ENGINE <i /> BUILT FOR CLARITY</span></footer>
+          </>
+        )}
       </main>
 
       <aside className="history-rail">

@@ -401,3 +401,18 @@
   .shared-result-header, .shared-history header { align-items: flex-start; flex-direction: column; }
   .shared-module dl { grid-template-columns: 1fr 1fr; }
 }
+
+
+/* The parent ITI shell owns the horizontal page gutters. */
+.shared-assessment {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 38px 0 52px;
+}
+@media (max-width: 760px) {
+  .shared-assessment { width: 100%; padding: 28px 0 42px; }
+}
+@media (max-width: 480px) {
+  .shared-assessment { padding-top: 24px; }
+}
