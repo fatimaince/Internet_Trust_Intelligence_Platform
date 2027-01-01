@@ -126,6 +126,7 @@ describe("Infrastructure Analysis UI", () => {
 
   it("shows the implemented infrastructure navigation without inventing unavailable modules", async () => {
     render(<App />);
+    expect(screen.getByRole("button", { name: /Unified Assessment/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /IP \/ ASN Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Infrastructure Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Evidence/ })).toBeTruthy();
