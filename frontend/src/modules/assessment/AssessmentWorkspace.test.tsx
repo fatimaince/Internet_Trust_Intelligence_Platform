@@ -86,7 +86,7 @@ describe("Unified assessment workspace", () => {
   });
 
   it("rejects invalid/private target input before the API call", async () => {
-    const fetch = vi.fn();
+    const fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => [] } as Response));
     vi.stubGlobal("fetch", fetch);
     render(<AssessmentWorkspace onExit={vi.fn()} />);
     await screen.findByText(content => content.includes("Henüz kaydedilmiş ortak değerlendirme yok."));
