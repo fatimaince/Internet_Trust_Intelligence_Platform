@@ -62,7 +62,7 @@ jobs:
 
 
   postgres-integration:
-    name: PostgreSQL 16 migrations and admission RPC
+    name: PostgreSQL 16 migrations, admission RPC and envelope storage
     runs-on: ubuntu-latest
     services:
       postgres:
