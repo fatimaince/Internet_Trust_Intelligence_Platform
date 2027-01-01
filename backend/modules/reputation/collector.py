@@ -6,9 +6,8 @@ Bu aşamada yalnızca veri toplanır: normalized_data ve analysis_result null ka
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
-from typing import Iterable, Optional, Union
+from typing import Iterable, Mapping, Optional, Union
 
 from common.envelope import (CollectionEnvelope, empty_raw_data, new_uuid,
                              save_record)
@@ -35,11 +34,23 @@ PROVIDERS: dict[str, tuple[Optional[str], type[BaseProvider]]] = {
 }
 
 
-def build_providers(only: Optional[Iterable[str]] = None, env=os.environ) -> list[BaseProvider]:
+def _provider_keys() -> dict[str, str]:
+    """Anahtarları ortak ayarlardan okur: ortam değişkeni, yoksa backend/.env."""
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    return {env_key: getattr(settings, env_key.lower())
+            for env_key, _ in PROVIDERS.values() if env_key}
+
+
+def build_providers(only: Optional[Iterable[str]] = None,
+                    env: Optional[Mapping[str, str]] = None) -> list[BaseProvider]:
     names = list(only) if only else list(PROVIDERS)
     unknown = [n for n in names if n not in PROVIDERS]
     if unknown:
         raise ValueError(f"bilinmeyen kaynak: {', '.join(unknown)} (seçenekler: {', '.join(PROVIDERS)})")
+    if env is None:
+        env = _provider_keys()
     providers = []
     for name in names:
         env_key, cls = PROVIDERS[name]
