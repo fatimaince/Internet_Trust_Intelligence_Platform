@@ -27,7 +27,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))" > secrets/api_key.t
 
 Bu dosya Git tarafından yok sayılır. Aynı API anahtarı backend entrypoint'inde FastAPI sürecine aktarılır ve Nginx tarafından yalnızca backend'e yapılan sunucu tarafı proxy isteklerinde kullanılır. Frontend JavaScript'e, Vite build değişkenlerine veya tarayıcı storage alanına konulmaz. Ayrıntı için [secrets README](../secrets/README.md) dosyasına bakın.
 
-3. Supabase SQL Editor veya kontrollü migration aracılığıyla `database/migrations/001`–`018` dosyalarını sırayla uygulayın. `database/all_migrations.sql` aynı sıralı zincirin birleştirilmiş halidir. Migration'ları dolu bir veritabanında tekrar tekrar baştan çalıştırmayın.
+3. Supabase SQL Editor veya kontrollü migration aracılığıyla `database/migrations/001`–`019` dosyalarını sırayla uygulayın. `database/all_migrations.sql` aynı sıralı zincirin birleştirilmiş halidir. Migration'ları dolu bir veritabanında tekrar tekrar baştan çalıştırmayın.
 
 4. Proje kökünde çalıştırın:
 
@@ -55,9 +55,9 @@ curl -fsS -H "X-API-Key: $(cat secrets/api_key.txt)" http://localhost:8080/healt
 
 ## Kalıcılık ve operasyon
 
-- `backend_data` named volume'u `backend/data` altındaki ortak envelope JSON kayıtlarını container yeniden oluşturulsa da korur. Supabase yedeklemesinin yerine geçmez; volume ayrıca yedeklenmeli ve retention süresi belirlenmelidir.
+- `backend_data` named volume'u `backend/data` altındaki doğrudan CLI/legacy `save_json` dışa aktarımlarını container yeniden oluşturulsa da korur. Infrastructure API akışı artık collection envelope kayıtlarını Supabase `collection_envelopes` tablosunda tutar; bu akışta yerel JSON dosyası kullanılmaz. Supabase yedeklemesinin yerine geçmez; yerel CLI çıktıları gerekiyorsa volume ayrıca yedeklenmeli ve retention süresi belirlenmelidir.
 - Docker logları için json-file döndürme sınırı container başına 10 MB × 3 dosyadır. Harici log/metric/alert sistemi ayrıca yapılandırılmalıdır.
-- Backend tek Uvicorn worker ile çalışır. PostgreSQL admission worker'lar arası eşgüdüm sağlar; ancak yerel envelope dosyalarının çoklu replica paylaşımı henüz tasarlanmadığı için backend'i birden fazla replica'ya ölçeklemeyin.
+- PostgreSQL tabanlı assessment admission ve Infrastructure collection envelope deposu worker'lar arasında ortaktır. Bu değişiklik yerel envelope dosyası paylaşımı zorunluluğunu kaldırır; ancak çoklu worker/replica ölçeklemesi için ayrıca yük, eşzamanlılık ve bağlantı havuzu testleri yapılmalıdır. Varsayılan Compose komutu mevcut tek-worker yapılandırmasını kullanmaya devam eder.
 - TLS/HTTPS'i Nginx container'ının önündeki load balancer veya reverse proxy katmanında sonlandırın.
 - `backend/.env` ve `secrets/api_key.txt` dosyalarına yalnızca gerekli kişiler erişebilmeli. Gerçek üretimde Docker host secret dosyası yerine merkezi secret manager kullanın.
 - Supabase service-role anahtarı yalnızca backend container'ındadır. Nginx'e yalnızca genel API anahtarı verilir; service-role anahtarı frontend veya web container'a aktarılmaz.
