@@ -143,7 +143,7 @@ describe("Infrastructure Analysis UI", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Infrastructure Analysis/ }));
     expect(await screen.findByRole("heading", { name: "Hangi alan adını inceleyelim?" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Analiz geçmişi" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Altyapı analiz geçmişi" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Ana çalışma alanına dön/ }));
     expect(await screen.findByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
   });
