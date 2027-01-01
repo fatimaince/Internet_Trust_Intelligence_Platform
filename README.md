@@ -631,7 +631,7 @@ otomatik testler çalıştırılmaktadır.
 - [ ] Trust Engine v1 eşit ağırlıklarının etiketli veri kümesiyle kalibrasyonu ve doğrulama raporu.
 - [ ] Assessment geçmişi için kullanıcı/tenant sahipliği ve satır düzeyi erişim politikası.
 - [ ] Reputation geçmiş kayıtları üzerinden güvenilir baseline/anomali karşılaştırmasının ortak assessment akışına eklenmesi.
-- [ ] Assessment rezervasyon lease süresinin gerçek üretim iş yükleri altında ölçülmesi ve gerekirse heartbeat ile yenilenmesi.
+- [ ] 15 dakikalık assessment lease ve 4 dakikalık heartbeat politikasının gerçek üretim yükünde doğrulanması; gerekirse lease/heartbeat aralıklarının ayarlanması.
 - [ ] Gerçek Supabase ve canlı sağlayıcılarla uçtan uca kabul, hata-yük ve performans testleri.
 - [ ] Üretim dağıtım yapılandırması, secret yönetimi, log/metric/alert ve yedekleme-retention politikaları.
 
