@@ -1,17 +1,23 @@
 # Veritabanı Şeması (Supabase / PostgreSQL)
 
+## Tablolar
+
 | Tablo | Amaç |
 |---|---|
-| `evidence_sources` | Kaynak kayıt defteri (Source Management): kod, ad, kullanım şartları URL'si, API anahtarı gerekliliği |
-| `analyses` | Bir domain için analiz çalıştırması; `status`, `risk_score`, `confidence_score` (ayrı kolonlar) |
-| `ip_addresses` | DNS'ten gelen IP'ler (A→IPv4, AAAA→IPv6), TTL, kaynak, toplama zamanı |
-| `asn_records` | IP başına ASN/AS adı/prefix/registry; `lookup_status` = ok / not_found / error |
-| `infrastructure_features` | Analiz başına standart feature JSON'u + şema sürümü |
-| `collection_errors` | Pipeline aşamalarındaki hatalar |
-| `findings` | Bulgular: kod, başlık, gerekçe, severity, anomali bayrağı |
-| `evidence` | Kanıtlar: kaynak, varlık, gözlem zamanı, açıklama, severity, ham veri (jsonb) |
+| `evidence_sources` | Kaynak kayıt defteri: kod, ad, kullanım şartları URL'si, API anahtarı gerekliliği ve rate-limit notu |
+| `analyses` | Domain ve Infrastructure analiz kayıtları; durum, modül, risk ve confidence alanları |
+| `ip_addresses` | Infrastructure DNS kayıtlarından gelen IPv4/IPv6 adresleri, TTL ve kaynak |
+| `asn_records` | IP başına ASN, AS adı, prefix, registry, tahsis tarihi ve lookup durumu |
+| `infrastructure_features` | Infrastructure analizine ait sürümlü feature JSON'u |
+| `collection_errors` | Infrastructure pipeline aşamalarında oluşan hatalar |
+| `findings` | Infrastructure bulguları: kod, başlık, gerekçe, severity, kategori ve ayrıntılar |
+| `evidence` | Infrastructure kanıtları: kaynak, bulgu, varlık, gözlem zamanı ve minimum ham veri |
+| `behavior_results` | Behavior modülünün normalize edilmiş gözlemi, türetilmiş feature'ları, kural bulguları ve skor kaydı |
 
-## İlişkiler
+## İlişkiler ve kimlikler
+
+Infrastructure kayıtları:
+
 ```
 analyses 1─N ip_addresses 1─N asn_records
 analyses 1─1 infrastructure_features
@@ -19,35 +25,76 @@ analyses 1─N collection_errors
 analyses 1─N findings 1─N evidence
 evidence_sources 1─N (ip_addresses, asn_records, evidence)
 ```
-`analyses` silinirse bağlı tüm kayıtlar `on delete cascade` ile silinir.
 
-## Aşama 3 eklemeleri (migration 007–008)
-- `asn_records.origin_asns bigint[]`: tüm origin ASN'ler (MOAS); `asn` birincil (ilk) olandır.
-- `asn_records.allocated_on date`: registry tahsis tarihi.
-- `evidence_sources`: `team_cymru_dns` kaydı (kullanım şartları URL'si ve limit notu ile).
+Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavior'a özgü kayıt kimliğidir; `assessment_id` ortak değerlendirme kimliğidir; `collection_id` ise toplama çalışmasının kimliğidir. Bu üç kimlik birbirinden farklıdır. `collection_id` benzersizdir. `source_id`, `evidence_sources` tablosuna bağlanır. `behavior_results.assessment_id` ortak ilişkilendirme alanıdır; bu migration'da `analyses` tablosuna foreign key olarak tanımlanmamıştır.
 
-## Aşama 4 eklemeleri (migration 009)
-- `ip_addresses.address_category`, `ip_addresses.flags`
-- `asn_records.asn_class`, `asn_records.flags`, `asn_records.missing_fields`
-- `analyses.data_quality` (jsonb): ham veri kalitesi sayaçları (Confidence Score değildir)
+`analyses` kaydı silinirse Infrastructure tablolarındaki `analysis_id` foreign key ilişkileri `on delete cascade` ile bağlı kayıtları siler. Behavior tablosu farklı bir saklama sözleşmesi kullanır.
 
-## Aşama 6 eklemeleri (migration 010)
-- `findings.category` (data_quality | characteristic | indicator | anomaly), `findings.details` (jsonb: etkilenen IP/ASN, dayanak feature'lar), `findings.rule_version`.
+## Migration geçmişi
 
-## Aşama 8 eklemeleri (migration 011)
-- `analyses.confidence_level`, `analyses.assessment_status` (assessed | partial | not_assessable), `analyses.score_breakdown` (jsonb: risk katkıları + confidence bileşenleri).
-- 0–100 aralık kısıtları ve `assessment_status` kısıtı.
+### Migration 001–006: ortak temel ve Infrastructure
 
-## Aşama 9 eklemeleri (migration 012)
-- `evidence_sources`: `analysis_history` kaynağı (baseline kanıtları için); `evidence(analysis_id, source_id)` indeksi.
-- Kanıtlar `evidence` tablosunda `finding_id` ve `source_id` ile bağlanır; `observed_at` = kaynağa sorulduğu an, `collected_at` = analiz zamanı.
+- `001_common_and_evidence_sources.sql`: ortak `set_updated_at()` fonksiyonu ve `evidence_sources` kaynak kayıt defteri.
+- `002_analyses.sql`: analiz yaşam döngüsü; risk ve confidence ayrı kolonlardır.
+- `003_infrastructure_data.sql`: IP, ASN, feature ve collection error tabloları.
+- `004_findings_and_evidence.sql`: bulgular ve bunlara bağlı evidence kayıtları.
+- `005_row_level_security.sql`: Infrastructure tablolarında RLS; `anon` ve `authenticated` erişimleri kapalı.
+- `006_seed_evidence_sources.sql`: DNS resolver kaynağı.
 
-## Kararlar
-- **Erişim:** RLS tüm tablolarda açık, `anon`/`authenticated` için politika ve yetki yok. Veriye yalnızca backend (service_role) erişir; frontend doğrudan Supabase'e bağlanmaz.
-- **Skor:** `risk_score` ve `confidence_score` 0–100 aralığındadır (migration 011 kısıtları). `risk_score` NULL = değerlendirilemedi.
-- **Eksik veri:** `asn_records.lookup_status` ile açıkça işaretlenir; güvenli/riskli sayılmaz.
-- **Ülke kodu:** Registry kaynaklıdır, fiziksel konum olarak sunulmaz.
-- **DNS değişimi (Aşama 7):** Aynı domain'in önceki analizlerindeki `ip_addresses` kayıtları `analyses.domain` üzerinden karşılaştırılır (indeksli).
+### Migration 007–012: Infrastructure genişletmeleri
 
-## Migration sırası
-`database/migrations/001 … 012`. Tek seferde yapıştırmak için `bash database/build_combined.sh` ile `all_migrations.sql` üretilir.
+- `007–008`: ASN origin/prefix ve tahsis alanları, Team Cymru DNS kaynak kaydı.
+- `009`: IP/ASN temizleme ve veri kalitesi alanları.
+- `010`: Finding kategori, detay ve kural sürümü alanları.
+- `011_scores.sql`: risk/confidence 0–100 kısıtları, `confidence_level`, `assessment_status` ve `score_breakdown`. `risk_score = NULL` değerlendirilemedi anlamına gelir; sıfır risk anlamına gelmez.
+- `012_seed_history_source.sql`: `analysis_history` evidence kaynağı ve analiz/kaynak indeksi.
+
+### Migration 013: Behavior sonuç deposu
+
+`013_behavior_results.sql`:
+
+- `behavior_results` tablosunu ekler.
+- `analysis_id`, `assessment_id` ve `collection_id` ayrı kimliklerdir.
+- Hedef, host, collection durumu, HTTP gözlemi, türetilmiş feature'lar, değerlendirilen kurallar ve bulgu snapshot'ı saklanır.
+- Hassas URL parçalarının kaydedilmemesi için target/host alanları kısıtlanır; başarısız toplamada redacted hedef kullanılır.
+- `analysis_id` primary key, `collection_id` unique'tir.
+- Assessment ve host geçmişi sorguları için indeksler eklenir.
+- RLS açılır ve `anon` / `authenticated` yetkileri kaldırılır.
+- `http_observation` evidence kaynağı kaydedilir.
+
+### Migration 014: Behavior risk alanları
+
+`014_behavior_risk_fields.sql`:
+
+- `behavior_results.risk_score` (`smallint`), `risk_contributions` (`jsonb`) ve `score_model_version` alanlarını nullable olarak ekler.
+- Önce 013'ün uygulanmış olmasını zorunlu tutar.
+- Eski kayıtların üç alanı NULL kalabilir.
+- Model sürümü 1.0 için risk katkı kodlarını, toplam skor aralığını ve gözlem koşullarını veritabanında doğrular.
+- Behavior risk skoru yalnızca başarılı ve gerekli HTTP gözlemleri mevcutsa puanlanabilir.
+
+### Migration 015: analiz kayıtlarının modül izolasyonu
+
+`015_analysis_module_isolation.sql`:
+
+- Ortak `analyses` tablosuna nullable `module` alanı ekler.
+- İzin verilen modüller: `domain`, `infrastructure`, `behavior`, `reputation`.
+- Eski kayıtların modülü güvenilir biçimde çıkarılamadığı için `module IS NULL` kalmasına izin verir; eski kayıtları otomatik olarak bir modüle atamaz.
+- Modül/domain/tarih ve modül/durum/tarih sorguları için indeksler ekler.
+- Yeni Domain ve Infrastructure kayıtlarının servis katmanında modül belirtilerek oluşturulması gerekir.
+
+## Ortak kararlar
+
+- **Erişim:** Backend, Supabase service-role anahtarıyla veri erişimi yapar. Tarayıcıdan doğrudan Supabase erişimi kapalıdır. RLS ve yetki iptalleri migration'larda uygulanır.
+- **Modül izolasyonu:** Yeni analiz kayıtlarında `analyses.module` doldurulur. Eski `NULL` kayıtlar belirsiz kabul edilir ve bir modülün geçmişine otomatik dahil edilmemelidir.
+- **Skor:** Infrastructure `risk_score` ve `confidence_score` 0–100 aralığında ve birbirinden bağımsızdır. NULL risk skoru değerlendirilemedi demektir.
+- **Eksik veri:** ASN `lookup_status` değerleri `ok`, `not_found`, `error` olarak ayrılır; eksik veri güvenli/riskli kabul edilmez.
+- **Ülke kodu:** ASN registry ülke kodu fiziksel IP konumu değildir.
+- **DNS değişimi:** Infrastructure baseline, aynı domain'in önceki analiz kayıtlarındaki IP bilgileri üzerinden karşılaştırılır.
+- **Evidence:** Evidence kaydı kaynak ve bulgu ilişkilerini korur; `observed_at` kaynağın gözlem zamanı, `collected_at` kaydın oluşturulma zamanıdır.
+- **Kimlikler:** Ortak assessment ID, modülün yerel analysis ID'si ve collection ID'si birbirinin yerine kullanılmaz.
+
+## Migration sırası ve birleştirme
+
+Güncel migration sırası `database/migrations/001 … 015` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
+
+Migration'ları canlı Supabase'e uygulamadan önce mevcut veritabanındaki uygulanmış migration'lar kontrol edilmelidir. Birleştirilmiş SQL dosyasını tekrar çalıştırmak, her migration'ın idempotent olduğu varsayımına dayanarak yapılmamalıdır.
