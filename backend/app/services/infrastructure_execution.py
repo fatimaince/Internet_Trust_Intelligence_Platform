@@ -6,19 +6,18 @@ persisted output into AssessmentModuleRun.
 """
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from app.database.collection_envelopes import CollectionEnvelopeRepository
 from app.database.repositories import AnalysisRepository, EvidenceRepository, FindingRepository
 from app.schemas.assessment import AssessmentModuleRun
 from app.schemas.integration import ModuleResult
 from app.services import infrastructure_read
 from app.services.infrastructure_analysis import request_analysis, run_analysis
 from app.services.infrastructure_assessment import build_assessment_module_run
-from common.envelope import CollectionEnvelope, new_uuid
+from common.envelope import new_uuid
 
 
 def _parse_datetime(value: str | None) -> datetime | None:
@@ -28,19 +27,6 @@ def _parse_datetime(value: str | None) -> datetime | None:
     if parsed.tzinfo is None:
         raise ValueError("Assessment timestamps must be timezone-aware")
     return parsed
-
-
-def load_saved_envelopes(collection_ids: tuple[str, ...]) -> tuple[CollectionEnvelope, ...]:
-    """Load the exact envelopes written by common.envelope.save_record."""
-    records: list[CollectionEnvelope] = []
-    root = Path("data") / "infrastructure"
-    for collection_id in collection_ids:
-        # Validate before using the identifier as a path component.
-        UUID(collection_id)
-        path = root / f"{collection_id}.json"
-        with path.open("r", encoding="utf-8") as stream:
-            records.append(CollectionEnvelope.model_validate(json.load(stream)))
-    return tuple(records)
 
 
 def _reference_ids(rows: list[dict]) -> tuple[UUID, ...]:
@@ -122,7 +108,7 @@ def execute_infrastructure(
     if final_row is None:
         raise RuntimeError("Infrastructure analysis record disappeared during execution")
 
-    envelopes = load_saved_envelopes(collection_ids)
+    envelopes = CollectionEnvelopeRepository(client).get_many(collection_ids)
     collection_status = _collection_status(envelopes)
 
     # Keep every persisted reference, including partial writes on failed runs.
