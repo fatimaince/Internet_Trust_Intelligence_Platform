@@ -121,21 +121,23 @@ def execute_infrastructure(
     if final_row is None:
         raise RuntimeError("Infrastructure analysis record disappeared during execution")
 
-    execution_status = "completed" if final_row["status"] == "completed" else "failed"
     envelopes = load_saved_envelopes(collection_ids)
+    collection_status = _collection_status(envelopes)
 
     # Keep every persisted reference, including partial writes on failed runs.
     finding_ids = _reference_ids(FindingRepository(client).list_for_analysis(row["id"]))
     evidence_ids = _reference_ids(EvidenceRepository(client).list_for_analysis(row["id"]))
 
-    # Failed/incomplete executions must not expose a stale or partially written
-    # score as an assessable result. A genuine zero on a completed run survives.
-    if execution_status == "completed":
+    # A completed pipeline with partial collection is a partial module run,
+    # not a completed run. Preserve its valid module scores unchanged.
+    if final_row["status"] == "completed" and collection_status in ("success", "partial"):
+        execution_status = "partial" if collection_status == "partial" else "completed"
         result = ModuleResult.model_validate(infrastructure_read.get_module_result(client, final_row))
-        data_quality = "partial" if _collection_status(envelopes) == "partial" else "sufficient"
+        data_quality = "partial" if collection_status == "partial" else "sufficient"
         persistence_status = "saved"
-        error_code = None
+        error_code = "collection_partial" if collection_status == "partial" else None
     else:
+        execution_status = "failed"
         result = ModuleResult(
             module="infrastructure",
             entity=final_row["domain"],
@@ -146,10 +148,8 @@ def execute_infrastructure(
         data_quality = "insufficient"
         persistence_status = "failed"
         error_code = "analysis_failed"
-
-    collection_status = _collection_status(envelopes)
-    if execution_status == "failed" and collection_status is None:
-        collection_status = "failed"
+        if collection_status is None:
+            collection_status = "failed"
 
     return build_assessment_module_run(
         result=result,
