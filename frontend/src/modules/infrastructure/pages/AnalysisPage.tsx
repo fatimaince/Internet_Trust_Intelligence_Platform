@@ -54,6 +54,9 @@ export function AnalysisPage({ id }: { id: string }) {
       </header>
       {error !== null && <ErrorNotice error={error} />}
       <ScoreCard analysis={analysis} />
+      <p className="infrastructure-policy-note">
+        <strong>Risk puanının kapsamı:</strong> Bu sürümde Infrastructure kuralları bilgi amaçlı veya düşük önem seviyesinde çalışır. Tek bir altyapı sinyali tek başına yüksek/kritik tehdit sayılmaz; sonucu bulgular ve veri güvenilirliği puanıyla birlikte değerlendirin.
+      </p>
 
       {!done && error === null && (
         <section className="processing-explainer" role="status">
