@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { analyzeReputation, prepareTarget } from "./services/api";
-import type { ReputationResponse } from "./types/api";
+import { analyzeReputation, getReputationHistory, prepareTarget } from "./services/api";
+import type { ReputationBaselineComparison, ReputationResponse } from "./types/api";
 import { Coverage } from "./components/Coverage";
 import { Report } from "./components/Report";
 import "./styles/reputation.css";
@@ -8,6 +8,9 @@ import "./styles/reputation.css";
 export default function ReputationWorkspace({ initialTarget = "" }: { initialTarget?: string }) {
   const [target, setTarget] = useState(() => prepareTarget(initialTarget) ?? "");
   const [result, setResult] = useState<ReputationResponse | null>(null);
+  const [baseline, setBaseline] = useState<ReputationBaselineComparison | null>(null);
+  const [baselineLoading, setBaselineLoading] = useState(false);
+  const [baselineError, setBaselineError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const active = useRef<AbortController | null>(null);
@@ -17,6 +20,9 @@ export default function ReputationWorkspace({ initialTarget = "" }: { initialTar
     if (active.current) return;
     const value = prepareTarget(target);
     setResult(null);
+    setBaseline(null);
+    setBaselineError("");
+    setBaselineLoading(false);
     if (!value) {
       setError("Domain, IP veya HTTP(S) adresini kontrol edin. Kullanıcı bilgilerini ve gizli parametreleri kaldırın.");
       return;
@@ -28,7 +34,21 @@ export default function ReputationWorkspace({ initialTarget = "" }: { initialTar
     setTarget(value);
     try {
       const report = await analyzeReputation(value, controller.signal);
-      if (!controller.signal.aborted) setResult(report);
+      if (controller.signal.aborted) return;
+      setResult(report);
+      if (report.persistence_status === "saved") {
+        setBaselineLoading(true);
+        try {
+          const history = await getReputationHistory(value, 1, controller.signal);
+          if (!controller.signal.aborted) {
+            setBaseline(history[0]?.baseline_comparison ?? { status: "no_baseline" });
+          }
+        } catch {
+          if (!controller.signal.aborted) setBaselineError("Geçmiş karşılaştırması şu anda yüklenemedi.");
+        } finally {
+          if (!controller.signal.aborted) setBaselineLoading(false);
+        }
+      }
     } catch (cause) {
       if (controller.signal.aborted) return;
       const status = cause instanceof Error && "status" in cause ? Number(cause.status) : 0;
@@ -67,7 +87,12 @@ export default function ReputationWorkspace({ initialTarget = "" }: { initialTar
       <p className="rep-hint" id="rep-hint">Adresiniz harici tehdit kaynaklarıyla paylaşılabilir. Parola, oturum bilgisi veya özel bağlantı girmeyin.</p>
       {error && <p className="rep-note rep-error" role="alert">{error}</p>}
       {busy && <div className="rep-note" role="status"><i className="rep-spinner" /> Uygun kaynaklardan veriler toplanıyor…</div>}
-      {result && <Report data={result} />}
+      {result && <Report
+        data={result}
+        baseline={baseline}
+        baselineLoading={baselineLoading}
+        baselineError={baselineError}
+      />}
       {!result && !busy && !error && <Coverage />}
     </section>
   );
