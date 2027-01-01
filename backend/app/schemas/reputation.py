@@ -39,12 +39,15 @@ class ReputationAnalyzeRequest(BaseModel):
 class ReputationAnalyzeResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
+    analysis_id: UUID
     assessment_id: UUID
     collection_id: UUID
     collection_status: CollectionStatus
     collected_at: AwareDatetime
-    score_model_version: str = Field(min_length=1)
-    persistence_status: Literal["not_attempted"] = "not_attempted"
+    rules_version: str = Field(min_length=1, max_length=32, pattern=r"^[0-9]+(\.[0-9]+)*$")
+    score_model_version: str = Field(min_length=1, max_length=64)
+    sources: tuple[str, ...] = ()
+    persistence_status: Literal["not_attempted", "saved", "failed", "conflict"] = "not_attempted"
     error_code: CollectionError | None = None
     module_result: ModuleResult
 
@@ -78,6 +81,10 @@ class ReputationAnalyzeResponse(BaseModel):
         result = self.module_result
         if result.module != "reputation":
             raise ValueError("Expected a reputation result")
+        if any(not source or not source.replace("_", "").isalnum() or source.lower() != source for source in self.sources):
+            raise ValueError("Invalid Reputation source name")
+        if len(set(self.sources)) != len(self.sources):
+            raise ValueError("Duplicate Reputation source")
         if self.error_code != collection_error(self.collection_status):
             raise ValueError("Error code does not match collection status")
         if self.collection_status == "failed" and (
@@ -88,3 +95,22 @@ class ReputationAnalyzeResponse(BaseModel):
             if score is not None and not 0 <= score <= 100:
                 raise ValueError("Invalid score")
         return self
+
+
+class ReputationHistorySummary(BaseModel):
+    """Safe list projection for persisted Reputation results."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    analysis_id: UUID
+    assessment_id: UUID
+    collection_id: UUID
+    target_type: Literal["domain", "url", "ip"]
+    display_target: str = Field(min_length=1, max_length=253)
+    collection_status: CollectionStatus
+    rules_version: str
+    score_model_version: str
+    risk_score: float | None = Field(default=None, ge=0, le=100)
+    confidence_score: float = Field(ge=0, le=100)
+    collected_at: AwareDatetime
+    analyzed_at: AwareDatetime
