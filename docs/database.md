@@ -111,6 +111,19 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - `GET /api/reputation/history` ve `GET /api/reputation/analyses/{analysis_id}` geçmişi sunar.
 - Kayıt hatası analiz skorunu düşürmez; response `persistence_status=failed` ile bunu açıkça bildirir.
 
+
+### Migration 018: çoklu worker assessment admission
+
+`018_assessment_admission.sql`:
+
+- `assessment_reservations` tablosu hedef rezervasyonunu, isteğe bağlı idempotency anahtarını, hedef fingerprint'ini, durumunu ve lease zamanını saklar.
+- `reserve_assessment_admission` transaction-scoped advisory lock altında aktif hedef, idempotency ve global kapasite kararını atomik verir.
+- Aynı hedefte aynı anda yalnızca bir `running` rezervasyon olabilir. Kapasite sayımı da tüm worker/instance'lar için ortak veritabanından yapılır.
+- Aynı idempotency anahtarı + aynı fingerprint tamamlanmış sonucu beş dakika içinde replay eder; farklı fingerprint 409 conflict olur.
+- Bir saatlik lease süresi dolmuş worker rezervasyonları bir sonraki admission isteğinde `expired` olarak temizlenir.
+- `finalize_assessment_bundle`, assessment snapshot'ını ve rezervasyonun `completed` durumunu aynı PostgreSQL transaction'ında yazar.
+- API artık process-local `_active` / `_recent` kilitlerine dayanmaz. Yalnızca hedef hostname ve SHA-256 fingerprint saklanır; ham URL path/query/fragment saklanmaz.
+
 ## Ortak kararlar
 
 - **Erişim:** Backend, Supabase service-role anahtarıyla veri erişimi yapar. Tarayıcıdan doğrudan Supabase erişimi kapalıdır. RLS ve yetki iptalleri migration'larda uygulanır.
@@ -124,6 +137,6 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 
 ## Migration sırası ve birleştirme
 
-Güncel migration sırası `database/migrations/001 … 017` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
+Güncel migration sırası `database/migrations/001 … 018` şeklindedir. `database/build_combined.sh`, `migrations/*.sql` dosyalarını dosya adına göre sıralı biçimde `database/all_migrations.sql` içinde birleştirir.
 
 Migration'ları canlı Supabase'e uygulamadan önce mevcut veritabanındaki uygulanmış migration'lar kontrol edilmelidir. Birleştirilmiş SQL dosyasını tekrar çalıştırmak, her migration'ın idempotent olduğu varsayımına dayanarak yapılmamalıdır.
