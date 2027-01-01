@@ -22,7 +22,8 @@ Yanıt senkrondur. Modüllerin kendi zaman aşımı ayarları geçerlidir. HTTP 
 `status` ve her çalışma için `execution_status` ile `persistence_status` kontrol edilir.
 Başka bir aktif yerel analiz varsa bu kayıt yeni değerlendirmeye bağlanmaz, modül
 `skipped` dönebilir. Ortak skor politikası tanımlanana kadar `trust.status`
-`not_calculated` kalır. Merkezi değerlendirme geçmişi kalıcı olarak saklanmaz.
+`not_calculated` kalır. Her tamamlanan değerlendirme migration 016 ile ortak
+assessment tablolarına güvenli bir snapshot olarak kalıcı kaydedilir.
 
 İsteğe bağlı `idempotency_key` ile aynı hedefin tamamlanan yanıtı aynı sunucu
 sürecinde en fazla 5 dakika ve son 256 anahtar boyunca tekrar kullanılabilir.
@@ -39,6 +40,12 @@ arasında tekrar önleme garantisi yoktur.
 Her çalışma üst kaydın `assessment_id` değerini taşır. Modül başına tek mantıksal çalışma bulunur. UUID biçimindeki çalışma, analiz ve toplama kimlikleri aynı değerlendirme içinde birbirinden ve üst kimlikten farklıdır. Ayrı bir istekte aynı hedefin kullanılması eski değerlendirmenin otomatik olarak seçilmesi için yeterli değildir.
 
 ## Geçmiş ve detay
+
+- `GET /api/assessments?limit=20`: en yeni assessment özetlerini döndürür. Limit 1–100'dür.
+- `GET /api/assessments/{assessment_id}`: modül snapshot'ları dahil tek assessment ayrıntısını döndürür. Kayıt bulunamazsa 404 gelir.
+- Her iki endpoint de `X-API-Key` gerektirir ve `Cache-Control: no-store` döndürür.
+- Assessment üst kaydı ve modül snapshot'ları tek transaction içinde `persist_assessment_bundle` RPC'siyle yazılır. Kayıt işlemi başarısızsa oluşturma endpoint'i 503 döndürür; kaydedilmemiş bir geçmiş varmış gibi davranmaz.
+- Yalnızca normalize edilmiş hostname saklanır. Girilen URL'nin path, query ve fragment bölümleri saklanmaz.
 
 Geçmişte `AssessmentSummary`, ayrıntıda aynı alanları ve `modules` listesini içeren `AssessmentDetail` kullanılır. Zamanlar saat dilimi içeren ISO 8601 metinleridir. UUID'ler JSON'da metindir. Tablolardaki varsayılanlar eksik bırakılabilen Python girdilerini gösterir. TypeScript çıktı tipleri varsayılanları ve null alanları dahil eden normal `model_dump(mode="json")` çıktısını bekler.
 
@@ -218,7 +225,8 @@ Bunlar test için kısaltılmış model girdileridir. Varsayılan alanlar serile
 ## Ekip kararı bekleyenler
 
 - Genel risk ve trust ilişkisi, kalibrasyon, ağırlıklar, veri eşiği, kısmi sonuçlar ve ortak kanıtların tekrar sayılmaması.
-- Kullanıcı sahipliği, RLS, idempotency anahtarının kapsamı ve tekrar deneme geçmişi.
+- Kullanıcı sahipliği ve tenant izolasyonu. Şu an erişim ortak servis API anahtarıyla korunur; kullanıcı bazlı sahiplik henüz mevcut değildir.
+- Idempotency anahtarının süreçler arası kapsamı ve tekrar deneme geçmişi.
 - Eski Domain ve Infrastructure kayıtlarının güvenli ayrımı, tablo ilişkileri ve snapshot kapsamı.
 - Kalıcı kimliği olmayan modül bulgularının nasıl referanslanacağı ve geçmişte gösterilecek güvenli alanlar.
 - Zaman aşımı, atlanan modüller ve birden fazla koleksiyonun veri yeterliliğine etkisi.
