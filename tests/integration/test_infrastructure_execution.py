@@ -178,6 +178,7 @@ def test_execute_infrastructure_failed_collection_does_not_expose_zero_risk(monk
     assert result.finding_ids == (UUID(persisted["finding_id"]),)
     assert result.evidence_ids == (UUID(persisted["evidence_id"]),)
 
+
 def test_execute_infrastructure_partial_collection_returns_partial_run(monkeypatch):
     client = FakeClient(TABLES)
     assessment_id = uuid4()
