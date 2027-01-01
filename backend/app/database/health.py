@@ -9,6 +9,7 @@ REQUIRED_TABLES = (
     "collection_errors",
     "findings",
     "evidence",
+    "behavior_results",
 )
 
 

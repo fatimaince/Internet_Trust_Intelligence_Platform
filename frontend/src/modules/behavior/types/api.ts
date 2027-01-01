@@ -12,6 +12,7 @@ export interface BehaviorFinding {
 }
 
 export interface BehaviorAnalyzeResponse {
+  snapshot?: false;
   module: "behavior";
   analysis_id?: string | null;
   persistence_status?: "not_attempted" | "saved" | "failed" | "conflict";
@@ -43,3 +44,26 @@ export interface BehaviorAnalyzeResponse {
     findings: BehaviorFinding[];
   };
 }
+
+export type BehaviorLookup = "analysis_id" | "assessment_id";
+
+export type SavedBehaviorResponse = Pick<BehaviorAnalyzeResponse,
+  "module" | "assessment_id" | "collection_id" | "target" | "collection_status" | "collection_error"
+> & {
+  snapshot: true;
+  analysis_id: string;
+  persistence_status: "saved";
+  risk_score: number | null;
+  risk_contributions: Record<string, number> | null;
+  score_model_version: string | null;
+  has_hsts: boolean | null;
+  has_csp: boolean | null;
+  normalized_data: Pick<BehaviorAnalyzeResponse["normalized_data"],
+    "status_code" | "response_time_seconds" | "https_enabled" | "redirect_count">;
+  analysis: Pick<BehaviorAnalyzeResponse["analysis"],
+    "observed_at" | "analyzed_at" | "rules_version" | "rules_evaluated"> & {
+    findings: Pick<BehaviorFinding, "code" | "title" | "category" | "severity" | "is_anomaly">[];
+  };
+};
+
+export type BehaviorReport = BehaviorAnalyzeResponse | SavedBehaviorResponse;

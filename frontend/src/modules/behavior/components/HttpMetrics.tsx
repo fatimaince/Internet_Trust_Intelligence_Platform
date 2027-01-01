@@ -1,16 +1,21 @@
-import type { BehaviorAnalyzeResponse } from "../types/api";
+import type { BehaviorReport } from "../types/api";
 import { hstsDuration } from "../lib/format";
 
-export function HttpMetrics({ result }: { result: BehaviorAnalyzeResponse }) {
+function presence(value: boolean | null) {
+  return value == null ? "—" : value ? "Mevcut" : "Yok";
+}
+
+export function HttpMetrics({ result }: { result: BehaviorReport }) {
   const data = result.normalized_data;
   return (
     <div className="behavior-metrics-grid">
       <Metric label="HTTP DURUMU" value={data.status_code == null ? "—" : String(data.status_code)} detail="Son HTTP yanıtı" />
       <Metric label="YANIT SÜRESİ" value={data.response_time_seconds == null ? "—" : `${(data.response_time_seconds * 1000).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ms`} detail="Ölçülen toplam süre" />
       <Metric label="HTTPS" value={data.https_enabled == null ? "Bilinmiyor" : data.https_enabled ? "Etkin" : "Etkin değil"} detail="Son bağlantının şifreleme durumu" />
-      <Metric label="YÖNLENDİRME" value={data.status_code == null && !data.redirect_chain.length ? "—" : String(data.redirect_count)} detail="Gözlenen yönlendirme" />
-      <Metric label="HSTS" value={hstsDuration(data)} detail="Tarayıcının HTTPS kullanacağı süre" />
-      <Metric label="CSP" value={data.status_code == null ? "—" : data.security_headers.csp_header ? "Mevcut" : "Yok"} detail="Sayfanın yükleyebileceği kaynakları sınırlar" />
+      <Metric label="YÖNLENDİRME" value={data.status_code == null && !data.redirect_count ? "—" : String(data.redirect_count)} detail="Gözlenen yönlendirme" />
+      <Metric label="HSTS" value={result.snapshot ? presence(result.has_hsts) : hstsDuration(result.normalized_data)}
+        detail={result.snapshot ? "Başlık gözlemi" : "Tarayıcının HTTPS kullanacağı süre"} />
+      <Metric label="CSP" value={result.snapshot ? presence(result.has_csp) : data.status_code == null ? "—" : presence(Boolean(result.normalized_data.security_headers.csp_header))} detail="Sayfanın yükleyebileceği kaynakları sınırlar" />
     </div>
   );
 }

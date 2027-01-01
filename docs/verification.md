@@ -1,52 +1,84 @@
-# Aşama 0: Kurulum ve Doğrulama (Windows / VS Code)
+# Kurulum ve gerçek ortam doğrulaması
 
-Amaç: Aşama 1–9 kodunun kendi bilgisayarınızda, gerçek Supabase ve gerçek ağ üzerinde çalıştığını tek komutla doğrulamak.
-Script gizli değerleri (URL, anahtar) **yazdırmaz**; çıktısı güvenle paylaşılabilir.
+Bu rehber, Infrastructure modülünü gerçek DNS/Team Cymru verisi ve yapılandırılmış Supabase üzerinde doğrulamak içindir. Otomatik CI testlerinden farklı olarak burada gerçek ağ ve veritabanı erişimi kullanılır.
 
 ## 1. Backend ortamı
+
+Depo kökünden:
+
 ```powershell
-cd internet-trust-intelligence\backend
+cd backend
 py -m venv .venv
-.venv\Scripts\Activate.ps1          # PowerShell izin hatası verirse: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-pip install -r requirements-dev.txt
-copy .env.example .env
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
 ```
 
-## 2. Supabase
-1. https://supabase.com üzerinde proje oluşturun.
-2. **Project Settings → API**: `Project URL` ve `service_role` anahtarını `backend\.env` içindeki `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` alanlarına yazın.
-   `service_role` anahtarı gizlidir: Git'e eklemeyin, kimseyle paylaşmayın.
-3. **SQL Editor** → `database\all_migrations.sql` dosyasının **tamamını** yapıştırıp çalıştırın (001–012; boş veritabanı için tek adım).
-   Daha önce 001–006'yı çalıştırdıysanız yalnızca 007–012 gerekir. Hata alırsanız mesajı paylaşın.
-   (Dosyayı yeniden üretmek için: `bash database/build_combined.sh`.)
+`backend/.env` dosyasına Supabase Project URL'ini, gizli `service_role` anahtarını ve güçlü bir `API_KEY` girin. Service-role anahtarını frontend'e veya Git'e koymayın.
 
-## 3. Doğrulama
+## 2. Veritabanı şeması
+
+Boş Supabase veritabanında `database/migrations/001_*.sql` ile `015_*.sql` arasındaki migration'ları sırayla uygulayın. İsterseniz boş veritabanında `database/all_migrations.sql` dosyasını bir kez çalıştırabilirsiniz.
+
+Önceden migration uygulanmış veritabanında birleşik SQL dosyasının tamamını yeniden çalıştırmayın. Mevcut şemayı [database reference](database.md) ile karşılaştırıp yalnızca eksik migration'ları sırayla uygulayın.
+
+## 3. Şema ve bağlantı kontrolü
+
+Backend klasöründeyken:
+
 ```powershell
-python -m scripts.verify_setup
+python -m scripts.check_db
+```
+
+Bu kontrol ortak tabloları, Behavior sonuç tablosunu ve kaynak kayıtlarını denetler. Ayrıntılı kontrol:
+
+```powershell
 python -m scripts.verify_setup --domain github.com
 ```
-Beklenen: ortam/paket/yapılandırma ✔, tablolar ve kaynak kayıtları ✔, DNS ve Team Cymru ✔, skorlar ve kanıt ✔, pytest ✔.
-Seçenekler: `--skip-tests`, `--skip-db`, `--skip-network`.
 
-### Sık karşılaşılan durumlar
-| Belirti | Olası neden / çözüm |
-|---|---|
-| `Team Cymru ASN: 0/N IP` + uyarı | Ağınız DNS TXT sorgularını engelliyor olabilir → `.env`: `DNS_NAMESERVERS=1.1.1.1,8.8.8.8` |
-| `Tablolar: eksik` | Migration'lar çalıştırılmadı → `all_migrations.sql` |
-| `Migration 007–011 kolonları: eksik` | 001–006 çalıştırıldı ama sonrası değil → 007–012 |
-| DNS `nxdomain` / özel IP | Domain yok veya çözümleyici (ISP) filtreliyor → farklı `--domain` ve `DNS_NAMESERVERS` deneyin |
-| `pip install` hatası | Python 3.11+ ve internet bağlantısını kontrol edin |
+Bu komut ortam/paketleri, Supabase tablolarını ve beklenen kolonları, canlı DNS/Team Cymru akışını, analiz/skor/kanıt üretimini ve testleri kontrol eder.
+
+Seçenekler:
+- `--skip-tests`: pytest çalıştırmasını atlar.
+- `--skip-db`: Supabase denetimini atlar.
+- `--skip-network`: gerçek DNS/Team Cymru boru hattını atlar.
+- `--domain example.org`: canlı doğrulama hedefini değiştirir.
 
 ## 4. Gerçek veriyle kayıt
+
 ```powershell
+python -m scripts.collect_domain github.com
 python -m scripts.collect_domain github.com --save
-python -m scripts.collect_domain github.com --save      # bir süre sonra tekrar: geçmiş karşılaştırması (anomali) çalışır
-pytest tests/live -v                                    # gerçek Supabase testi (test verisini siler)
 ```
 
-## 5. API doğrulaması (Aşama 10)
+İlk komut Infrastructure verisini toplar ve analizi terminale yazar. `--save` seçeneği analiz, feature, bulgu, kanıt ve skor kayıtlarını yapılandırılmış Supabase veritabanına yazar. Aynı domain'i daha sonra tekrar kaydetmek geçmiş karşılaştırmasını da çalıştırır.
+
+## 5. API doğrulaması
+
+İlk terminalde, backend klasöründe:
+
 ```powershell
-uvicorn app.main:app --port 8000                    # 1. terminal
-python -m scripts.api_smoke --domain github.com     # 2. terminal
-pytest tests/test_api.py -v
+uvicorn app.main:app --reload --port 8000
 ```
+
+İkinci terminalde, yine backend klasöründe:
+
+```powershell
+python -m scripts.api_smoke --domain github.com
+```
+
+Bu smoke test Infrastructure API'sini gerçek backend ve yapılandırılmış Supabase üzerinden doğrular. Ortak dört-modül akışı ve modül durumları için `POST /api/assessments` uç noktasını `X-API-Key` başlığıyla çağırın; ayrıntılar [assessment contract](assessment-contract.md) içinde.
+
+## 6. Sık karşılaşılan durumlar
+
+| Belirti | Olası neden / çözüm |
+|---|---|
+| `SUPABASE_URL` veya service-role eksik | `backend/.env` dosyasını kontrol edin. |
+| Tablolar veya kolonlar eksik | Migration 001–015'in doğru sırada uygulandığını doğrulayın; mevcut DB'de tüm birleşik dosyayı tekrar çalıştırmayın. |
+| `Team Cymru ASN: 0/N IP` | DNS TXT sorguları ağ/ISP tarafından engelleniyor olabilir; `DNS_NAMESERVERS=1.1.1.1,8.8.8.8` deneyin. |
+| DNS `nxdomain` veya adres yok | Farklı bir canlı domain ile tekrar deneyin; domain'in DNS kayıtlarını kontrol edin. |
+| API 401 | `API_KEY` ve istemcideki `X-API-Key` değerlerini kontrol edin. |
+| API 503 / database unhealthy | Supabase bağlantısını, tablo erişimini ve migration'ları kontrol edin. |
+| Paket kurulumu başarısız | Python 3.11+ ve internet bağlantısını doğrulayın. |
+
+CI otomatik testleri gerçek Supabase veya canlı ağ kullanmaz. Canlı ortam doğrulamasının sonucu, testin çalıştırıldığı makinenin ağ erişimine ve Supabase yapılandırmasına bağlıdır.

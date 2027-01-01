@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import BehaviorWorkspace from "./BehaviorWorkspace";
-import { analyzeBehavior } from "./services/api";
+import { analyzeBehavior, getSavedBehavior } from "./services/api";
 import type { BehaviorAnalyzeResponse } from "./types/api";
 
 vi.mock("./services/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./services/api")>();
-  return { ...actual, analyzeBehavior: vi.fn() };
+  return { ...actual, analyzeBehavior: vi.fn(), getSavedBehavior: vi.fn() };
 });
 
 const result: BehaviorAnalyzeResponse = {
@@ -148,5 +148,52 @@ describe("BehaviorWorkspace", () => {
     expect(screen.getAllByText("Analiz tamamlanamadı")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Tekrar dene" }));
     expect(await screen.findByText("210 ms")).toBeTruthy();
+  });
+});
+
+describe("Saved Behavior reports", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each(["analysis_id", "assessment_id"] as const)("opens by %s without analyzing", async key => {
+    const saved = {
+      module: "behavior" as const, snapshot: true as const, persistence_status: "saved" as const,
+      analysis_id: "71aca4db-6e04-4e01-9179-bf7201dca69c",
+      assessment_id: result.assessment_id, collection_id: result.collection_id,
+      target: "https://example.com", collection_status: "success" as const,
+      risk_score: 0, score_model_version: "1.0", risk_contributions: {},
+      has_hsts: true, has_csp: null,
+      normalized_data: { status_code: 200, response_time_seconds: 0.21, https_enabled: true, redirect_count: 2 },
+      analysis: {
+        observed_at: result.analysis.observed_at, analyzed_at: result.analysis.analyzed_at,
+        rules_version: "1.2", rules_evaluated: ["HTTPS_USED"],
+        findings: [{ code: "HTTPS_USED", title: "HTTPS kullanıldı", category: "characteristic" as const,
+          severity: "info" as const, is_anomaly: false }],
+      },
+    };
+    vi.mocked(getSavedBehavior).mockResolvedValueOnce(saved);
+    render(<BehaviorWorkspace initialTarget="other.test" />);
+    fireEvent.click(screen.getByText("Kayıtlı raporu aç"));
+    fireEvent.change(screen.getByLabelText("Kimlik türü"), { target: { value: key } });
+    fireEvent.change(screen.getByLabelText("Kayıt kimliği"), { target: { value: saved[key] } });
+    fireEvent.click(screen.getByText("Raporu aç"));
+    expect(await screen.findByText("KAYITLI DAVRANIŞ RAPORU")).toBeTruthy();
+    expect(getSavedBehavior).toHaveBeenCalledWith(key, saved[key]);
+    expect(analyzeBehavior).not.toHaveBeenCalled();
+    expect(screen.getByText("HTTPS kullanıldı")).toBeTruthy();
+    expect(screen.getByText("0").textContent).toBe("0 / 100");
+    expect(screen.getByText("210 ms")).toBeTruthy();
+    expect(screen.queryByText("Başlık yok")).toBeNull();
+    expect(screen.queryByText("Yönlendirme zinciri")).toBeNull();
+  });
+
+  it("does not start a live analysis when a saved report is missing", async () => {
+    vi.mocked(getSavedBehavior).mockRejectedValueOnce(Object.assign(new Error("private"), { status: 404 }));
+    render(<BehaviorWorkspace initialTarget="example.test" />);
+    fireEvent.click(screen.getByText("Kayıtlı raporu aç"));
+    fireEvent.change(screen.getByLabelText("Kayıt kimliği"), { target: { value: result.assessment_id } });
+    fireEvent.click(screen.getByText("Raporu aç"));
+    expect((await screen.findByRole("alert")).textContent).toContain("kaydı bulunamadı");
+    expect(screen.queryByText("Tekrar dene")).toBeNull();
+    expect(analyzeBehavior).not.toHaveBeenCalled();
   });
 });

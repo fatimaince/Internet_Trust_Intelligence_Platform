@@ -13,8 +13,7 @@ Platform; domain kayıtları, ağ altyapısı, web davranışları ve tehdit
 istihbaratı verilerini bir araya getirerek açıklanabilir ve kanıt
 destekli bir risk değerlendirmesi sunmayı hedeflemektedir.
 
-> Proje aktif geliştirme aşamasındadır. Veri toplama, temizleme
-> ve özellik çıkarma çalışmaları modül bazında devam etmektedir.
+> Domain, Infrastructure, Behavior ve Reputation analiz modülleri ile FastAPI backend ve React/Vite arayüzü depoda mevcuttur. Ortak Trust Engine, kalıcı assessment geçmişi ve canlı dağıtım doğrulaması geliştirme kapsamındadır.
 
 ---
 
@@ -135,20 +134,17 @@ bilgilerini inceler.
 Hedefin bağlı olduğu ağ altyapısının ve barındırma hizmetlerinin
 incelenmesi amaçlanmaktadır.
 
-**Planlanan veri kaynakları**
+**Mevcut veri kaynakları**
 
-- RIPEstat
-- BGPView
-- IPinfo
+- DNS A ve AAAA kayıtları
+- Team Cymru DNS arayüzü üzerinden IP-to-ASN ve prefix bilgileri
 
-**İncelenmesi planlanan özellikler**
+**Mevcut analiz alanları**
 
-- IP adresi
-- Autonomous System Number (ASN)
-- Organizasyon bilgileri
-- Ülke bilgisi
-- Ağ bilgileri
-- Hosting sağlayıcısı
+- IPv4/IPv6 adresleri ve ağ prefix'leri
+- ASN, AS adı ve organizasyon açıklaması
+- Registry ülke kodu (coğrafi konum/GeoIP olarak yorumlanmaz)
+- Veri kalitesi, analiz bulguları, anomali göstergeleri, risk ve confidence skorları
 
 [Infrastructure Module](backend/modules/infrastructure/)
 
@@ -252,15 +248,16 @@ atlanır.
 | Sürüm kontrolü | Git, GitHub |
 | Sürekli entegrasyon | GitHub Actions |
 
-### Planlanan teknolojiler
+### Platform bileşenleri
 
 | Kategori | Teknoloji |
 |---|---|
 | Backend API | FastAPI |
 | Veritabanı | Supabase, PostgreSQL |
-| Veri analizi | Pandas, NumPy |
-| Makine öğrenmesi | Scikit-learn |
-| Frontend | React, Vite |
+| Frontend | React, TypeScript, Vite |
+| Backend doğrulama ve test | Pydantic, Pytest |
+| Frontend test ve derleme | npm test, Vite production build |
+| Sürekli entegrasyon | GitHub Actions (Python 3.11/3.12, Node.js 20) |
 
 ---
 
@@ -617,40 +614,27 @@ otomatik testler çalıştırılmaktadır.
 
 ## Geliştirme Durumu
 
-| Aşama | Domain | Infrastructure | Behavior | Reputation |
-|---|:---:|:---:|:---:|:---:|
-| Module Structure | ✅ | ✅ | ✅ | ✅ |
-| Data Collection | ✅ | ⬜ | ✅ | ✅ |
-| Data Validation | ✅ | ⬜ | ✅ | ✅ |
-| Data Cleaning | ✅ | ⬜ | ✅ | ✅ |
-| Unit Testing | ✅ | ⬜ | ✅ | ✅ |
-| Feature Engineering | ✅ | ⬜ | 🟡 | ⬜ |
-| Data Normalization | ⬜ | ⬜ | ⬜ | ⬜ |
-| Risk Analysis | ⬜ | ⬜ | ⬜ | ⬜ |
-| Anomaly Detection | ⬜ | ⬜ | ⬜ | ⬜ |
-| Risk Scoring | ⬜ | ⬜ | ⬜ | ⬜ |
-| Evidence Generation | ⬜ | ⬜ | ⬜ | ⬜ |
+| Bileşen | Mevcut durum |
+|---|---|
+| Domain | Veri toplama, temizleme, feature çıkarımı, analiz, skor, anomali, kanıt, veritabanı ve API akışları mevcut. |
+| Infrastructure | DNS ve Team Cymru toplama, temizleme, feature, kural/anomali analizi, risk-confidence skoru, kanıt, Supabase ve API akışları mevcut. |
+| Behavior | HTTP gözlemi, normalizasyon, feature/rule analizi, risk skoru ve `behavior_results` kaydı mevcut. |
+| Reputation | Sağlayıcı toplama, analiz, kanıt ve risk-confidence skoru mevcut; kalıcı veritabanı geçmişi henüz yok. |
+| Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır ve modül bazlı sonuç döndürür. |
+| Veritabanı | `database/migrations/001`–`015` ortak ve modül tablolarını tanımlar. |
+| Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |
+| Otomatik doğrulama | Python 3.11/3.12 testleri ile Node.js 20 frontend test/build kontrolleri CI'da çalışır. |
 
-- ✅ Ana dalda mevcut
-- 🟡 Geliştirme veya inceleme aşamasında
-- ⬜ Planlanıyor
+### Henüz tamamlanmayan işler
 
-### Proje yol haritası
+- [ ] Dört modülün sonuçlarını birleştiren, sürümlenmiş ortak Trust Engine ve skor politikası.
+- [ ] Ortak assessment kayıtlarının kalıcı saklanması, geçmiş/listeleme/detay API'leri ve erişim sahipliği.
+- [ ] Reputation analiz sonuçlarının kalıcı saklanması ve geçmiş karşılaştırması.
+- [ ] Idempotency ve kapasite kontrolünün çoklu backend sürecinde/instance'ında güvenilir hale getirilmesi.
+- [ ] Gerçek Supabase ve canlı sağlayıcılarla uçtan uca kabul, hata-yük ve performans testleri.
+- [ ] Üretim dağıtım yapılandırması, secret yönetimi, log/metric/alert ve yedekleme-retention politikaları.
 
-- [x] Modüler proje yapısının oluşturulması
-- [x] Ortak JSON standardının belirlenmesi
-- [x] Otomatik test altyapısının kurulması
-- [x] GitHub Actions entegrasyonu
-- [ ] Tüm modüllerin veri toplama süreçlerinin tamamlanması
-- [ ] Veri normalizasyonu
-- [ ] Tüm modüllerin feature engineering çalışmalarının tamamlanması
-- [ ] Supabase entegrasyonu
-- [ ] Risk değerlendirme algoritmalarının geliştirilmesi
-- [ ] Trust Engine geliştirilmesi
-- [ ] Evidence sistemi
-- [ ] FastAPI entegrasyonu
-- [ ] React kullanıcı arayüzü
-- [ ] Entegrasyon ve performans testleri
+> CI testlerinin başarılı olması otomatik test paketinin geçtiğini gösterir; gerçek Supabase, harici sağlayıcılar veya üretim dağıtımı üzerinde canlı kabul testi yapıldığı anlamına gelmez.
 
 ---
 

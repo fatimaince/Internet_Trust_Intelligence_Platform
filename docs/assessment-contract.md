@@ -1,16 +1,40 @@
 # Ortak Assessment sözleşmesi v1
 
-Bu sözleşme bir değerlendirmeyi ve modül sonuçlarına giden referansları tanımlar. HTTP endpoint'i, veritabanı şeması, görev yürütme veya puan hesaplama eklemez. Bağımsız modül API'leri mevcut sözleşmeleriyle çalışır.
+## Merkezi analiz
 
-- Python için `backend/app/schemas/assessment.py` kullanılır.
-- TypeScript için `frontend/src/types/integration.ts` kullanılır. Buradan mevcut Infrastructure entegrasyon tipleri de dışa aktarılır.
-- `common.envelope` modül adlarını, toplama durumlarını ve `CollectionEnvelope` tipini sağlar. Mevcut `app.schemas.integration.ModuleResult` modül sonuçlarının kaynağıdır.
+`POST /api/assessments` mevcut `X-API-Key` başlığını kullanır. Örnek istek gövdesi
+
+```http
+POST /api/assessments HTTP/1.1
+Content-Type: application/json
+X-API-Key: <api-key>
+
+{"target": "https://example.com/path", "idempotency_key": "8dde45ee-08c1-4977-b188-85293357e5f2"}
+```
+
+Domain veya standart portlu HTTP(S) URL kabul edilir. Gizli bilgi içeren URL göndermeyin.
+Merkezi servis tek bir assessment UUID’si üretir ve dört servisi ayrı iş parçacıklarında
+çağırır. Domain ve Infrastructure hostname, Behavior ve Reputation URL girdisinde yol
+ve sorguyu da alır. Fragment atılır. Yanıt yalnızca güvenli hostname ve ortak
+`AssessmentDetail` alanlarını içerir. Tekil modül API’leri bağımsız çalışmaya devam eder.
+
+Yanıt senkrondur. Modüllerin kendi zaman aşımı ayarları geçerlidir. HTTP 200 yanıtında
+`status` ve her çalışma için `execution_status` ile `persistence_status` kontrol edilir.
+Başka bir aktif yerel analiz varsa bu kayıt yeni değerlendirmeye bağlanmaz, modül
+`skipped` dönebilir. Ortak skor politikası tanımlanana kadar `trust.status`
+`not_calculated` kalır. Merkezi değerlendirme geçmişi kalıcı olarak saklanmaz.
+
+İsteğe bağlı `idempotency_key` ile aynı hedefin tamamlanan yanıtı aynı sunucu
+sürecinde en fazla 5 dakika ve son 256 anahtar boyunca tekrar kullanılabilir.
+Aynı anahtarla farklı hedef, halen çalışan anahtar veya aynı host için eşzamanlı
+istek 409 döner. Kapasite dolduğunda 429 döner. Çoklu süreçler ve yeniden başlatma
+arasında tekrar önleme garantisi yoktur.
 
 ## Girdi ve kimlikler
 
 `AssessmentCreateRequest.target` zorunlu, boş olmayan 1–2048 karakterlik domain veya URL girdisidir. TypeScript istemcisi düz metin gönderir. Python girdiyi `SecretStr` olarak tutar. Gerekli modül doğrulamalarına girdi sağlamak için `target.get_secret_value()` kullanılır. Maskelenmiş istek JSON'u çalıştırma girdisi olarak tekrar kullanılmaz. Hedef güvenlik kontrolleri modüllerde kalır.
 
-İsteğe bağlı `idempotency_key` UUID'dir. İstemcinin aynı isteği tekrar gönderdiğini belirtir. Yeni değerlendirme kimliğini gelecekte merkezi servis üretir. Bu anahtar sonuçlara dahil edilmez. Kapsamı, saklama süresi, farklı hedefle aynı anahtarın gönderilmesi ve atomik tekrar kontrolü ayrı bir ekip kararıdır. Sözleşme tek başına tekrar çalıştırmayı engellemez.
+İsteğe bağlı `idempotency_key` bir UUID’dir ve sonuçlara dahil edilmez.
 
 Her çalışma üst kaydın `assessment_id` değerini taşır. Modül başına tek mantıksal çalışma bulunur. UUID biçimindeki çalışma, analiz ve toplama kimlikleri aynı değerlendirme içinde birbirinden ve üst kimlikten farklıdır. Ayrı bir istekte aynı hedefin kullanılması eski değerlendirmenin otomatik olarak seçilmesi için yeterli değildir.
 
@@ -63,10 +87,10 @@ Eksik sonuç, başarısız toplama veya insufficient veri sıfır risk olarak ta
 
 `AssessmentModuleRun.from_result` mevcut ModuleResult içinden modül adını ve puanları seçer. Aynı modül ve assessment'a ait envelope'ların collection_id değerlerini alır. Birden fazla farklı toplama durumu partial olarak temsil edilir. Ham içeriği dışarı taşımaz. ModuleResult tek başına assessment kimliği içermediği için sonuç ile kaydın gerçekten eşleşmesi adaptörün sorumluluğudur. Envelope bulunmuyorsa kayıtlı alanlar kullanılarak çalışma doğrudan kurulabilir.
 
-- **Aynur / Domain** — domain_read çıktısını mevcut ModuleResult tipine eşleştir. Domain analiz UUID'sini ayrı tut. Ortak akışta collector'a merkezi UUID aktarılması ve eski eşitlik kontrolünün uyarlanması gerekir.
-- **Sümeyye / Infrastructure** — infrastructure_read ve build_envelopes kullan. Her envelope aynı merkezi kimliği taşımalı. Yerel analyses kaydı ayrı kalır. Geçmiş ve aktif analiz filtreleri modül bazında ayrılmalıdır.
-- **Delal / Behavior** — mevcut BehaviorAnalyzeResponse ve to_behavior_module_result kullan. collection_id tek elemanlı listeye girer. Partial sonuç, null risk ve kayıt durumu korunur. PR #44'ün merge edilmesi bu sözleşme için gerekli değildir.
-- **Fatıma / Reputation** — ReputationScores içindeki risk.score, confidence.score, scoring_version ve kimlikleri aktar. Var olan tek toplama sonucunu ve kanıtlarını kullan. İkinci provider çağrısı yapma.
+- **Domain** — Ortak akışta `run_analysis` merkezi kimliği collector’a geçirir. Bağımsız çağrıda önceki yerel kimlik kullanımı korunur. Kayıtlı skorlar ve gerçek referanslar okunur.
+- **Infrastructure** — `execute_infrastructure` yerel analiz ile çoklu collection, bulgu ve kanıt referanslarını taşır.
+- **Behavior** — `execute_behavior_assessment` tek toplama ve kayıt girişiminden gelen sonucu aktarır. Ayrı bulgu ve kanıt satırları olmayan snapshot için referans listeleri boştur.
+- **Reputation** — `run_reputation_analysis` aynı toplama sonucundan ModuleResult üretir. Kalıcı kayıt denenmediği için ayrı kayıt referansı eklenmez.
 
 ## Doğrulanabilir örnekler
 

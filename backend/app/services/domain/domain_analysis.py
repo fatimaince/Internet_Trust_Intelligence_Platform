@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID
 
 from app.database.repositories import AnalysisRepository
+from common.envelope import CollectionStatus
 from app.services.domain.domain_evidence_sources import (
     ensure_domain_sources,
 )
@@ -120,7 +121,7 @@ def _risk_values(
 
 def _validate_collection(
     result: Any,
-    analysis_id: str,
+    assessment_id: str,
     domain: str,
 ) -> dict:
     """Collector çıktısının beklenen envelope yapısını doğrular."""
@@ -142,9 +143,9 @@ def _validate_collection(
             "Collector assessment_id geçersiz."
         ) from exc
 
-    if envelope_id != analysis_id:
+    if envelope_id != assessment_id:
         raise ValueError(
-            "Collector assessment_id analiz kimliğiyle eşleşmiyor."
+            "Collector assessment_id beklenen kimlikle eşleşmiyor."
         )
 
     if envelope.get("module") != "domain":
@@ -242,12 +243,20 @@ def request_analysis(
         )
 
 
+@dataclass(frozen=True, slots=True)
+class DomainCollection:
+    collection_id: UUID
+    status: CollectionStatus
+
+
 def run_analysis(
     client: Any,
     collector: Any,
     analysis_id: str,
-) -> None:
-    """Domain analizini toplama, analiz ve kayıt aşamalarından geçirir."""
+    *,
+    assessment_id: UUID | None = None,
+) -> DomainCollection | None:
+    """Standalone runs retain their local ID. Shared runs return only collection metadata."""
 
     try:
         analysis_id = str(UUID(str(analysis_id)))
@@ -256,6 +265,10 @@ def run_analysis(
             "analysis_id geçerli bir UUID olmalıdır."
         ) from exc
 
+    parent = str(assessment_id) if assessment_id is not None else analysis_id
+    if assessment_id is not None and parent == analysis_id:
+        raise ValueError("Assessment and analysis IDs must be distinct")
+    collection = None
     lock = _get_analysis_lock(analysis_id)
 
     if not lock.acquire(blocking=False):
@@ -305,17 +318,20 @@ def run_analysis(
 
         collection_result = collector.collect(
             domain,
-            assessment_id=analysis_id,
+            assessment_id=parent,
         )
 
         collection_result = _validate_collection(
             collection_result,
-            analysis_id,
+            parent,
             domain,
         )
 
         envelope = collection_result["envelope"]
         collection_status = envelope["collection_status"]
+
+        if assessment_id is not None:
+            collection = DomainCollection(UUID(str(envelope["collection_id"])), collection_status)
 
         if collection_status == "failed":
             raise RuntimeError(
@@ -467,6 +483,7 @@ def run_analysis(
 
     finally:
         lock.release()
+    return collection
 
 
 __all__ = [

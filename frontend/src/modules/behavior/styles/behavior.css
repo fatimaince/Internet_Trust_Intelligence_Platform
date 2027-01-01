@@ -112,3 +112,17 @@
   border: 1px solid var(--line-bright);
   border-radius: 8px;
 }
+
+.behavior-history { margin: 0 0 22px; padding-top: 12px; }
+.behavior-history .behavior-search-hint { margin: 10px 0; }
+.behavior-history select {
+  max-width: 100%;
+  width: fit-content;
+  color: var(--cyan);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px;
+  font-size: 12px;
+  color-scheme: dark;
+}
