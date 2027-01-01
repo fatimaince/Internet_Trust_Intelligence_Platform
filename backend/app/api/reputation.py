@@ -1,14 +1,24 @@
-"""Authenticated, synchronous Reputation endpoint. No persistence."""
-from fastapi import APIRouter, Depends, Request, Response
+"""Authenticated Reputation analysis and persisted history endpoints."""
+import logging
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException
 
-from app.api.deps import require_api_key
+from app.api.deps import get_db, require_api_key
 from app.api.errors import api_error
-from app.schemas.reputation import ReputationAnalyzeRequest, ReputationAnalyzeResponse
+from app.core.config import get_settings
+from app.database.client import get_supabase
+from app.database.repositories import ReputationRepository
+from app.schemas.reputation import (
+    ReputationAnalyzeRequest, ReputationAnalyzeResponse, ReputationHistorySummary,
+)
 from app.services.reputation_analysis import run_reputation_analysis
 from modules.reputation.targets import InvalidTarget
+
+log = logging.getLogger(__name__)
 
 
 def _internal_error():
@@ -56,11 +66,64 @@ router = APIRouter(
     },
 )
 def analyze_reputation_target(body: ReputationAnalyzeRequest) -> ReputationAnalyzeResponse:
+    target = body.target.get_secret_value()
     try:
-        return run_reputation_analysis(
-            body.target.get_secret_value(), assessment_id=body.assessment_id,
-        )
+        result = run_reputation_analysis(target, assessment_id=body.assessment_id)
     except InvalidTarget:
         raise api_error(422, "invalid_target", "Geçersiz hedef.") from None
     except Exception:
         raise _internal_error() from None
+
+    if get_settings().supabase_configured:
+        try:
+            ReputationRepository(get_supabase()).save(target, result)
+            result = result.model_copy(update={"persistence_status": "saved"})
+        except Exception:
+            # A valid provider result remains useful even when storage is down.
+            log.error("Reputation result persistence failed")
+            result = result.model_copy(update={"persistence_status": "failed"})
+    return result
+
+
+@router.get(
+    "/history",
+    response_model=list[ReputationHistorySummary],
+    summary="Reputation analiz geçmişini listele",
+)
+def list_reputation_history(
+    response: Response,
+    limit: int = Query(default=20, ge=1, le=100),
+    target: str | None = Query(default=None, max_length=2048),
+    client=Depends(get_db),
+) -> list[ReputationHistorySummary]:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return ReputationRepository(client).list_summaries(limit, target)
+    except InvalidTarget:
+        raise api_error(422, "invalid_target", "Geçerli bir domain, IP veya HTTP(S) adresi girin.") from None
+    except Exception as exc:  # noqa: BLE001 - DB errors are not exposed
+        log.error("Reputation history query failed")
+        raise api_error(503, "reputation_history_unavailable",
+                        "Reputation geçmişi şu anda okunamıyor.") from exc
+
+
+@router.get(
+    "/analyses/{analysis_id}",
+    response_model=ReputationAnalyzeResponse,
+    summary="Reputation analiz ayrıntısını getir",
+)
+def get_reputation_analysis(
+    analysis_id: UUID,
+    response: Response,
+    client=Depends(get_db),
+) -> ReputationAnalyzeResponse:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        item = ReputationRepository(client).get_detail(str(analysis_id))
+    except Exception as exc:  # noqa: BLE001 - DB errors are not exposed
+        log.error("Reputation analysis detail query failed")
+        raise api_error(503, "reputation_history_unavailable",
+                        "Reputation analizi şu anda okunamıyor.") from exc
+    if item is None:
+        raise api_error(404, "reputation_analysis_not_found", "Reputation analizi bulunamadı.")
+    return item
