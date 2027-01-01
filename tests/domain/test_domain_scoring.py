@@ -418,3 +418,64 @@ def test_score_is_finite():
     ])
 
     assert math.isfinite(result.score)
+
+
+# ---------------------------------------------------------
+# ADDITIONAL BRANCH COVERAGE TESTS
+# ---------------------------------------------------------
+
+def test_duplicate_correlation_code_raises_error(monkeypatch):
+    import modules.domain.scoring.engine as engine
+
+    monkeypatch.setattr(
+        engine,
+        "CORRELATION_GROUPS",
+        {
+            "group_one": ("DUPLICATE_CODE",),
+            "group_two": ("DUPLICATE_CODE",),
+        },
+    )
+
+    with pytest.raises(ValueError, match="birden fazla"):
+        engine._build_group_map()
+
+
+def test_is_valid_score_handles_overflow():
+    import modules.domain.scoring.engine as engine
+
+    assert engine._is_valid_score(10**1000) is False
+
+
+def test_non_iterable_findings_raise_type_error():
+    with pytest.raises(TypeError, match="iterable"):
+        calculate_domain_risk(123)
+
+
+@pytest.mark.parametrize("invalid_code", [None, "", "   "])
+def test_invalid_finding_codes_are_skipped(invalid_code):
+    finding = make_finding()
+    finding.code = invalid_code
+
+    result = calculate_domain_risk([finding])
+
+    assert result.score is None
+    assert result.assessment_status == "not_assessable"
+    assert any(
+        "Geçersiz bulgu kodu" in note
+        for note in result.notes
+    )
+
+
+def test_duplicate_with_equal_score_keeps_previous_finding():
+    first = make_finding("CUSTOM_DUPLICATE", 20, "medium")
+    second = make_finding("CUSTOM_DUPLICATE", 20, "medium")
+
+    result = calculate_domain_risk([first, second])
+
+    assert len(result.contributions) == 1
+    assert result.contributions[0].points == 20.0
+    assert result.contributions[0].severity == "medium"
+    assert any(
+        "Tekrarlanan bulgu kodu" in note
+        for note in result.notes
+    )

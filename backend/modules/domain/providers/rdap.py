@@ -213,7 +213,16 @@ class RDAPProvider(BaseDomainProvider):
 
             tlds, urls = service
 
-            if not isinstance(tlds, list) or tld not in tlds:
+            if not isinstance(tlds, list):
+                continue
+
+            normalized_tlds = {
+                item.casefold()
+                for item in tlds
+                if isinstance(item, str)
+            }
+
+            if tld not in normalized_tlds:
                 continue
 
             if not isinstance(urls, list):
@@ -234,6 +243,7 @@ class RDAPProvider(BaseDomainProvider):
                     return url
 
         return None
+
 
     @staticmethod
     def _parse_date(
