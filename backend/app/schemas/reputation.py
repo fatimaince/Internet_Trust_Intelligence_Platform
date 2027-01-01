@@ -98,6 +98,38 @@ class ReputationAnalyzeResponse(BaseModel):
         return self
 
 
+
+class ReputationBaselineComparison(BaseModel):
+    """Version-aware comparison with the immediately preceding result for one target."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    status: Literal[
+        "not_requested", "no_baseline", "comparable",
+        "insufficient_data", "version_mismatch",
+    ] = "not_requested"
+    previous_analysis_id: UUID | None = None
+    previous_analyzed_at: AwareDatetime | None = None
+    previous_risk_score: float | None = Field(default=None, ge=0, le=100)
+    risk_score_delta: float | None = None
+    previous_confidence_score: float | None = Field(default=None, ge=0, le=100)
+    confidence_score_delta: float | None = None
+
+    @model_validator(mode="after")
+    def validate_comparison(self) -> Self:
+        if self.status == "comparable":
+            if (
+                self.previous_analysis_id is None
+                or self.previous_analyzed_at is None
+                or self.previous_risk_score is None
+                or self.risk_score_delta is None
+            ):
+                raise ValueError("Comparable history requires two valid risk scores")
+        elif self.risk_score_delta is not None or self.confidence_score_delta is not None:
+            raise ValueError("Non-comparable history cannot contain score deltas")
+        return self
+
+
 class ReputationHistorySummary(BaseModel):
     """Safe list projection for persisted Reputation results."""
 
@@ -115,3 +147,4 @@ class ReputationHistorySummary(BaseModel):
     confidence_score: float = Field(ge=0, le=100)
     collected_at: AwareDatetime
     analyzed_at: AwareDatetime
+    baseline_comparison: ReputationBaselineComparison = Field(default_factory=ReputationBaselineComparison)
