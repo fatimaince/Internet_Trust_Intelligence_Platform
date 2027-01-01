@@ -13,7 +13,7 @@ Platform; domain kayıtları, ağ altyapısı, web davranışları ve tehdit
 istihbaratı verilerini bir araya getirerek açıklanabilir ve kanıt
 destekli bir risk değerlendirmesi sunmayı hedeflemektedir.
 
-> Domain, Infrastructure, Behavior ve Reputation analiz modülleri ile FastAPI backend ve React/Vite arayüzü depoda mevcuttur. Ortak Trust Engine, kalıcı assessment geçmişi ve canlı dağıtım doğrulaması geliştirme kapsamındadır.
+> Dört analiz modülü, mevcut Trust Engine v1, kalıcı assessment/Reputation geçmişi ve React/Vite arayüzü depoda mevcuttur. Trust Engine kalibrasyonu, canlı Supabase/sağlayıcı kabulü ve üretim dağıtım operasyonları geliştirme kapsamındadır.
 
 ---
 
@@ -620,7 +620,8 @@ otomatik testler çalıştırılmaktadır.
 | Infrastructure | DNS ve Team Cymru toplama, temizleme, feature, kural/anomali analizi, risk-confidence skoru, kanıt, Supabase ve API akışları mevcut. |
 | Behavior | HTTP gözlemi, normalizasyon, feature/rule analizi, risk skoru ve `behavior_results` kaydı mevcut. |
 | Reputation | Sağlayıcı toplama, analiz, kanıt, risk-confidence skoru ve güvenli Supabase sonuç geçmişi mevcut. |
-| Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır ve modül bazlı sonuç döndürür. |
+| Trust Engine | Dört modülün tamamı başarılı ve yeterli veriyle tamamlandığında eşit ağırlıklı trust/risk skoru üretir; diğer durumlarda `not_assessable` döndürür. |
+| Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır, güvenli snapshot kaydeder ve geçmiş/listeleme/detay API'lerini sunar. Admission/idempotency PostgreSQL üzerinden worker'lar arasında ortaktır. |
 | Veritabanı | `database/migrations/001`–`018` ortak ve modül tablolarını tanımlar. |
 | Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |
 | Otomatik doğrulama | Python 3.11/3.12 testleri ile Node.js 20 frontend test/build kontrolleri CI'da çalışır. |
@@ -628,7 +629,7 @@ otomatik testler çalıştırılmaktadır.
 ### Henüz tamamlanmayan işler
 
 - [ ] Trust Engine v1 eşit ağırlıklarının etiketli veri kümesiyle kalibrasyonu ve doğrulama raporu.
-- [ ] Ortak assessment kayıtlarının kalıcı saklanması, geçmiş/listeleme/detay API'leri ve erişim sahipliği.
+- [ ] Assessment geçmişi için kullanıcı/tenant sahipliği ve satır düzeyi erişim politikası.
 - [ ] Reputation geçmiş kayıtları üzerinden güvenilir baseline/anomali karşılaştırmasının ortak assessment akışına eklenmesi.
 - [ ] Assessment rezervasyon lease süresinin gerçek üretim iş yükleri altında ölçülmesi ve gerekirse heartbeat ile yenilenmesi.
 - [ ] Gerçek Supabase ve canlı sağlayıcılarla uçtan uca kabul, hata-yük ve performans testleri.
