@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from app.api.deps import get_collector, get_domain_collector
 from app.core.config import Settings
 from app.database.client import DatabaseNotConfiguredError, get_supabase
-from app.database.repositories import AnalysisRepository, EvidenceRepository, FindingRepository
+from app.database.repositories import AnalysisRepository, EvidenceRepository, FindingRepository, ReputationRepository
 from app.schemas.assessment import AssessmentDetail, AssessmentModuleRun
 from app.services.behavior_assessment import execute_behavior_assessment
 from app.services.domain import domain_analysis, domain_read
@@ -73,12 +73,21 @@ def _reputation(target, parent, run_id, start):
     result = response.module_result
     if response.assessment_id != parent or result.module != "reputation":
         raise ValueError("Foreign Reputation result")
+
+    persistence_status = "failed"
+    try:
+        ReputationRepository(get_supabase()).save(target, response)
+        persistence_status = "saved"
+    except Exception:
+        # Keep the valid module score if only its optional history write fails.
+        persistence_status = "failed"
+
     status = response.collection_status
     return AssessmentModuleRun(
         assessment_id=parent, module_run_id=run_id, module="reputation",
         collection_ids=(response.collection_id,), started_at=start, completed_at=_now(),
         execution_status="completed" if status == "success" else status,
-        collection_status=status, persistence_status=response.persistence_status,
+        collection_status=status, persistence_status=persistence_status,
         data_quality={"success": "sufficient", "partial": "partial", "failed": "insufficient"}[status],
         risk_score=result.risk_score, confidence_score=result.confidence_score,
         score_model_version=response.score_model_version, error_code=response.error_code,
