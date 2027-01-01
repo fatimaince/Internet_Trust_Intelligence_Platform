@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import assessments
-from app.api.deps import get_app_settings
+from app.api.deps import get_app_settings, get_db
 from app.core.config import Settings
 from app.main import create_app
 from app.schemas.assessment import AssessmentDetail
@@ -27,7 +27,7 @@ URL = "https://EXAMPLE.com/private-path?ref=private-query#private-fragment"
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    db = FakeClient([*TABLES, "behavior_results"])
+    db = FakeClient([*TABLES, "behavior_results", "assessment_records", "assessment_module_runs"])
     db.store["evidence_sources"].append({"code": "http_observation", "id": str(uuid4())})
     monkeypatch.setattr(orchestrator, "get_supabase", lambda: db)
     monkeypatch.setattr(behavior_execution, "get_supabase", lambda: db)
@@ -42,6 +42,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(assessments, "_recent", {})
     app = create_app()
     app.dependency_overrides[get_app_settings] = lambda: Settings(api_key=KEY["X-API-Key"], _env_file=None)
+    app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as api:
         api.db = db
         api.calls = (domain.collect, infra.collect, http, reputation.lookup)
@@ -82,6 +83,19 @@ def test_parallel_shared_run_replay_and_privacy(client, monkeypatch):
     )
     assert len(client.db.store["analyses"]) == 2
     assert len(client.db.store["behavior_results"]) == 1
+    assert len(client.db.store["assessment_records"]) == 1
+    assert len(client.db.store["assessment_module_runs"]) == 4
+    stored = client.db.store["assessment_records"][0]
+    assert stored["display_target"] == "example.com"
+    assert all("private" not in str(row) for row in [stored, *client.db.store["assessment_module_runs"]])
+    detail_url = f"{PATH}/{detail.assessment_id}"
+    fetched = client.get(detail_url, headers=KEY)
+    assert fetched.status_code == 200
+    assert fetched.json()["assessment_id"] == str(detail.assessment_id)
+    assert {row["module"] for row in fetched.json()["modules"]} == {"domain", "infrastructure", "behavior", "reputation"}
+    history = client.get(PATH, headers=KEY, params={"limit": 10})
+    assert history.status_code == 200 and len(history.json()) == 1
+    assert history.json()[0]["assessment_id"] == str(detail.assessment_id)
 
 
 def test_failure_and_timeout_keep_other_runs(client, monkeypatch):

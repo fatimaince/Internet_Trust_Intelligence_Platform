@@ -621,7 +621,7 @@ otomatik testler çalıştırılmaktadır.
 | Behavior | HTTP gözlemi, normalizasyon, feature/rule analizi, risk skoru ve `behavior_results` kaydı mevcut. |
 | Reputation | Sağlayıcı toplama, analiz, kanıt ve risk-confidence skoru mevcut; kalıcı veritabanı geçmişi henüz yok. |
 | Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır ve modül bazlı sonuç döndürür. |
-| Veritabanı | `database/migrations/001`–`015` ortak ve modül tablolarını tanımlar. |
+| Veritabanı | `database/migrations/001`–`016` ortak ve modül tablolarını tanımlar. |
 | Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |
 | Otomatik doğrulama | Python 3.11/3.12 testleri ile Node.js 20 frontend test/build kontrolleri CI'da çalışır. |
 
