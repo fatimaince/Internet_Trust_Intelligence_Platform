@@ -142,6 +142,8 @@ jobs:
           test "$index_status" = "200"
 
           db_status="$(curl --silent --output /tmp/db-health.json --write-out '%{http_code}' http://localhost:8080/health/db)"
+          echo "Protected database health response: HTTP $db_status"
+          cat /tmp/db-health.json
           test "$db_status" = "503"
           grep -q "database_not_configured" /tmp/db-health.json
           ! grep -q "ci-only-api-key-not-for-production" /tmp/db-health.json
