@@ -68,7 +68,7 @@ def _domain(host, parent, run_id, start, settings):
     )
 
 
-def _reputation(target, parent, run_id, start):
+def _reputation(target, parent, run_id, start, settings):
     response = run_reputation_analysis(target, assessment_id=parent)
     result = response.module_result
     if response.assessment_id != parent or result.module != "reputation":
@@ -76,7 +76,9 @@ def _reputation(target, parent, run_id, start):
 
     persistence_status = "failed"
     try:
-        ReputationRepository(get_supabase()).save(target, response)
+        ReputationRepository(
+            get_supabase(), history_key=settings.reputation_history_key,
+        ).save(target, response)
         persistence_status = "saved"
     except Exception:
         # Keep a valid module score when the optional history write fails.
@@ -112,7 +114,7 @@ def _run(module, host, target, parent, run_id, settings):
         elif module == "behavior":
             run = execute_behavior_assessment(target, assessment_id=parent, module_run_id=run_id)
         else:
-            run = _reputation(target, parent, run_id, start)
+            run = _reputation(target, parent, run_id, start, settings)
         if (run.module, run.assessment_id, run.module_run_id) != (module, parent, run_id):
             raise ValueError("Foreign module result")
         return run

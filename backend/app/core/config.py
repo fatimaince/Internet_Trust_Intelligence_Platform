@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     database_url: str = ""
 
     api_key: str = ""
+    # Reputation geçmişinde URL'leri eşleştirir; ekipte aynı, API_KEY'den farklı olmalı.
+    reputation_history_key: str = ""
 
     dns_timeout_seconds: float = 5.0
     http_timeout_seconds: float = 8.0

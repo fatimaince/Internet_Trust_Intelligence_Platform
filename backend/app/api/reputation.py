@@ -74,9 +74,12 @@ def analyze_reputation_target(body: ReputationAnalyzeRequest) -> ReputationAnaly
     except Exception:
         raise _internal_error() from None
 
-    if get_settings().supabase_configured:
+    settings = get_settings()
+    if settings.supabase_configured:
         try:
-            ReputationRepository(get_supabase()).save(target, result)
+            ReputationRepository(
+                get_supabase(), history_key=settings.reputation_history_key,
+            ).save(target, result)
             result = result.model_copy(update={"persistence_status": "saved"})
         except Exception:
             # A valid provider result remains useful even when storage is down.

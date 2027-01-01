@@ -6,7 +6,10 @@ kötüye kullanılabilir (SSRF).
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import ipaddress
+import json
 from dataclasses import dataclass
 from typing import Literal, Optional
 from urllib.parse import urlsplit
@@ -102,6 +105,15 @@ def url_key(value: str) -> tuple[str, str, int, str, str] | None:
         return parts.scheme, _normalize_host(parts.hostname), port, parts.path or "/", parts.query
     except (ValueError, UnicodeError):
         return None
+
+
+def history_code(target: Target, secret: str) -> str | None:
+    """Keyed code of an exact URL. Domains and IPs are identified by type and host."""
+    key = url_key(target.url) if target.url else None
+    if not secret or key is None:
+        return None
+    message = json.dumps(["reputation-url-v1", *key]).encode("utf-8")
+    return hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
 def same_url(left: str, right: str) -> bool:
