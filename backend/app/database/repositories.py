@@ -248,10 +248,19 @@ class AssessmentRepository:
         )
         if record is None:
             return None
-        runs = (
+        rows = (
             self.client.table(self.RUNS).select("*")
-            .eq("assessment_id", assessment_id).order("module").execute().data or []
+            .eq("assessment_id", assessment_id).execute().data or []
         )
+        allowed = {
+            "module_run_id", "assessment_id", "module", "analysis_id", "collection_ids",
+            "execution_status", "collection_status", "persistence_status", "data_quality",
+            "risk_score", "confidence_score", "score_model_version", "finding_ids",
+            "evidence_ids", "error_code", "started_at", "completed_at",
+        }
+        runs = [{key: row.get(key) for key in allowed} for row in rows]
+        module_order = {"domain": 0, "infrastructure": 1, "behavior": 2, "reputation": 3}
+        runs.sort(key=lambda row: module_order.get(row["module"], 99))
         summary = self._summary(record).model_dump()
         return AssessmentDetail(**summary, modules=runs)
 
