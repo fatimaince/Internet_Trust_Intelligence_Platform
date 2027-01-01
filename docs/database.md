@@ -94,10 +94,10 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - `assessment_records` tablosunda ortak assessment kimliği, normalize edilmiş hostname, hedef türü, terminal durum, TrustSummary alanları ve zamanlar saklanır.
 - `assessment_module_runs` tablosunda modül başına tek snapshot, yerel analysis/collection/finding/evidence kimlikleri, durumlar ve mevcut modül skorları saklanır.
 - Ham URL yolu, query string, fragment, ham collector verisi, exception metni veya sağlayıcı payload'u ortak geçmişe yazılmaz.
-- Parent ve child kayıtları `persist_assessment_bundle` RPC'si içinde tek PostgreSQL transaction'ında yazılır; yarım bundle bırakılmaz.
+- Assessment API'si parent/child snapshot'larını ve rezervasyonun tamamlanmasını `finalize_assessment_bundle` RPC'si içinde tek PostgreSQL transaction'ında yazar; yarım bundle bırakılmaz.
 - Her iki tablo RLS ile korunur; `anon` ve `authenticated` erişimleri kapalıdır. Backend service-role kullanır.
 - `GET /api/assessments?limit=20` son özetleri; `GET /api/assessments/{assessment_id}` tek assessment ayrıntısını döndürür. Limit 1–100 aralığındadır.
-- Ortak Trust Engine v1 çalıştırılmışsa hesaplanan trust risk/score/confidence ve model sürümü parent kaydında saklanır. Puan hesaplanamıyorsa `not_assessable` durumu skor alanlarını boş tutar.
+- Trust Engine v1 yalnızca dört modülün tamamı aynı assessment için `completed`, `success`, `sufficient` ve risk skoru mevcutsa hesaplanır. Eşit ağırlıklar 0.25'tir. Herhangi bir modül eksik/kısmi/başarısızsa `not_assessable` ve boş skor alanları saklanır. Confidence, ancak dört modülün tamamı açık confidence değeri sağlarsa hesaplanır.
 
 
 ### Migration 017: Reputation sonuç geçmişi
