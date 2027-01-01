@@ -10,7 +10,7 @@ import InfrastructureWorkspace from "./modules/infrastructure";
 import DomainWorkspace from "./modules/domain";
 import "./styles.css";
 
-type Tab = "overview" | "assessment" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
+type Tab = "overview" | "assessment" | "infrastructure" | "infrastructure-module" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
@@ -578,7 +578,7 @@ export default function App() {
       menuButton.current?.focus();
     }
     setTab(destination);
-    if (destination === "infrastructure") window.location.hash = "#/";
+    if (destination === "infrastructure-module") window.location.hash = "#/";
     if (destination === "overview") {
       setError("");
     }
@@ -587,7 +587,7 @@ export default function App() {
   if (tab === "domain") return <DomainWorkspace onExit={() => setTab("overview")} />;
 
   return (
-    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : tab === "assessment" ? " assessment-active" : tab === "infrastructure" ? " infrastructure-active" : "")}>
+    <div className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : tab === "assessment" ? " assessment-active" : tab === "infrastructure-module" ? " infrastructure-active" : "")}>
       <aside className="iti-sidebar">
         <a className="iti-brand" href="#top" aria-label="Internet Trust Intelligence ana sayfa">
           <span className="iti-brand-mark"><ShieldMark /></span>
@@ -607,8 +607,8 @@ export default function App() {
             <button aria-current={tab === "assessment" ? "page" : undefined} className={tab === "assessment" ? "active" : ""} onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
             <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
-            <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
-            <button aria-current={tab === "infrastructure" ? "page" : undefined} className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="layers" /> Infrastructure Analysis</button>
+            <button aria-current={tab === "infrastructure" ? "page" : undefined} className={tab === "infrastructure" ? "active" : ""} onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
+            <button aria-current={tab === "infrastructure-module" ? "page" : undefined} className={tab === "infrastructure-module" ? "active" : ""} onClick={() => navigate("infrastructure-module")}><NavIcon type="layers" /> Infrastructure Analysis</button>
             <button aria-current={tab === "reputation" ? "page" : undefined} className={tab === "reputation" ? "active" : ""} onClick={() => navigate("reputation")}><NavIcon type="shield" /> Reputation Analysis</button>
             <button aria-current={tab === "evidence" ? "page" : undefined} className={tab === "evidence" ? "active" : ""} onClick={() => navigate("evidence")}><NavIcon type="file" /> Evidence</button>
             <button className="nav-soon" disabled title="Raporlama modülü henüz etkin değil"><NavIcon type="chart" /> Reports <small>SOON</small></button>
@@ -628,17 +628,17 @@ export default function App() {
         </div>
       </aside>
 
-      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : tab === "assessment" ? " assessment-mode" : tab === "infrastructure" ? " infrastructure-mode" : "")} id="top">
+      <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : tab === "assessment" ? " assessment-mode" : tab === "infrastructure-module" ? " infrastructure-mode" : "")} id="top">
         <header className="topbar">
-          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : tab === "assessment" ? "UNIFIED ASSESSMENT" : tab === "infrastructure" ? "INFRASTRUCTURE ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
+          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : tab === "assessment" ? "UNIFIED ASSESSMENT" : tab === "infrastructure" ? "IP / ASN ANALYSIS" : tab === "infrastructure-module" ? "INFRASTRUCTURE ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
           <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
         </header>
 
         {tab === "reputation" && <ReputationWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         {tab === "behavior" && <BehaviorWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         {tab === "assessment" && <AssessmentWorkspace initialTarget={domain.trim() || analysis?.domain} onExit={() => setTab("overview")} />}
-        {tab === "infrastructure" && <InfrastructureWorkspace onExit={() => setTab("overview")} />}
-        {tab !== "assessment" && tab !== "infrastructure" && tab !== "reputation" && tab !== "behavior" && (
+        {tab === "infrastructure-module" && <InfrastructureWorkspace onExit={() => setTab("overview")} />}
+        {tab !== "assessment" && tab !== "infrastructure-module" && tab !== "reputation" && tab !== "behavior" && (
           <>
         <section className="hero-intelligence">
           <div className="hero-copy">
