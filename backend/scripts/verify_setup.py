@@ -131,9 +131,11 @@ def check_db(settings) -> None:
         client.table("findings").select("category,details,rule_version").limit(1).execute()
         client.table("asn_records").select("origin_asns,asn_class,flags,missing_fields").limit(1).execute()
         client.table("behavior_results").select("risk_score,risk_contributions,score_model_version").limit(1).execute()
-        report(OK, "Migration 007–015 kolonları", "mevcut")
+        client.table("assessment_records").select("trust_status,trust_risk_score,trust_score,trust_confidence_score").limit(1).execute()
+        client.table("assessment_module_runs").select("module_run_id,analysis_id,collection_ids,execution_status").limit(1).execute()
+        report(OK, "Migration 007–016 kolonları", "mevcut")
     except Exception as exc:  # noqa: BLE001
-        report(FAIL, "Migration 007–015 kolonları", f"eksik olabilir ({type(exc).__name__}) → eksik migration'ları sırayla uygulayın")
+        report(FAIL, "Migration 007–016 kolonları", f"eksik olabilir ({type(exc).__name__}) → eksik migration'ları sırayla uygulayın")
 
 
 # ------------------------------------------------------------------ 3. ağ + uçtan uca
