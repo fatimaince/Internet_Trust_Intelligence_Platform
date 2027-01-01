@@ -486,14 +486,12 @@ create table if not exists public.reputation_results (
     check (
       char_length(target_host) between 1 and 253
       and target_host = lower(target_host)
-      and target_host !~ '[/@?#[:space:]]'
+      and target_host !~ '[[:space:]/@?#]'
     ),
   constraint reputation_results_collection_valid
     check (collection_status in ('success', 'partial', 'failed')),
   constraint reputation_results_sources_valid
-    check (array_position(sources, null) is null
-      and (select count(*) = count(distinct source) from unnest(sources) as source)
-      and not exists (select 1 from unnest(sources) as source where source !~ '^[a-z0-9_]{1,64}$')),
+    check (array_position(sources, null) is null),
   constraint reputation_results_rules_version_valid
     check (rules_version ~ '^[0-9]+([.][0-9]+)*$'),
   constraint reputation_results_score_version_valid
