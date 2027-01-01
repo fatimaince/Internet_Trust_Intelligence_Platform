@@ -104,3 +104,44 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d trust_platform -v ON_ERROR_STOP=1 -f database/tests/assessment_admission_smoke.sql
+
+
+  docker-build:
+    name: Docker images and Compose smoke test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t iti-backend:ci .
+
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile -t iti-frontend:ci ./frontend
+
+      - name: Validate Compose and protected reverse proxy
+        run: |
+          set -eu
+          mkdir -p secrets
+          printf '%s' 'ci-only-api-key-not-for-production' > secrets/api_key.txt
+          trap 'docker compose down -v' EXIT
+          docker compose config --quiet
+          docker compose up --build -d
+
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8080/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" -eq 1
+
+          index_status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8080/)"
+          test "$index_status" = "200"
+
+          db_status="$(curl --silent --output /tmp/db-health.json --write-out '%{http_code}' http://localhost:8080/health/db)"
+          test "$db_status" = "503"
+          grep -q "database_not_configured" /tmp/db-health.json
+          ! grep -q "ci-only-api-key-not-for-production" /tmp/db-health.json
