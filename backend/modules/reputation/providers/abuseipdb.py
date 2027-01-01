@@ -10,6 +10,7 @@ API = "https://api.abuseipdb.com/api/v2"
 GUI = "https://www.abuseipdb.com/check"
 
 MALICIOUS_SCORE = 50    # abuseConfidenceScore (0-100) bu ve üstü: malicious
+SUSPICIOUS_SCORE = 25   # bu ve üstü: suspicious; altı puanlanmaz, bilgi olarak gösterilir
 
 
 class AbuseIPDBProvider(BaseProvider):
@@ -48,7 +49,8 @@ class AbuseIPDBProvider(BaseProvider):
             result.threat_type = "abuse"
             result.blacklist_matches = ["abuseipdb"]
         elif score > 0:
-            result.verdict = "suspicious"
+            # Düşük puan zararlı da temiz de sayılmaz.
+            result.verdict = "suspicious" if score >= SUSPICIOUS_SCORE else "unknown"
             result.threat_type = "abuse"
         else:
             result.verdict = "harmless"

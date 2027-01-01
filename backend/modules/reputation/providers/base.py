@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from abc import ABC, abstractmethod
 from contextvars import ContextVar
@@ -75,6 +76,7 @@ class BaseProvider(ABC):
         self.session.headers.setdefault("User-Agent", USER_AGENT)
         self._sleep = sleep
         self._last_call: Optional[float] = None    # henüz istek atılmadı
+        self._throttle_lock = threading.Lock()
 
     @property
     def configured(self) -> bool:
@@ -87,12 +89,16 @@ class BaseProvider(ABC):
     
 
     def _throttle(self) -> None:
-        """İki istek arasında en az min_interval saniye bekler. İlk istekte beklemez."""
-        if self.min_interval and self._last_call is not None:
-            wait = self.min_interval - (time.monotonic() - self._last_call)
-            if wait > 0:
-                self._sleep(wait)
-        self._last_call = time.monotonic()
+        """İki istek arasında en az min_interval saniye bekler. İlk istekte beklemez.
+        Eşzamanlı analizler sırayla birer zaman aralığı ayırır, kilitliyken beklenmez."""
+        with self._throttle_lock:
+            now = time.monotonic()
+            slot = now
+            if self.min_interval and self._last_call is not None:
+                slot = max(now, self._last_call + self.min_interval)
+            self._last_call = slot
+        if slot > now:
+            self._sleep(slot - now)
 
     def _request(self, method: str, url: str, *, ok_404: bool = False, **kwargs) -> Optional[requests.Response]:
         """Geçici hatalarda (429, 5xx, bağlantı) artan beklemeyle tekrar dener.

@@ -136,8 +136,8 @@ def _vt_stats(malicious=0, suspicious=0, harmless=60, results=None):
     (3, 0, "malicious"),    # eÅŸik
     (2, 3, "suspicious"),   # 72.205.170.41: 2/92 + 3 ÅŸÃ¼pheli
     (2, 0, "suspicious"),   # 60.22.87.70: 2/92
-    (1, 0, "suspicious"),   # 8.8.8.8: 1/92 (yanlÄ±ÅŸ alarm)
-    (0, 1, "suspicious"),
+    (1, 0, "harmless"),     # 8.8.8.8: 1/92 (yanlÄ±ÅŸ alarm)
+    (0, 1, "harmless"),     # tek motor: bilgi olarak gösterilir
     (0, 0, "harmless"),
 ])
 def test_virustotal_engine_threshold(no_sleep, malicious, suspicious, verdict):
@@ -150,7 +150,8 @@ def test_virustotal_single_engine_not_listed_as_evidence(no_sleep):
     data = _vt_stats(1, 0, 70, {"Synthient": {"category": "malicious", "result": "malicious"}})
     s = make_session(make_response(json_data=data))
     r = VirusTotalProvider("K", session=s, sleep=no_sleep).lookup(parse_target("8.8.8.8"))
-    assert r.verdict == "suspicious"
+    assert r.verdict == "harmless"
+    assert r.threat_type
     assert r.malware_indicators == [] and r.phishing_indicators == []
 
 
@@ -243,7 +244,8 @@ def test_abuseipdb_only_ip():
 
 @pytest.mark.parametrize("payload,verdict,blacklisted", [
     ({"abuseConfidenceScore": 100, "totalReports": 50}, "malicious", True),
-    ({"abuseConfidenceScore": 20, "totalReports": 2}, "suspicious", False),
+    ({"abuseConfidenceScore": 25, "totalReports": 2}, "suspicious", False),
+    ({"abuseConfidenceScore": 20, "totalReports": 2}, "unknown", False),
     ({"abuseConfidenceScore": 0, "totalReports": 0}, "unknown", False),
     ({"abuseConfidenceScore": 0, "totalReports": 0, "isWhitelisted": True}, "harmless", False),
 ])

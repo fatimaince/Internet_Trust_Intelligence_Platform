@@ -6,6 +6,7 @@ Bu aşamada yalnızca veri toplanır: normalized_data ve analysis_result null ka
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Union
 
@@ -43,6 +44,15 @@ def _provider_keys() -> dict[str, str]:
             for env_key, _ in PROVIDERS.values() if env_key}
 
 
+@lru_cache(maxsize=1)
+def _shared_providers(
+    keys: tuple[tuple[str, str], ...], registry: tuple,
+) -> tuple[BaseProvider, ...]:
+    """Kota beklemesi ve OpenPhish önbelleği analizler arasında korunmalı.
+    Anahtarlar veya kaynak listesi değişirse yeniden oluşturulur."""
+    return tuple(build_providers(env=dict(keys)))
+
+
 def build_providers(only: Optional[Iterable[str]] = None,
                     env: Optional[Mapping[str, str]] = None) -> list[BaseProvider]:
     names = list(only) if only else list(PROVIDERS)
@@ -51,6 +61,8 @@ def build_providers(only: Optional[Iterable[str]] = None,
         raise ValueError(f"bilinmeyen kaynak: {', '.join(unknown)} (seçenekler: {', '.join(PROVIDERS)})")
     if env is None:
         env = _provider_keys()
+        if not only:
+            return list(_shared_providers(tuple(env.items()), tuple(PROVIDERS.items())))
     providers = []
     for name in names:
         env_key, cls = PROVIDERS[name]

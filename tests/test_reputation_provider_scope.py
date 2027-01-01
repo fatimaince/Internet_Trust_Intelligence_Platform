@@ -239,7 +239,7 @@ def test_P12_openphish_exact_url_still_detected():
 
 def test_P13_single_engine_does_not_create_malware_evidence():
     result = vt(malicious=1, harmless=80).lookup(parse_target(URL))
-    assert result.verdict == "suspicious"
+    assert result.verdict == "harmless"
     assert not result.malware_indicators and not result.phishing_indicators
 
 

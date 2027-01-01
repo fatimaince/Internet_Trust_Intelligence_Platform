@@ -5,6 +5,7 @@ Feed birkaç saatte bir güncellendiği için 1 saat önbellekte tutulur.
 """
 from __future__ import annotations
 
+import threading
 import time
 from typing import Optional
 from urllib.parse import urlsplit
@@ -32,13 +33,15 @@ class OpenPhishProvider(BaseProvider):
         super().__init__("", **kw)
         self._feed: list[str] = []
         self._loaded_at = 0.0
+        self._feed_lock = threading.Lock()
 
     def _load_feed(self) -> list[str]:
-        if not self._feed or time.monotonic() - self._loaded_at > CACHE_SECONDS:
-            text = self._request("GET", FEED_URL).text
-            self._feed = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
-            self._loaded_at = time.monotonic()
-        return self._feed
+        with self._feed_lock:
+            if not self._feed or time.monotonic() - self._loaded_at > CACHE_SECONDS:
+                text = self._request("GET", FEED_URL).text
+                self._feed = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
+                self._loaded_at = time.monotonic()
+            return self._feed
 
     def lookup(self, target: Target) -> ProviderResult:
         feed = self._load_feed()

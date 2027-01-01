@@ -148,6 +148,18 @@ def indicator_finding(
     )
 
 
+# Yalnızca bu kaynaklar, karar eşiğinin altında kalan uyarıyı threat_type ile bildirir.
+WEAK_SIGNAL_SOURCES = frozenset({"virustotal", "abuseipdb"})
+
+
+def _weak_signal_providers(cleaned_data: dict[str, Any]) -> list[str]:
+    return sorted({
+        item["provider"] for item in cleaned_data["indicators"]
+        if item.get("provider") in WEAK_SIGNAL_SOURCES and item.get("threat_type")
+        and item.get("verdict") in {"harmless", "unknown"}
+    })
+
+
 def insufficient_data_finding(
     entity: str, features: Mapping[str, Any],
 ) -> ReputationFinding:
@@ -285,6 +297,19 @@ def evaluate_reputation_rules(
                 },
             )
         )
+
+    # Karar eşiğinin altındaki uyarıyı gizleme, ama puan da verme.
+
+    weak = _weak_signal_providers(cleaned_data)
+    if weak:
+        findings.append(_create_finding(
+            code="REP_WEAK_SIGNAL",
+            title="Zayıf uyarı",
+            category="data_quality",
+            rationale="Kaynak düşük düzeyde bir uyarı bildirdi. Karar eşiğinin altında kaldığı için puanlanmadı.",
+            entity=entity,
+            providers=weak,
+        ))
 
     # RULE 8: Yetersiz veri.
 
