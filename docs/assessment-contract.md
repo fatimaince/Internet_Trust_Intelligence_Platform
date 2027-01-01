@@ -20,21 +20,25 @@ ve sorguyu da alır. Fragment atılır. Yanıt yalnızca güvenli hostname ve or
 
 Yanıt senkrondur. Modüllerin kendi zaman aşımı ayarları geçerlidir. HTTP 200 yanıtında
 `status` ve her çalışma için `execution_status` ile `persistence_status` kontrol edilir.
-Başka bir aktif yerel analiz varsa bu kayıt yeni değerlendirmeye bağlanmaz, modül
-`skipped` dönebilir. Ortak Trust Engine v1, dört modülün doğrulanabilir risk sonuçlarını eşit ağırlıkla
-birleştirir. Eksik/başarısız modüller sıfır risk sayılmaz ve risk paydasına alınmaz.
-Trust score, 100 eksi aggregate risk'tir. Confidence yalnızca açıkça raporlanan
-modül confidence değerlerinden hesaplanır ve confidence verisi olmayan modül
-ağırlığı kadar aşağı ölçeklenir. Model sürümü `1.0.0` olup bu eşit ağırlıklı
-baseline henüz etiketli veri kümesiyle kalibre edilmemiştir. Hiçbir kullanılabilir
-risk sonucu yoksa `trust.status=not_assessable` olur. Her değerlendirme migration
-016 ile ortak assessment tablolarına güvenli bir snapshot olarak kalıcı kaydedilir.
+Aynı hedef için aktif assessment rezervasyonu varsa yeni çalışma başlatılmaz.
+Admission ve idempotency kararları migration 018'deki PostgreSQL RPC'leriyle tüm
+backend worker/instance'larında ortak yürütülür.
 
-İsteğe bağlı `idempotency_key` ile aynı hedefin tamamlanan yanıtı aynı sunucu
-sürecinde en fazla 5 dakika ve son 256 anahtar boyunca tekrar kullanılabilir.
-Aynı anahtarla farklı hedef, halen çalışan anahtar veya aynı host için eşzamanlı
-istek 409 döner. Kapasite dolduğunda 429 döner. Çoklu süreçler ve yeniden başlatma
-arasında tekrar önleme garantisi yoktur.
+Trust Engine v1, aynı assessment'a ait dört modülün de `completed` çalışmasını,
+`success` toplama durumunu, `sufficient` veri kalitesini ve gerçek bir risk
+skorunu zorunlu tutar. Dört modülden biri eksik, kısmi, başarısız veya yetersiz
+veriliyse `trust.status=not_assessable` olur; kısmi modül puanlarıyla toplam skor
+üretilmez ve eksik modül sıfır risk sayılmaz. Dört modülün ağırlığı 0.25'tir.
+Trust score, 100 eksi aggregate risk'tir. Confidence yalnızca dört modülün de
+açıkça confidence değeri raporlaması halinde hesaplanır; aksi durumda null kalır.
+Model sürümü `1.0.0` olup eşit ağırlıklı politika temsilî etiketli veriyle henüz
+kalibre edilmemiştir. Her değerlendirme güvenli snapshot olarak kalıcı kaydedilir.
+
+İsteğe bağlı `idempotency_key` PostgreSQL'de saklanır. Aynı anahtar ve aynı hedef
+ile tamamlanmış sonuç beş dakika içinde saklanan assessment kaydından replay edilir.
+Aynı anahtarın başka bir hedefle kullanılması veya aynı hedef için hâlen çalışan bir
+rezervasyon bulunması 409 döner. Global kapasite doluysa 429 döner. Rezervasyon
+lease süresi bir saattir; süresi dolan işler sonraki admission isteğinde temizlenir.
 
 ## Girdi ve kimlikler
 
@@ -49,7 +53,7 @@ Her çalışma üst kaydın `assessment_id` değerini taşır. Modül başına t
 - `GET /api/assessments?limit=20`: en yeni assessment özetlerini döndürür. Limit 1–100'dür.
 - `GET /api/assessments/{assessment_id}`: modül snapshot'ları dahil tek assessment ayrıntısını döndürür. Kayıt bulunamazsa 404 gelir.
 - Her iki endpoint de `X-API-Key` gerektirir ve `Cache-Control: no-store` döndürür.
-- Assessment üst kaydı ve modül snapshot'ları tek transaction içinde `persist_assessment_bundle` RPC'siyle yazılır. Kayıt işlemi başarısızsa oluşturma endpoint'i 503 döndürür; kaydedilmemiş bir geçmiş varmış gibi davranmaz.
+- Assessment üst kaydı, modül snapshot'ları ve rezervasyonun tamamlanması `finalize_assessment_bundle` RPC'siyle tek PostgreSQL transaction'ında yazılır. Kayıt işlemi başarısızsa oluşturma endpoint'i 503 döndürür; kaydedilmemiş bir geçmiş varmış gibi davranmaz.
 - Yalnızca normalize edilmiş hostname saklanır. Girilen URL'nin path, query ve fragment bölümleri saklanmaz.
 
 Geçmişte `AssessmentSummary`, ayrıntıda aynı alanları ve `modules` listesini içeren `AssessmentDetail` kullanılır. Zamanlar saat dilimi içeren ISO 8601 metinleridir. UUID'ler JSON'da metindir. Tablolardaki varsayılanlar eksik bırakılabilen Python girdilerini gösterir. TypeScript çıktı tipleri varsayılanları ve null alanları dahil eden normal `model_dump(mode="json")` çıktısını bekler.
@@ -91,9 +95,9 @@ Geçmiş detayı seçilen assessment, modül ve kayıt kimliğiyle okunur. Yenid
 
 ## Skorlar
 
-`TrustSummary.status` için not_calculated, not_assessable veya calculated kullanılır. İlk iki durumda risk_score, trust_score ve confidence_score null kalır. Calculated için en az bir risk veya güven skoru ve score_model_version gerekir. Tüm modül riskleri bilinmiyorsa genel skor kabul edilmez. Modülün kendi model sürümü ile ortak politika sürümü farklı alanlardır.
+`TrustSummary.status` için not_calculated, not_assessable veya calculated kullanılır. İlk iki durumda risk_score, trust_score ve confidence_score null kalır. Calculated sonucu yalnızca aynı assessment'a ait dört modülün tamamı başarılı toplama, yeterli veri ve risk skoru koşullarını sağladığında üretilir. Modülün kendi model sürümü ile ortak politika sürümü farklı alanlardır.
 
-Eksik sonuç, başarısız toplama veya insufficient veri sıfır risk olarak taşınmaz. Başarısız Reputation toplamasında gerçekten üretilen confidence 0 korunabilir. Confidence hedefin güven skoru değildir. Kısmi modülün ürettiği geçerli puan değiştirilmeden iletilir. Genel değerlendirmeye uygunluğunu daha sonra ekip politikası belirler.
+Eksik sonuç, başarısız/kısmi toplama veya insufficient veri sıfır risk olarak taşınmaz ve toplam skor hesaplanmasını engeller. Confidence hedefin güven skoru değildir; dört modülün her biri confidence bildirmediyse ortak confidence null kalır.
 
 ## Dört modülün uyarlanması
 
