@@ -74,6 +74,8 @@ export function Report({ data }: { data: ReputationResponse }) {
       </header>
       {status === "partial" && <p className="rep-note">Bazı kaynaklardan yanıt alınamadı. Puanlar elde edilen verilere dayanıyor.</p>}
       {status === "failed" && <p className="rep-note rep-error">Kullanılabilir veri alınamadı. Risk bilinmiyor. Daha sonra tekrar deneyin.</p>}
+      {data.persistence_status === "saved" && <p className="rep-note">Bu sonuç analiz geçmişine kaydedildi.</p>}
+      {data.persistence_status === "failed" && <p className="rep-note rep-error">Analiz sonucu üretildi ancak kalıcı geçmişe kaydedilemedi.</p>}
       <div className="rep-metrics">
         <Score value={result.risk_score} risk />
         <Score value={result.confidence_score} />
