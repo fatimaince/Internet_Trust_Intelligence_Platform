@@ -23,7 +23,8 @@ def whitelist_covers_target(target: Target, validation: list) -> bool:
     sayfası için OTX "Whitelisted domain square.site" döndürdü. Beyaz listede
     olan platformun kendisi; üzerindeki herhangi bir alt alan adı ya da sayfa
     değil. Bu yüzden:
-      - IP: beyaz listedeyse kapsar (örn. 8.8.8.8)
+      - IP: yalnızca mesaj hedef IP'nin kendisini adlandırıyorsa kapsar.
+        "contained in whitelisted prefix" paylaşılan bir IP bloğunu anlatır.
       - domain: yalnızca beyaz listedeki domain hedefle birebir aynıysa kapsar
       - URL: hiçbir zaman (güvenilir bir domainde de zararlı sayfa olabilir)
     """

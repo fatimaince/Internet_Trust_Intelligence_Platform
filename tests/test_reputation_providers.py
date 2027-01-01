@@ -195,6 +195,9 @@ def test_otx_whitelisted_exact_domain(no_sleep):
 @pytest.mark.parametrize("validation, verdict", [
     ({"source": "whitelist", "message": "Whitelisted IP 185.220.101.4"}, "harmless"),
     ({"source": "whitelist", "message": "Whitelisted IP 192.0.2.1"}, "unknown"),
+    # Gercek yanit (2027-01-01, 8.8.8.8): tum IP blogunu anlatir, tek IP'yi degil.
+    ({"source": "whitelist", "name": "Whitelisted IP",
+      "message": "contained in whitelisted prefix"}, "unknown"),
     ({"source": "akamai"}, "unknown"),
 ])
 def test_otx_ip_whitelist_must_name_the_target(no_sleep, validation, verdict):
