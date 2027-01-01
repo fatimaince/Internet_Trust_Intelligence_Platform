@@ -18,7 +18,7 @@ from tests.fakes import FakeClient
 from tests.infrastructure.fakes_dns import FakeTransport
 
 TABLES = ["evidence_sources", "analyses", "ip_addresses", "asn_records", "collection_errors",
-          "infrastructure_features", "findings", "evidence"]
+          "infrastructure_features", "findings", "evidence", "collection_envelopes"]
 ORIGIN = ('"13335 | 1.1.1.0/24 | AU | apnic | 2011-08-11"')
 ASN = '"13335 | US | arin | 2010-07-14 | CLOUDFLARENET, US"'
 
@@ -165,7 +165,7 @@ def test_run_analysis_uses_distinct_shared_assessment_id(monkeypatch):
     row = start(c)
     assessment_id = str(uuid4())
     saved = []
-    monkeypatch.setattr(svc, "save_record", lambda record: saved.append(record))
+    monkeypatch.setattr(svc.CollectionEnvelopeRepository, "save", lambda self, record: saved.append(record))
 
     collection_ids = run_analysis(
         c, good(), row["id"], "example.com", assessment_id=assessment_id

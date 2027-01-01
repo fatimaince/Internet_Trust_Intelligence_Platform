@@ -17,6 +17,7 @@ TABLES = [
     "infrastructure_features",
     "findings",
     "evidence",
+    "collection_envelopes",
 ]
 
 
@@ -78,7 +79,7 @@ def test_execute_infrastructure_returns_shared_run_with_persisted_references(mon
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_run_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
+    monkeypatch.setattr(execution, "load_saved_envelopes", lambda db, ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client,
