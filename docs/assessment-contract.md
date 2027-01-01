@@ -21,9 +21,14 @@ ve sorguyu da alır. Fragment atılır. Yanıt yalnızca güvenli hostname ve or
 Yanıt senkrondur. Modüllerin kendi zaman aşımı ayarları geçerlidir. HTTP 200 yanıtında
 `status` ve her çalışma için `execution_status` ile `persistence_status` kontrol edilir.
 Başka bir aktif yerel analiz varsa bu kayıt yeni değerlendirmeye bağlanmaz, modül
-`skipped` dönebilir. Ortak skor politikası tanımlanana kadar `trust.status`
-`not_calculated` kalır. Her tamamlanan değerlendirme migration 016 ile ortak
-assessment tablolarına güvenli bir snapshot olarak kalıcı kaydedilir.
+`skipped` dönebilir. Ortak Trust Engine v1, dört modülün doğrulanabilir risk sonuçlarını eşit ağırlıkla
+birleştirir. Eksik/başarısız modüller sıfır risk sayılmaz ve risk paydasına alınmaz.
+Trust score, 100 eksi aggregate risk'tir. Confidence yalnızca açıkça raporlanan
+modül confidence değerlerinden hesaplanır ve confidence verisi olmayan modül
+ağırlığı kadar aşağı ölçeklenir. Model sürümü `1.0.0` olup bu eşit ağırlıklı
+baseline henüz etiketli veri kümesiyle kalibre edilmemiştir. Hiçbir kullanılabilir
+risk sonucu yoksa `trust.status=not_assessable` olur. Her değerlendirme migration
+016 ile ortak assessment tablolarına güvenli bir snapshot olarak kalıcı kaydedilir.
 
 İsteğe bağlı `idempotency_key` ile aynı hedefin tamamlanan yanıtı aynı sunucu
 sürecinde en fazla 5 dakika ve son 256 anahtar boyunca tekrar kullanılabilir.
@@ -225,6 +230,7 @@ Bunlar test için kısaltılmış model girdileridir. Varsayılan alanlar serile
 ## Ekip kararı bekleyenler
 
 - Genel risk ve trust ilişkisi, kalibrasyon, ağırlıklar, veri eşiği, kısmi sonuçlar ve ortak kanıtların tekrar sayılmaması.
+- Eşit ağırlıklı Trust Engine v1'in temsilî etiketli verilerle kalibrasyonu, ağırlıkların doğrulanması ve geriye dönük performans raporu.
 - Kullanıcı sahipliği ve tenant izolasyonu. Şu an erişim ortak servis API anahtarıyla korunur; kullanıcı bazlı sahiplik henüz mevcut değildir.
 - Idempotency anahtarının süreçler arası kapsamı ve tekrar deneme geçmişi.
 - Eski Domain ve Infrastructure kayıtlarının güvenli ayrımı, tablo ilişkileri ve snapshot kapsamı.
