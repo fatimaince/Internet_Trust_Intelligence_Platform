@@ -50,8 +50,9 @@ describe("Unified assessment workspace", () => {
   it("runs all modules and reads the persisted history through real API contracts", async () => {
     let saved = false;
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = String(input);
-      if (path === "/api/assessments" && init?.method === "POST") {
+      const url = new URL(String(input), "http://localhost");
+      const path = url.pathname + url.search;
+      if (url.pathname === "/api/assessments" && init?.method === "POST") {
         saved = true;
         return { ok: true, status: 200, json: async () => detail } as Response;
       }
@@ -66,13 +67,13 @@ describe("Unified assessment workspace", () => {
     vi.stubGlobal("fetch", fetch);
 
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    await screen.findByText("Henüz kaydedilmiş ortak değerlendirme yok.");
+    await screen.findByText(content => content.includes("Henüz kaydedilmiş ortak değerlendirme yok."));
 
     fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
 
     expect(await screen.findByText("76 / 100")).toBeTruthy();
-    expect(screen.getByText("Trust score = 100 − risk score.")).toBeTruthy();
+    expect(screen.getByText(content => content.includes("Trust score = 100 − risk score."))).toBeTruthy();
     expect(screen.getAllByText("Tamamlandı").length).toBeGreaterThanOrEqual(4);
     expect(fetch).toHaveBeenCalledWith("/api/assessments", expect.objectContaining({ method: "POST" }));
     const post = fetch.mock.calls.find(([path, init]) => String(path) === "/api/assessments" && init?.method === "POST");
