@@ -59,3 +59,96 @@ jobs:
       - name: Üretim derlemesi
         working-directory: frontend
         run: npm run build
+
+
+  postgres-integration:
+    name: PostgreSQL 16 migrations and admission RPC
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: trust_platform
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d trust_platform"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Supabase-compatible database roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d trust_platform -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          grant usage on schema public to anon, authenticated, service_role;
+          SQL
+
+      - name: Apply all numbered migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d trust_platform -v ON_ERROR_STOP=1 -f database/all_migrations.sql
+
+      - name: Exercise assessment admission, lease and persistence RPCs
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d trust_platform -v ON_ERROR_STOP=1 -f database/tests/assessment_admission_smoke.sql
+
+
+  docker-build:
+    name: Docker images and Compose smoke test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -f backend/Dockerfile -t iti-backend:ci .
+
+      - name: Build frontend image
+        run: docker build -f frontend/Dockerfile -t iti-frontend:ci ./frontend
+
+      - name: Validate Compose and protected reverse proxy
+        run: |
+          set -eu
+          mkdir -p secrets
+          printf '%s' 'ci-only-api-key-not-for-production' > secrets/api_key.txt
+          trap 'docker compose down -v' EXIT
+          docker compose config --quiet
+          docker compose up --build -d
+
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8080/health >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" -eq 1
+
+          index_status="$(curl --silent --output /tmp/index.html --write-out '%{http_code}' http://localhost:8080/)"
+          if [ "$index_status" != "200" ] || ! grep -qi "<html" /tmp/index.html; then
+            echo "Expected frontend index HTTP 200, got HTTP $index_status"
+            docker compose ps
+            docker compose logs --no-color web api
+            exit 1
+          fi
+
+          db_status="$(curl --silent --output /tmp/db-health.json --write-out '%{http_code}' http://localhost:8080/health/db)"
+          echo "Protected database health response: HTTP $db_status"
+          cat /tmp/db-health.json
+          test "$db_status" = "503"
+          grep -q "database_not_configured" /tmp/db-health.json
+          ! grep -q "ci-only-api-key-not-for-production" /tmp/db-health.json

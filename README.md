@@ -13,7 +13,7 @@ Platform; domain kayıtları, ağ altyapısı, web davranışları ve tehdit
 istihbaratı verilerini bir araya getirerek açıklanabilir ve kanıt
 destekli bir risk değerlendirmesi sunmayı hedeflemektedir.
 
-> Domain, Infrastructure, Behavior ve Reputation analiz modülleri ile FastAPI backend ve React/Vite arayüzü depoda mevcuttur. Ortak Trust Engine, kalıcı assessment geçmişi ve canlı dağıtım doğrulaması geliştirme kapsamındadır.
+> Dört analiz modülü, mevcut Trust Engine v1, kalıcı assessment/Reputation geçmişi ve React/Vite arayüzü depoda mevcuttur. Trust Engine kalibrasyonu, canlı Supabase/sağlayıcı kabulü ve üretim dağıtım operasyonları geliştirme kapsamındadır.
 
 ---
 
@@ -32,6 +32,7 @@ destekli bir risk değerlendirmesi sunmayı hedeflemektedir.
 - [Geliştirme Durumu](#geliştirme-durumu)
 - [Güvenlik ve Etik](#güvenlik-ve-etik)
 - [Katkıda Bulunma](#katkıda-bulunma)
+- [Docker ile Dağıtım](docs/deployment.md)
 
 ---
 
@@ -257,7 +258,7 @@ atlanır.
 | Frontend | React, TypeScript, Vite |
 | Backend doğrulama ve test | Pydantic, Pytest |
 | Frontend test ve derleme | npm test, Vite production build |
-| Sürekli entegrasyon | GitHub Actions (Python 3.11/3.12, Node.js 20) |
+| Sürekli entegrasyon | GitHub Actions (Python 3.11/3.12, Node.js 20, PostgreSQL 16, Docker) |
 
 ---
 
@@ -619,18 +620,19 @@ otomatik testler çalıştırılmaktadır.
 | Domain | Veri toplama, temizleme, feature çıkarımı, analiz, skor, anomali, kanıt, veritabanı ve API akışları mevcut. |
 | Infrastructure | DNS ve Team Cymru toplama, temizleme, feature, kural/anomali analizi, risk-confidence skoru, kanıt, Supabase ve API akışları mevcut. |
 | Behavior | HTTP gözlemi, normalizasyon, feature/rule analizi, risk skoru ve `behavior_results` kaydı mevcut. |
-| Reputation | Sağlayıcı toplama, analiz, kanıt ve risk-confidence skoru mevcut; kalıcı veritabanı geçmişi henüz yok. |
-| Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır ve modül bazlı sonuç döndürür. |
-| Veritabanı | `database/migrations/001`–`015` ortak ve modül tablolarını tanımlar. |
+| Reputation | Sağlayıcı toplama, analiz, kanıt, risk-confidence skoru ve güvenli Supabase sonuç geçmişi mevcut. |
+| Trust Engine | Dört modülün tamamı başarılı ve yeterli veriyle tamamlandığında eşit ağırlıklı trust/risk skoru üretir; diğer durumlarda `not_assessable` döndürür. |
+| Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır, güvenli snapshot kaydeder ve geçmiş/listeleme/detay API'lerini sunar. Admission/idempotency PostgreSQL üzerinden worker'lar arasında ortaktır. |
+| Veritabanı | `database/migrations/001`–`018` ortak ve modül tablolarını tanımlar. |
 | Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |
 | Otomatik doğrulama | Python 3.11/3.12 testleri ile Node.js 20 frontend test/build kontrolleri CI'da çalışır. |
 
 ### Henüz tamamlanmayan işler
 
-- [ ] Dört modülün sonuçlarını birleştiren, sürümlenmiş ortak Trust Engine ve skor politikası.
-- [ ] Ortak assessment kayıtlarının kalıcı saklanması, geçmiş/listeleme/detay API'leri ve erişim sahipliği.
-- [ ] Reputation analiz sonuçlarının kalıcı saklanması ve geçmiş karşılaştırması.
-- [ ] Idempotency ve kapasite kontrolünün çoklu backend sürecinde/instance'ında güvenilir hale getirilmesi.
+- [ ] Trust Engine v1 eşit ağırlıklarının etiketli veri kümesiyle kalibrasyonu ve doğrulama raporu.
+- [ ] Assessment geçmişi için kullanıcı/tenant sahipliği ve satır düzeyi erişim politikası.
+- [ ] Reputation geçmiş karşılaştırmasının gerçek sağlayıcı verileri üzerinde doğrulanması; aynı sürümlü başarılı kayıtların risk/confidence deltalarının ürün kabulüyle gözden geçirilmesi.
+- [ ] 15 dakikalık assessment lease ve 4 dakikalık heartbeat politikasının gerçek üretim yükünde doğrulanması; gerekirse lease/heartbeat aralıklarının ayarlanması.
 - [ ] Gerçek Supabase ve canlı sağlayıcılarla uçtan uca kabul, hata-yük ve performans testleri.
 - [ ] Üretim dağıtım yapılandırması, secret yönetimi, log/metric/alert ve yedekleme-retention politikaları.
 

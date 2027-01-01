@@ -271,3 +271,648 @@ values (
 on conflict (code) do nothing;
 
 create index if not exists idx_evidence_analysis_source on public.evidence (analysis_id, source_id);
+-- 013: Behavior analiz sonuçları ve HTTP gözlem kaynağı
+-- analysis_id Behavior'a özgüdür. Aynı assessment birden fazla collection içerebilir.
+create table if not exists public.behavior_results (
+  analysis_id        uuid primary key,
+  assessment_id      uuid not null,
+  collection_id      uuid unique not null,
+  target             text not null,
+  target_type        text not null,
+  host               text not null,
+  source_id          uuid references public.evidence_sources(id),
+  collection_status  text not null,
+  collection_error   text,
+  observation        jsonb not null,
+  derived_features   jsonb not null,
+  rules_version      text not null,
+  rules_evaluated    text[] not null,
+  findings_snapshot  jsonb not null,
+  schema_version     text not null,
+  observed_at        timestamptz not null,
+  analyzed_at        timestamptz not null,
+  created_at         timestamptz not null default now(),
+
+  constraint behavior_results_ids_distinct check (
+    analysis_id <> assessment_id and analysis_id <> collection_id and assessment_id <> collection_id
+  ),
+  constraint behavior_results_target_type_valid check (target_type in ('domain', 'url', 'ip')),
+  -- URL'de yalnızca şema ve host saklanır. IPv6 adresi URL içinde köşeli parantez alır.
+  constraint behavior_results_target_valid check (
+    (collection_status = 'failed' and target = '[redacted]' and host = '[redacted]')
+    or (
+      host ~ '^([a-z0-9.-]+|[0-9a-f]*:[0-9a-f:]*:[0-9a-f:]*)$' and
+      case
+        when target_type <> 'url' then target = host
+        when position(':' in host) > 0 then target in ('http://[' || host || ']', 'https://[' || host || ']')
+        else target in ('http://' || host, 'https://' || host)
+      end
+    )
+  ),
+  constraint behavior_results_status_valid check (collection_status in ('success', 'partial', 'failed')),
+  constraint behavior_results_error_valid check (
+    collection_error is not distinct from
+      case when collection_status <> 'success' then 'collection_' || collection_status end
+  ),
+  constraint behavior_results_observation_valid check (jsonb_typeof(observation) = 'object'),
+  constraint behavior_results_features_valid check (jsonb_typeof(derived_features) = 'object'),
+  constraint behavior_results_findings_valid check (jsonb_typeof(findings_snapshot) = 'array'),
+  constraint behavior_results_rules_version_valid check (
+    char_length(rules_version) <= 32 and rules_version ~ '^[0-9]+([.][0-9]+)*$'
+  ),
+  constraint behavior_results_schema_version_valid check (schema_version = '1.0'),
+  constraint behavior_results_times_valid check (analyzed_at >= observed_at)
+);
+
+-- 005 ile aynı erişim modeli: yalnızca backend, tarayıcıya doğrudan erişim yok.
+alter table public.behavior_results enable row level security;
+revoke all on public.behavior_results from anon, authenticated;
+
+create index if not exists idx_behavior_results_host_analyzed_at
+  on public.behavior_results (host, analyzed_at desc);
+create index if not exists idx_behavior_results_assessment_analyzed_at
+  on public.behavior_results (assessment_id, analyzed_at desc);
+
+insert into public.evidence_sources (code, name, description, requires_api_key)
+values (
+  'http_observation',
+  'HTTP/HTTPS gözlemi',
+  'Behavior modülünün HTTP yanıtı, yönlendirme ve güvenlik başlığı gözlemleri.',
+  false
+)
+on conflict (code) do nothing;
+-- 014: Requires 013_behavior_results.sql. Existing rows keep three NULLs.
+do $migration$
+declare
+  target_table regclass := to_regclass('public.behavior_results');
+  column_spec record;
+begin
+  if target_table is null then
+    raise exception 'Missing public.behavior_results. Apply 013_behavior_results.sql first.';
+  end if;
+
+  alter table public.behavior_results
+    add column if not exists risk_score smallint,
+    add column if not exists risk_contributions jsonb,
+    add column if not exists score_model_version text;
+
+  for column_spec in
+    select * from (values
+      ('risk_score', 'smallint'::regtype),
+      ('risk_contributions', 'jsonb'::regtype),
+      ('score_model_version', 'text'::regtype)
+    ) as expected(col, typ)
+  loop
+    if not exists (
+      select 1 from pg_attribute
+      where attrelid = target_table and attname = column_spec.col
+        and atttypid = column_spec.typ and not attisdropped
+        and not attnotnull and not atthasdef
+    ) then
+      raise exception 'Incompatible behavior_results.%: expected nullable % without default',
+        column_spec.col, column_spec.typ;
+    end if;
+  end loop;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = target_table and conname = 'behavior_results_risk_v1'
+      and contype = 'c' and convalidated
+  ) then
+    alter table public.behavior_results
+      add constraint behavior_results_risk_v1 check ((
+        (score_model_version is null and risk_score is null and risk_contributions is null)
+        or (
+          score_model_version = '1.0'
+          and jsonb_typeof(risk_contributions) = 'object'
+          and risk_contributions <@ '{
+            "HTTPS_REDIRECT_DOWNGRADE":50, "HTTPS_NOT_USED":40,
+            "HSTS_NOT_EFFECTIVE":10, "CSP_MISSING":5
+          }'::jsonb
+          and position('.' in risk_contributions::text) = 0
+          and not (risk_contributions ? 'HTTPS_NOT_USED'
+                   and risk_contributions ?| array['HTTPS_REDIRECT_DOWNGRADE','HSTS_NOT_EFFECTIVE'])
+          and (
+            (risk_score is null and risk_contributions = '{}'::jsonb)
+            or (
+              collection_status = 'success'
+              and jsonb_typeof(observation -> 'status_code') = 'number'
+              and jsonb_typeof(observation -> 'https_enabled') = 'boolean'
+              and risk_score between 0 and 100
+              and risk_score =
+                case when risk_contributions ? 'HTTPS_REDIRECT_DOWNGRADE' then 50 else 0 end
+                + case when risk_contributions ? 'HTTPS_NOT_USED' then 40 else 0 end
+                + case when risk_contributions ? 'HSTS_NOT_EFFECTIVE' then 10 else 0 end
+                + case when risk_contributions ? 'CSP_MISSING' then 5 else 0 end
+            )
+          )
+        )
+      ) is true);
+  end if;
+end;
+$migration$;
+-- 015: Analiz kayıtlarını modül bazında izole et
+-- Eski kayıtların modülü güvenilir biçimde çıkarılamadığı için module NULL kalır.
+-- Yeni Domain ve Infrastructure kayıtları servis katmanında açık modül kimliğiyle oluşturulur.
+
+alter table public.analyses
+  add column if not exists module text;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'analyses_module_valid'
+      and conrelid = 'public.analyses'::regclass
+  ) then
+    alter table public.analyses
+      add constraint analyses_module_valid
+      check (module is null or module in ('domain', 'infrastructure', 'behavior', 'reputation'));
+  end if;
+end
+$$;
+
+create index if not exists idx_analyses_module_domain_created
+  on public.analyses (module, domain, created_at desc);
+
+create index if not exists idx_analyses_module_status_created
+  on public.analyses (module, status, created_at desc);
+-- 016: Persist safe, queryable snapshots for shared assessments.
+create table if not exists public.assessment_records (
+  assessment_id uuid primary key,
+  target_type text not null,
+  display_target text not null,
+  status text not null,
+  trust_status text not null default 'not_calculated',
+  trust_risk_score numeric(6,2),
+  trust_score numeric(6,2),
+  trust_confidence_score numeric(6,2),
+  trust_score_model_version text,
+  error_code text,
+  started_at timestamptz not null,
+  completed_at timestamptz not null,
+  created_at timestamptz not null default now(),
+
+  constraint assessment_records_target_type_valid
+    check (target_type in ('domain', 'url')),
+  constraint assessment_records_target_safe
+    check (
+      display_target = lower(display_target)
+      and char_length(display_target) between 1 and 253
+      and display_target ~ '^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    ),
+  constraint assessment_records_status_valid
+    check (status in ('pending', 'running', 'completed', 'partial', 'failed')),
+  constraint assessment_records_trust_status_valid
+    check (trust_status in ('not_calculated', 'not_assessable', 'calculated')),
+  constraint assessment_records_scores_valid
+    check (
+      (trust_risk_score is null or trust_risk_score between 0 and 100)
+      and (trust_score is null or trust_score between 0 and 100)
+      and (trust_confidence_score is null or trust_confidence_score between 0 and 100)
+      and (
+        (trust_status = 'calculated'
+          and trust_score_model_version is not null
+          and (trust_risk_score is not null or trust_score is not null))
+        or
+        (trust_status <> 'calculated'
+          and trust_risk_score is null
+          and trust_score is null
+          and trust_confidence_score is null
+          and trust_score_model_version is null)
+      )
+    ),
+  constraint assessment_records_error_valid
+    check (error_code is null or error_code in (
+      'invalid_target', 'collection_failed', 'collection_partial', 'analysis_failed',
+      'timeout', 'unsupported_target', 'unavailable', 'storage_failed', 'storage_conflict'
+    )),
+  constraint assessment_records_times_valid
+    check (completed_at >= started_at)
+);
+
+create table if not exists public.assessment_module_runs (
+  module_run_id uuid primary key,
+  assessment_id uuid not null references public.assessment_records(assessment_id) on delete cascade,
+  module text not null,
+  analysis_id uuid,
+  collection_ids uuid[] not null default '{}',
+  execution_status text not null,
+  collection_status text,
+  persistence_status text not null default 'not_attempted',
+  data_quality text not null default 'unknown',
+  risk_score numeric(6,2),
+  confidence_score numeric(6,2),
+  score_model_version text,
+  finding_ids uuid[] not null default '{}',
+  evidence_ids uuid[] not null default '{}',
+  error_code text,
+  started_at timestamptz,
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+
+  constraint assessment_module_runs_module_valid
+    check (module in ('domain', 'infrastructure', 'behavior', 'reputation')),
+  constraint assessment_module_runs_status_valid
+    check (execution_status in ('pending', 'running', 'completed', 'partial', 'failed', 'timed_out', 'skipped')),
+  constraint assessment_module_runs_collection_valid
+    check (collection_status is null or collection_status in ('success', 'partial', 'failed')),
+  constraint assessment_module_runs_persistence_valid
+    check (persistence_status in ('not_attempted', 'saved', 'failed', 'conflict')),
+  constraint assessment_module_runs_quality_valid
+    check (data_quality in ('unknown', 'sufficient', 'partial', 'insufficient')),
+  constraint assessment_module_runs_scores_valid
+    check (
+      (risk_score is null or risk_score between 0 and 100)
+      and (confidence_score is null or confidence_score between 0 and 100)
+      and (
+        risk_score is null
+        or (execution_status in ('completed', 'partial')
+            and collection_status is distinct from 'failed'
+            and data_quality <> 'insufficient')
+      )
+    ),
+  constraint assessment_module_runs_error_valid
+    check (error_code is null or error_code in (
+      'invalid_target', 'collection_failed', 'collection_partial', 'analysis_failed',
+      'timeout', 'unsupported_target', 'unavailable', 'storage_failed', 'storage_conflict'
+    )),
+  constraint assessment_module_runs_times_valid
+    check (
+      (started_at is null or completed_at is null or completed_at >= started_at)
+      and (execution_status not in ('pending', 'running') or completed_at is null)
+      and (execution_status <> 'pending' or started_at is null)
+    ),
+  constraint assessment_module_runs_one_per_module unique (assessment_id, module)
+);
+
+create index if not exists idx_assessment_records_started
+  on public.assessment_records (started_at desc);
+create index if not exists idx_assessment_records_target_started
+  on public.assessment_records (display_target, started_at desc);
+create index if not exists idx_assessment_module_runs_assessment
+  on public.assessment_module_runs (assessment_id, module);
+
+alter table public.assessment_records enable row level security;
+alter table public.assessment_module_runs enable row level security;
+revoke all on public.assessment_records from anon, authenticated;
+revoke all on public.assessment_module_runs from anon, authenticated;
+grant select, insert on public.assessment_records, public.assessment_module_runs to service_role;
+
+-- One RPC keeps the parent snapshot and its module runs in one database transaction.
+create or replace function public.persist_assessment_bundle(p_assessment jsonb, p_modules jsonb)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+declare
+  module_row jsonb;
+begin
+  if jsonb_typeof(p_assessment) is distinct from 'object'
+     or jsonb_typeof(p_modules) is distinct from 'array'
+     or jsonb_array_length(p_modules) = 0 then
+    raise exception 'Invalid assessment bundle' using errcode = '22023';
+  end if;
+
+  insert into public.assessment_records (
+    assessment_id, target_type, display_target, status, trust_status,
+    trust_risk_score, trust_score, trust_confidence_score, trust_score_model_version,
+    error_code, started_at, completed_at
+  ) values (
+    (p_assessment->>'assessment_id')::uuid,
+    p_assessment->>'target_type',
+    p_assessment->>'display_target',
+    p_assessment->>'status',
+    p_assessment->>'trust_status',
+    nullif(p_assessment->>'trust_risk_score', '')::numeric,
+    nullif(p_assessment->>'trust_score', '')::numeric,
+    nullif(p_assessment->>'trust_confidence_score', '')::numeric,
+    p_assessment->>'trust_score_model_version',
+    p_assessment->>'error_code',
+    (p_assessment->>'started_at')::timestamptz,
+    (p_assessment->>'completed_at')::timestamptz
+  );
+
+  for module_row in select value from jsonb_array_elements(p_modules)
+  loop
+    insert into public.assessment_module_runs (
+      module_run_id, assessment_id, module, analysis_id, collection_ids,
+      execution_status, collection_status, persistence_status, data_quality,
+      risk_score, confidence_score, score_model_version, finding_ids, evidence_ids,
+      error_code, started_at, completed_at
+    ) values (
+      (module_row->>'module_run_id')::uuid,
+      (module_row->>'assessment_id')::uuid,
+      module_row->>'module',
+      nullif(module_row->>'analysis_id', '')::uuid,
+      array(select value::uuid from jsonb_array_elements_text(coalesce(module_row->'collection_ids', '[]'::jsonb)) as x(value)),
+      module_row->>'execution_status',
+      module_row->>'collection_status',
+      coalesce(module_row->>'persistence_status', 'not_attempted'),
+      coalesce(module_row->>'data_quality', 'unknown'),
+      nullif(module_row->>'risk_score', '')::numeric,
+      nullif(module_row->>'confidence_score', '')::numeric,
+      module_row->>'score_model_version',
+      array(select value::uuid from jsonb_array_elements_text(coalesce(module_row->'finding_ids', '[]'::jsonb)) as x(value)),
+      array(select value::uuid from jsonb_array_elements_text(coalesce(module_row->'evidence_ids', '[]'::jsonb)) as x(value)),
+      module_row->>'error_code',
+      nullif(module_row->>'started_at', '')::timestamptz,
+      nullif(module_row->>'completed_at', '')::timestamptz
+    );
+  end loop;
+end;
+$function$;
+
+revoke all on function public.persist_assessment_bundle(jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.persist_assessment_bundle(jsonb, jsonb) to service_role;
+-- 017: Persist safe Reputation analysis snapshots and historical results.
+create table if not exists public.reputation_results (
+  analysis_id uuid primary key,
+  assessment_id uuid not null,
+  collection_id uuid not null unique,
+  target_type text not null,
+  target_host text not null,
+  collection_status text not null,
+  sources text[] not null default '{}',
+  rules_version text not null,
+  score_model_version text not null,
+  risk_score numeric(6,2),
+  confidence_score numeric(6,2) not null,
+  findings jsonb not null default '[]'::jsonb,
+  collected_at timestamptz not null,
+  analyzed_at timestamptz not null,
+  created_at timestamptz not null default now(),
+
+  constraint reputation_results_target_type_valid
+    check (target_type in ('domain', 'url', 'ip')),
+  constraint reputation_results_host_safe
+    check (
+      char_length(target_host) between 1 and 253
+      and target_host = lower(target_host)
+      and target_host !~ '[[:space:]/@?#]'
+    ),
+  constraint reputation_results_collection_valid
+    check (collection_status in ('success', 'partial', 'failed')),
+  constraint reputation_results_sources_valid
+    check (array_position(sources, null) is null),
+  constraint reputation_results_rules_version_valid
+    check (rules_version ~ '^[0-9]+([.][0-9]+)*$'),
+  constraint reputation_results_score_version_valid
+    check (char_length(score_model_version) between 1 and 64),
+  constraint reputation_results_scores_valid
+    check (
+      (risk_score is null or risk_score between 0 and 100)
+      and confidence_score between 0 and 100
+      and (
+        (collection_status = 'failed' and risk_score is null and confidence_score = 0)
+        or collection_status <> 'failed'
+      )
+    ),
+  constraint reputation_results_findings_valid
+    check (jsonb_typeof(findings) = 'array'),
+  constraint reputation_results_times_valid
+    check (analyzed_at >= collected_at)
+);
+
+create index if not exists idx_reputation_results_host_analyzed
+  on public.reputation_results (target_host, analyzed_at desc);
+create index if not exists idx_reputation_results_assessment
+  on public.reputation_results (assessment_id, analyzed_at desc);
+create index if not exists idx_reputation_results_collection
+  on public.reputation_results (collection_id);
+
+alter table public.reputation_results enable row level security;
+revoke all on public.reputation_results from anon, authenticated;
+grant select, insert on public.reputation_results to service_role;
+-- 018: Coordinate active shared assessments and idempotent replays across API workers.
+
+create table if not exists public.assessment_reservations (
+  reservation_id uuid primary key,
+  target_host text not null,
+  idempotency_key uuid,
+  fingerprint text not null,
+  state text not null,
+  assessment_id uuid,
+  lease_until timestamptz,
+  replay_until timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+
+  constraint assessment_reservations_host_valid
+    check (
+      char_length(target_host) between 1 and 253
+      and target_host = lower(target_host)
+      and target_host !~ '[[:space:]/@?#]'
+    ),
+  constraint assessment_reservations_fingerprint_valid
+    check (fingerprint ~ '^[0-9a-f]{64}$'),
+  constraint assessment_reservations_state_valid
+    check (state in ('running', 'completed', 'released', 'expired')),
+  constraint assessment_reservations_state_fields_valid
+    check (
+      (state = 'running' and lease_until is not null and assessment_id is null and replay_until is null)
+      or (state = 'completed' and lease_until is null and assessment_id is not null and replay_until is not null)
+      or (state in ('released', 'expired') and lease_until is null and replay_until is not null)
+    )
+);
+
+create unique index if not exists idx_assessment_reservations_idempotency
+  on public.assessment_reservations (idempotency_key)
+  where idempotency_key is not null;
+create unique index if not exists idx_assessment_reservations_active_target
+  on public.assessment_reservations (target_host)
+  where state = 'running';
+create index if not exists idx_assessment_reservations_lease
+  on public.assessment_reservations (state, lease_until);
+
+alter table public.assessment_reservations enable row level security;
+revoke all on public.assessment_reservations from anon, authenticated;
+grant select, insert, update, delete on public.assessment_reservations to service_role;
+
+-- A transaction-scoped advisory lock serializes only admission decisions, not analyses.
+create or replace function public.reserve_assessment_admission(
+  p_target_host text,
+  p_idempotency_key uuid,
+  p_fingerprint text,
+  p_max_active integer,
+  p_lease_seconds integer
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+declare
+  existing public.assessment_reservations%rowtype;
+  active_count integer;
+  new_id uuid := gen_random_uuid();
+  now_at timestamptz := clock_timestamp();
+begin
+  if p_target_host is null
+     or char_length(p_target_host) not between 1 and 253
+     or p_target_host <> lower(p_target_host)
+     or p_target_host ~ '[[:space:]/@?#]'
+     or p_fingerprint is null
+     or p_fingerprint !~ '^[0-9a-f]{64}$'
+     or p_max_active is null
+     or p_max_active not between 1 and 64
+     or p_lease_seconds is null
+     or p_lease_seconds not between 60 and 7200 then
+    raise exception 'Invalid assessment admission request' using errcode = '22023';
+  end if;
+
+  perform pg_advisory_xact_lock(812734190124::bigint);
+
+  update public.assessment_reservations
+  set state = 'expired', lease_until = null, replay_until = now_at, updated_at = now_at
+  where state = 'running' and lease_until <= now_at;
+
+  delete from public.assessment_reservations
+  where state in ('completed', 'released', 'expired')
+    and replay_until <= now_at;
+
+  if p_idempotency_key is not null then
+    select * into existing
+    from public.assessment_reservations
+    where idempotency_key = p_idempotency_key
+    for update;
+
+    if found then
+      if existing.fingerprint <> p_fingerprint then
+        return jsonb_build_object('outcome', 'conflict');
+      end if;
+      if existing.state = 'running' then
+        return jsonb_build_object('outcome', 'active');
+      end if;
+      if existing.state = 'completed' and existing.replay_until > now_at then
+        return jsonb_build_object(
+          'outcome', 'replay',
+          'assessment_id', existing.assessment_id
+        );
+      end if;
+    end if;
+  end if;
+
+  if exists (
+    select 1 from public.assessment_reservations
+    where target_host = p_target_host
+      and state = 'running'
+      and lease_until > now_at
+  ) then
+    return jsonb_build_object('outcome', 'active');
+  end if;
+
+  select count(*) into active_count
+  from public.assessment_reservations
+  where state = 'running' and lease_until > now_at;
+
+  if active_count >= p_max_active then
+    return jsonb_build_object('outcome', 'capacity');
+  end if;
+
+  insert into public.assessment_reservations (
+    reservation_id, target_host, idempotency_key, fingerprint,
+    state, lease_until, created_at, updated_at
+  ) values (
+    new_id, p_target_host, p_idempotency_key, p_fingerprint,
+    'running', now_at + make_interval(secs => p_lease_seconds), now_at, now_at
+  );
+
+  return jsonb_build_object('outcome', 'reserved', 'reservation_id', new_id);
+end;
+$function$;
+
+-- Extend only an active, unexpired reservation owned by the caller.
+create or replace function public.renew_assessment_admission(
+  p_reservation_id uuid,
+  p_lease_seconds integer
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+declare
+  renewed_count integer;
+begin
+  if p_reservation_id is null
+     or p_lease_seconds is null
+     or p_lease_seconds not between 60 and 7200 then
+    raise exception 'Invalid assessment lease renewal request' using errcode = '22023';
+  end if;
+
+  update public.assessment_reservations
+  set lease_until = clock_timestamp() + make_interval(secs => p_lease_seconds),
+      updated_at = clock_timestamp()
+  where reservation_id = p_reservation_id
+    and state = 'running'
+    and lease_until > clock_timestamp();
+
+  get diagnostics renewed_count = row_count;
+  return renewed_count = 1;
+end;
+$function$;
+
+-- Persist the assessment and mark its admission completed in one transaction.
+create or replace function public.finalize_assessment_bundle(
+  p_reservation_id uuid,
+  p_assessment jsonb,
+  p_modules jsonb
+)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+declare
+  updated_count integer;
+begin
+  perform public.persist_assessment_bundle(p_assessment, p_modules);
+
+  update public.assessment_reservations
+  set state = 'completed',
+      assessment_id = (p_assessment->>'assessment_id')::uuid,
+      lease_until = null,
+      replay_until = clock_timestamp() + interval '5 minutes',
+      updated_at = clock_timestamp()
+  where reservation_id = p_reservation_id
+    and state = 'running'
+    and lease_until > clock_timestamp();
+
+  get diagnostics updated_count = row_count;
+  if updated_count <> 1 then
+    raise exception 'Assessment reservation expired or was already finalized'
+      using errcode = '40001';
+  end if;
+end;
+$function$;
+
+create or replace function public.release_assessment_admission(p_reservation_id uuid)
+returns void
+language sql
+security invoker
+set search_path = pg_catalog, public
+as $function$
+  delete from public.assessment_reservations
+  where reservation_id = p_reservation_id and state = 'running';
+$function$;
+
+revoke all on function public.reserve_assessment_admission(text, uuid, text, integer, integer)
+  from public, anon, authenticated;
+revoke all on function public.renew_assessment_admission(uuid, integer)
+  from public, anon, authenticated;
+revoke all on function public.finalize_assessment_bundle(uuid, jsonb, jsonb)
+  from public, anon, authenticated;
+revoke all on function public.release_assessment_admission(uuid)
+  from public, anon, authenticated;
+
+grant execute on function public.reserve_assessment_admission(text, uuid, text, integer, integer)
+  to service_role;
+grant execute on function public.renew_assessment_admission(uuid, integer)
+  to service_role;
+grant execute on function public.finalize_assessment_bundle(uuid, jsonb, jsonb)
+  to service_role;
+grant execute on function public.release_assessment_admission(uuid)
+  to service_role;

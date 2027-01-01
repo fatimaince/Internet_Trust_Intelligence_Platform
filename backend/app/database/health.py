@@ -10,6 +10,10 @@ REQUIRED_TABLES = (
     "findings",
     "evidence",
     "behavior_results",
+    "assessment_records",
+    "assessment_module_runs",
+    "assessment_reservations",
+    "reputation_results",
 )
 
 

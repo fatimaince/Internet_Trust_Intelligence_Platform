@@ -40,7 +40,7 @@ Swagger UI: http://localhost:8000/docs
 
 ## Supabase migration'ları
 
-Yeni ve boş bir veritabanında `database/migrations/001_*.sql` dosyasından `015_*.sql` dosyasına kadar migration'ları numara sırasıyla bir kez uygulayın. Alternatif olarak, boş veritabanında `database/all_migrations.sql` dosyasını tek seferde çalıştırabilirsiniz.
+Yeni ve boş bir veritabanında `database/migrations/001_*.sql` dosyasından `018_*.sql` dosyasına kadar migration'ları numara sırasıyla bir kez uygulayın. Alternatif olarak, boş veritabanında `database/all_migrations.sql` dosyasını tek seferde çalıştırabilirsiniz.
 
 Daha önce migration uygulanmış bir veritabanında birleşik dosyanın tamamını yeniden çalıştırmayın. Önce mevcut şemayı kontrol edin ve yalnızca uygulanmamış migration'ları sırayla çalıştırın. Güncel envanter ve her migration'ın etkisi için [database reference](database.md) dosyasına bakın.
 

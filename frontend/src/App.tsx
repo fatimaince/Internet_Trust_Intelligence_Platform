@@ -1,16 +1,16 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AnalysisView, EvidenceResponse, Finding, NetworkIp, getAnalyses, getAnalysis,
-  getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAssessment,
+  getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
-import type { AssessmentDetail } from "./types/integration";
 import ReputationWorkspace from "./modules/reputation";
+import AssessmentWorkspace from "./modules/assessment/AssessmentWorkspace";
 import BehaviorWorkspace from "./modules/behavior";
 import InfrastructureWorkspace from "./modules/infrastructure";
 import DomainWorkspace from "./modules/domain";
 import "./styles.css";
 
-type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
+type Tab = "overview" | "assessment" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
@@ -397,7 +397,6 @@ export default function App() {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [assessment, setAssessment] = useState<AssessmentDetail | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -429,7 +428,6 @@ export default function App() {
   const selectAnalysis = useCallback(async (item: AnalysisView) => {
     setError("");
     setNotice("");
-    setAssessment(null);
     try {
       const full = await getAnalysis(item.id);
       setAnalysis(full);
@@ -521,17 +519,22 @@ export default function App() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const candidate = domain.trim();
+    const candidate = domain.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
     if (!candidate) return;
     setBusy(true);
     setError("");
     setNotice("");
     setTab("overview");
     try {
-      setAssessment(null);
-      const detail = await startAssessment(candidate);
-      setAssessment(detail);
-      setNotice("Ortak değerlendirme tamamlandı; modül durumlarını aşağıda inceleyin.");
+      const accepted = await startAnalysis(candidate);
+      setNotice(accepted.reused
+        ? "Bu alan adı için devam eden bir analiz bulundu. Mevcut sonuç izleniyor."
+        : "Analiz başlatıldı. Sonuçlar tamamlandıkça burada görünecek.");
+      const current = await getAnalysis(accepted.analysis_id);
+      setAnalysis(current);
+      setFindings([]);
+      setEvidence(null);
+      setNetwork([]);
       await refreshHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Analiz başlatılamadı.");
@@ -544,9 +547,6 @@ export default function App() {
     pending: "Sırada",
     running: "Analiz ediliyor",
     completed: "Tamamlandı",
-    partial: "Kısmi sonuç",
-    skipped: "Atlandı",
-    timed_out: "Zaman aşımı",
     failed: "Tamamlanamadı",
   }[status] || status);
 
@@ -584,6 +584,7 @@ export default function App() {
     }
   };
 
+  if (tab === "assessment") return <AssessmentWorkspace initialTarget={domain.trim() || analysis?.domain} onExit={() => setTab("overview")} />;
   if (tab === "infrastructure") return <InfrastructureWorkspace onExit={() => setTab("overview")} />;
   if (tab === "domain") return <DomainWorkspace onExit={() => setTab("overview")} />;
 
@@ -605,6 +606,7 @@ export default function App() {
           <div className="sidebar-section-label">WORKSPACE</div>
           <nav className="iti-nav" aria-label="Ana gezinme">
             <button aria-current={tab === "overview" ? "page" : undefined} className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
+            <button onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
             <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
             <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
@@ -630,16 +632,16 @@ export default function App() {
 
       <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : "")} id="top">
         <header className="topbar">
-          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : "TRUST DASHBOARD"}</strong></div>
+          <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : "DOMAIN ANALYSIS"}</strong></div>
           <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><div className="user-orbit">IT</div></div>
         </header>
 
         {tab === "reputation" && <ReputationWorkspace initialTarget={domain.trim() || analysis?.domain} />}
-        {tab === "behavior" && <BehaviorWorkspace initialTarget={assessment?.display_target || domain.trim() || analysis?.domain} initialAssessmentId={assessment?.assessment_id} />}
+        {tab === "behavior" && <BehaviorWorkspace initialTarget={domain.trim() || analysis?.domain} />}
         <section className="hero-intelligence">
           <div className="hero-copy">
             <div className="hero-kicker"><span className="kicker-line" /> DIGITAL TRUST / MODULE 02</div>
-            <h1>Trust <span>Intelligence</span></h1>
+            <h1>Domain <span>Intelligence</span></h1>
             <p className="hero-subtitle">Her dijital kimliğin arkasındaki altyapıyı, güven sinyallerini ve değişimleri keşfedin.</p>
             <form className="domain-search" onSubmit={onSubmit}>
               <div className="search-input-wrap">
@@ -661,7 +663,7 @@ export default function App() {
                 {busy ? <><span className="button-spinner" /> ANALİZ EDİLİYOR</> : <>ANALİZİ BAŞLAT <span>↗</span></>}
               </button>
             </form>
-            <div className="search-foot"><span><i /> Dört modül · Tek değerlendirme</span><span>ÖRNEK: <button type="button" onClick={() => setDomain("github.com")}>github.com</button></span></div>
+            <div className="search-foot"><span><i /> Gerçek zamanlı altyapı analizi</span><span>ÖRNEK: <button type="button" onClick={() => setDomain("github.com")}>github.com</button></span></div>
             {error && <div className="inline-alert error"><strong>İşlem tamamlanamadı</strong><span>{error}</span><button onClick={() => setError("")} aria-label="Kapat">×</button></div>}
             {notice && <div className="inline-alert success"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Kapat">×</button></div>}
           </div>
@@ -717,52 +719,10 @@ export default function App() {
           </div>
         </section>
 
-        {tab === "overview" && assessment && (
-          <section className="assessment-summary" aria-live="polite">
-            <div className="section-overline">UNIFIED ASSESSMENT</div>
-            <h2>{assessment.display_target}</h2>
-            <p>Durum: {statusText(assessment.status)} · {assessment.modules.filter(m => m.execution_status === "completed").length}/4 tamamlandı</p>
-            <p>Genel risk: {scoreText(assessment.trust.risk_score)} · Güven skoru: {scoreText(assessment.trust.trust_score)}</p>
-
-{assessment.trust.status === "not_assessable" && (
-  <p>
-    Ortak risk ve güven skoru hesaplanamadı.
-    Dört modülün de yeterli veriyle tamamlanması gerekiyor.
-    Mevcut modül sonuçları aşağıda gösterilmektedir.
-  </p>
-)}
-
-{assessment.trust.status === "not_calculated" && (
-  <p>Ortak skor henüz hesaplanmadı.</p>
-)}
-
-{assessment.trust.status === "calculated" && (
-  <p>
-    Veri güvenilirliği: {scoreText(assessment.trust.confidence_score)}
-    {" · "}
-    Skor modeli: {assessment.trust.score_model_version}
-    {" · "}
-    Her modülün ağırlığı: %25
-  </p>
-)}
-            <div className="assessment-grid">
-              {assessment.modules.map(m => <article key={m.module_run_id}>
-                <h3>{m.module.toUpperCase()}</h3>
-                <strong>{scoreText(m.risk_score)}</strong><p>Risk puanı</p>
-                <p>Durum: {statusText(m.execution_status)} · Kayıt: {m.persistence_status}</p>
-                <p>Veri güvenilirliği: {scoreText(m.confidence_score)}</p>
-                <p>Bulgu referansı: {m.finding_ids.length} · Kanıt referansı: {m.evidence_ids.length}</p>
-                {m.error_code && <p>Hata: {m.error_code}</p>}
-                {m.module === "behavior" && m.persistence_status === "saved" && <button type="button" onClick={() => navigate("behavior")}>Kayıtlı Behavior raporu</button>}
-              </article>)}
-            </div>
-            <details><summary>Assessment ID</summary><code>{assessment.assessment_id}</code></details>
-          </section>
-        )}
-        {(!assessment || tab !== "overview") && (analysis ? (
+        {analysis ? (
           <section className="analysis-workspace" aria-live="polite">
             <div className="workspace-heading">
-              <div><div className="section-overline">INTELLIGENCE REPORT / {analysis.status === "completed" ? "FINAL RESULT" : "LIVE ANALYSIS"}</div><h2>{analysis.domain}</h2><p>Önceki Infrastructure analizi; ortak değerlendirme değildir.</p></div>
+              <div><div className="section-overline">INTELLIGENCE REPORT / {analysis.status === "completed" ? "FINAL RESULT" : "LIVE ANALYSIS"}</div><h2>{analysis.domain}</h2><p>Alan adı analiz özeti ve doğrulanabilir altyapı kayıtları.</p></div>
               <div className={"analysis-state " + analysis.status}><span /> {statusText(analysis.status)}</div>
             </div>
 
@@ -918,13 +878,13 @@ export default function App() {
             <p>Bir alan adı girerek altyapı kayıtlarını, risk göstergelerini ve doğrulanabilir kanıtları keşfetmeye başlayın.</p>
             <div className="empty-workspace-steps"><span>01 <b>Alan adını gir</b></span><i /><span>02 <b>Gerçek veriyi analiz et</b></span><i /><span>03 <b>Sonucu keşfet</b></span></div>
           </section>
-        ))}
+        )}
 
         <footer className="iti-footer"><span>INTERNET TRUST INTELLIGENCE</span><span>DOMAIN INTELLIGENCE ENGINE <i /> BUILT FOR CLARITY</span></footer>
       </main>
 
       <aside className="history-rail">
-        <div className="history-rail-heading"><div><span className="section-overline">RECENT ACTIVITY</span><h3>Infrastructure history</h3></div><button onClick={() => void refreshHistory()} aria-label="Analiz geçmişini yenile" title="Yenile">↻</button></div>
+        <div className="history-rail-heading"><div><span className="section-overline">RECENT ACTIVITY</span><h3>Analysis history</h3></div><button onClick={() => void refreshHistory()} aria-label="Analiz geçmişini yenile" title="Yenile">↻</button></div>
         {historyLoading ? <div className="rail-empty">Analiz geçmişi yükleniyor…</div> : history.length ? (
           <div className="rail-history-list">
             {history.map((item) => (

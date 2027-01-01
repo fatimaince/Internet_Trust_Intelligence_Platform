@@ -89,3 +89,12 @@ uvicorn app.main:app --reload --port 8000        # sunucu
 python -m scripts.api_smoke --domain github.com   # başka terminalde: uçtan uca API duman testi
 pytest tests/test_api.py                          # HTTP katmanı testleri
 ```
+
+
+## Reputation geçmişi
+
+- `POST /api/reputation/analyze`: Reputation analizini çalıştırır. Supabase yapılandırılmışsa sonuç güvenli snapshot olarak `reputation_results` tablosuna yazılır. Kayıt başarısızsa analiz sonucu korunur ve `persistence_status=failed` döner.
+- `GET /api/reputation/history?limit=20&target=example.com`: son sonuçları listeler. `target` isteğe bağlıdır; verilirse domain, IP veya HTTP(S) URL host'una göre filtreler ve her kaydı aynı hedefin bir önceki sonucu ile karşılaştırır.
+- Hedefe göre karşılaştırma yalnızca ardışık iki kayıt da başarılı toplama, risk skoru mevcut ve aynı `rules_version` + `score_model_version` değerlerinde ise sayısal risk/confidence farkı üretir. Fark pozitifse risk yükselmiştir. İlk kayıt `no_baseline`, kısmi/başarısız veri `insufficient_data`, sürüm değişikliği `version_mismatch` olarak işaretlenir. Hedef filtresi olmadan listeleme karşılaştırma yapmaz (`not_requested`).
+- `GET /api/reputation/analyses/{analysis_id}`: saklanan analizin güvenli ayrıntısını getirir.
+- Reputation geçmişi sağlayıcı ham yanıtlarını, API anahtarlarını veya URL yolu/query/fragment bölümlerini saklamaz.
