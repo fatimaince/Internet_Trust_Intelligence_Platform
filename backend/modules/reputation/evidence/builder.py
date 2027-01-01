@@ -11,6 +11,7 @@ from common.envelope import CollectionEnvelope
 from ..providers.base import ProviderResult
 from ..raw_data import ReputationRawData
 
+from .evaluation import bind_observation
 from .models import (
     EvidenceObservation,
     EvidenceValueType,
@@ -473,6 +474,11 @@ def build_evidence_context(
                 result
             )
 
+            bound = tuple(
+                bind_observation(obs, envelope.target, result.url_metadata.get(obs.value))
+                for obs in evidence.observations
+            )
+            evidence = evidence.model_copy(update={"observations": bound})
             provider = evidence.provider
 
             if partial:

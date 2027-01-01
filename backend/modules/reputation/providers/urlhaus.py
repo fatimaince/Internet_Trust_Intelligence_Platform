@@ -3,7 +3,7 @@
 """
 from __future__ import annotations
 
-from ..targets import Target
+from ..targets import Target, same_url
 from .base import BaseProvider, ProviderError, ProviderResult, dedupe
 
 API = "https://urlhaus-api.abuse.ch/v1"
@@ -35,14 +35,30 @@ class URLhausProvider(BaseProvider):
             result.verdict = "unknown"          # listede yok: temiz olduğu anlamına gelmez
             return result
 
-        online = [u for u in urls if u.get("url_status") == "online"]
-        result.verdict = "malicious" if (online or target.type == "url") else "suspicious"
-        threats = [u.get("threat") for u in urls if u.get("threat")]
-        result.threat_type = threats[0] if threats else "malware_download"
         result.reference = data.get("urlhaus_reference")
-        result.blacklist_matches = ["urlhaus"] + [
-            name for name, state in (data.get("blacklists") or {}).items()
-            if state and state != "not listed"
-        ]
         result.malware_indicators = dedupe(u.get("url") for u in urls)
+        result.verdict = "unknown"
+        for row in urls:
+            value = (row.get("url") or "").strip()
+            if value not in result.malware_indicators:
+                continue
+            status = row.get("url_status")
+            if status not in ("online", "offline"):
+                status = "unknown"
+            seen = row.get("last_online")
+            metadata = status, seen if isinstance(seen, str) else None
+            if result.url_metadata.setdefault(value, metadata) != metadata:
+                # Conflicting duplicate rows cannot prove current activity.
+                result.url_metadata[value] = ("unknown", None)
+
+        if target.type == "url" and any(
+            state == "online" and same_url(target.original, value)
+            for value, (state, _) in result.url_metadata.items()
+        ):
+            result.verdict = "malicious"
+            result.threat_type = data.get("threat") or "malware_download"
+            result.blacklist_matches = ["urlhaus"] + [
+                name for name, state in (data.get("blacklists") or {}).items()
+                if state and state != "not listed"
+            ]
         return result

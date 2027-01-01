@@ -49,6 +49,9 @@ class ProviderResult:
     phishing_indicators: list[str] = field(default_factory=list)
     malware_indicators: list[str] = field(default_factory=list)
 
+    # Internal metadata, never serialized into the shared envelope.
+    url_metadata: dict[str, tuple[str, str | None]] = field(default_factory=dict)
+
     def indicator(self) -> dict:
         return {
             "provider": self.provider,

@@ -3,6 +3,7 @@
 import json
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+from itertools import islice, product
 from unittest.mock import Mock
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -26,7 +27,8 @@ from modules.reputation.scoring.config import ConfidenceWeights, RiskWeights, Sc
 
 TARGET = "https://example.test/Pay"
 ASSESSMENT = "a0000000-0000-4000-8000-000000000001"
-SOURCES = ("virustotal", "urlhaus", "openphish")
+# İkinci kaynak yalnızca karar verir. URLhaus kararı çevrimiçi URL kaydı gerektirirdi.
+SOURCES = ("virustotal", "independent_feed", "openphish")
 M, H, U = "malicious", "harmless", "unknown"
 HISTORY = "reputation_history"
 COLLECTION = "reputation_collection"
@@ -84,10 +86,17 @@ def pipeline(verdicts=(M, M, H), *, target=TARGET, phishing=None, legacy=False,
         previous["collected_at"] = (observed - timedelta(days=1)).isoformat()
         for item in previous["raw_data"]["indicators"]:
             item["verdict"] = H
-        snapshot = snapshot_from_record(previous)
+        old_proof = proof and proof.model_copy(update={
+            "assessment_id": UUID(int=11), "collection_id": UUID(int=12),
+            "observed_at": observed - timedelta(days=1),
+            "providers": tuple(p.model_copy(update={"verdict": H}) for p in proof.providers),
+        })
+        snapshot = snapshot_from_record(previous, evidence_context=old_proof)
         history[snapshot.collection_id] = snapshot
 
-    analysis = analyzer.analyze_reputation(record, history=history.values() if history else None)
+    analysis = analyzer.analyze_reputation(
+        record, history=history.values() if history else None, evidence_context=proof,
+    )
     context = scoring_context.build_scoring_context(
         record, evidence_context=proof, expected_providers=None if legacy else SOURCES,
     )
@@ -231,7 +240,7 @@ def test_missing_history_keeps_comparison_while_conflicting_snapshot_fails():
     anomaly = next(f for f in result.findings if f.code == "REP_NEW_MALICIOUS_VERDICT")
     assert any(e.raw and e.raw.get("previous_collection_id") == str(key) for e in anomaly.evidence)
     wrong = history[key].model_copy(update={"entity": "https://other.test/"})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Inconsistent historical snapshot"):
         convert(analysis, ctx, scores, {key: wrong})
 
 
@@ -349,7 +358,9 @@ def test_masks_all_public_fields_and_drops_nested_payloads_even_for_unknown_rule
 
 
 def test_per_finding_limit_survives_integration_with_risk_metadata():
-    values = [f"https://example.test/item/{n:02}" for n in range(12)]
+    # Aynı hedefin eşdeğer yazımları. Farklı URL'ler doğrudan kanıt sayılmaz.
+    hosts = ("".join(h) for h in product(*((c, c.upper()) for c in "exam")))
+    values = sorted(TARGET.replace("exam", host) for host in islice(hosts, 12))
     provider = ProviderResult("openphish", M, phishing_indicators=values)
     record = envelope.CollectionEnvelope(
         assessment_id=ASSESSMENT, collection_id=str(UUID(int=17)),
@@ -358,7 +369,7 @@ def test_per_finding_limit_survives_integration_with_risk_metadata():
         raw_data={"indicators": [provider.indicator()], "phishing_indicators": values},
     )
     proof = builder.build_evidence_context(record, [provider])
-    analysis = analyzer.analyze_reputation(record.model_dump())
+    analysis = analyzer.analyze_reputation(record.model_dump(), evidence_context=proof)
     ctx = scoring_context.build_scoring_context(record.model_dump(), evidence_context=proof)
     scores = scoring.score_reputation(analysis, ctx)
     result = convert(analysis, ctx, scores)

@@ -1,6 +1,7 @@
 """Doğrulanmış Reputation girdilerinden ortak EvidenceItem üretimi."""
 
 import json
+from itertools import islice, product
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -26,6 +27,22 @@ PHISH = "REP_PHISHING_DETECTED"
 MALWARE = "REP_MALWARE_DETECTED"
 BLACKLIST = "REP_BLACKLIST_MATCH"
 CHANGED = "REP_NEW_MALICIOUS_VERDICT"
+CONTEXT = "REP_CONTEXT_ONLY"
+# Host büyük/küçük harfe duyarsızdır. Aynı hedefin geçmişteki farklı yazımı.
+OLD = TARGET.replace("example.test", "EXAMPLE.test")
+ONLINE = {TARGET: ("online", None), OLD: ("online", None)}
+
+
+def spellings(count):
+    """TARGET dışında, ona eşdeğer ve sıralı URL yazımları üretir."""
+    hosts = islice(product(*((c, c.upper()) for c in "example")), 1, count + 1)
+    return sorted(TARGET.replace("example", "".join(h)) for h in hosts)
+
+
+def urlhaus(verdict, *urls, **fields):
+    """Doğrudan URLhaus kanıtı tam ve çevrimiçi URL kaydı gerektirir."""
+    return ProviderResult("urlhaus", verdict, malware_indicators=list(urls or (TARGET,)),
+                          url_metadata=ONLINE, **fields)
 
 
 @pytest.fixture(autouse=True)
@@ -59,7 +76,7 @@ def case(*results, history=None, provenance="complete", **options):
     if provenance != "legacy":
         proof = build_evidence_context(envelope, () if provenance == "unavailable" else results)
     context = build_scoring_context(record, evidence_context=proof)
-    analysis = analyze_reputation(record, history=history)
+    analysis = analyze_reputation(record, history=history, evidence_context=proof)
     return {f.code: f for f in analysis.findings}, context
 
 
@@ -91,7 +108,10 @@ def generate(finding, context, **options):
 ])
 def test_verdict_evidence_only_uses_supporting_providers(code, verdicts, expected):
     names = ("virustotal", "urlhaus", "openphish")
-    findings, ctx = case(*(ProviderResult(p, v) for p, v in zip(names, verdicts)))
+    findings, ctx = case(*(
+        urlhaus(v) if p == "urlhaus" and v in (M, S) else ProviderResult(p, v)
+        for p, v in zip(names, verdicts)
+    ))
     items = generate(findings[code], ctx)
     assert len(items) == len(expected)
     assert {e.source: e.raw["verdict"] for e in items} == expected
@@ -119,21 +139,43 @@ def test_quality_evidence_summarizes_the_collection(code, status, verdict, histo
     ("urlhaus", MALWARE, "malware", "url", TARGET),
     ("virustotal", PHISH, "phishing", "target", TARGET),
     ("virustotal", MALWARE, "malware", "target", TARGET),
-    ("alienvault_otx", PHISH, "phishing", "pulse_name", "Test Pulse"),
-    ("alienvault_otx", MALWARE, "malware", "malware_family", "Test Family"),
     ("abuseipdb", BLACKLIST, "blacklist", "provider_match", "abuseipdb"),
     ("openphish", BLACKLIST, "blacklist", "blacklist_name", "openphish"),
     ("openphish", PHISH, "phishing", "url", TARGET),
 ])
 def test_unknown_verdict_keeps_typed_observations(provider, code, category, kind, value):
     field = "blacklist_matches" if category == "blacklist" else category + "_indicators"
-    result = ProviderResult(provider, U, **{field: [value, value, f" {value} "]})
-    findings, ctx = case(result, ProviderResult("other", H))
+    fields = {field: [value, value, f" {value} "]}
+    # Liste adı tek başına yetmez. Aynı kaynağın tam URL kaydı da gerekir.
+    feed = {"urlhaus": "malware_indicators", "openphish": "phishing_indicators"}.get(provider)
+    if feed:
+        fields.setdefault(feed, [TARGET])
+    result = ProviderResult(
+        provider, U, url_metadata=ONLINE if provider == "urlhaus" else {}, **fields,
+    )
+    target = "8.8.8.8" if provider == "abuseipdb" else TARGET
+    findings, ctx = case(result, ProviderResult("other", H), target=target)
     item, = generate(findings[code], ctx)
     assert item.source == provider
     assert item.raw["indicator_category"] == category
     assert item.raw["value_type"] == kind
     assert item.raw["value"] == value
+
+
+@pytest.mark.parametrize("code, field, value", [
+    (PHISH, "phishing_indicators", "Test Pulse"),
+    (MALWARE, "malware_indicators", "Test Family"),
+])
+def test_campaign_records_are_context_and_not_direct_findings(code, field, value):
+    findings, ctx = case(
+        ProviderResult("alienvault_otx", U, **{field: [value]}), ProviderResult("other", H),
+    )
+    assert code not in findings
+    assert findings[CONTEXT].severity == "info"
+    item, = generate(findings[CONTEXT], ctx)
+    assert item.source == "alienvault_otx" and item.severity == "info"
+    assert item.raw == {"scope_context": True}
+    assert value not in item.model_dump_json()
 
 
 def test_shared_value_keeps_each_source_and_semantic_type_in_its_category():
@@ -144,10 +186,11 @@ def test_shared_value_keeps_each_source_and_semantic_type_in_its_category():
     )
     phishing = generate(findings[PHISH], ctx)
     assert sorted((e.source, e.raw["value_type"], e.raw["value"]) for e in phishing) == [
-        ("alienvault_otx", "pulse_name", TARGET),
         ("openphish", "url", TARGET),
         ("virustotal", "target", TARGET),
     ]
+    context, = generate(findings[CONTEXT], ctx)
+    assert context.source == "alienvault_otx" and context.severity == "info"
     malware, = generate(findings[MALWARE], ctx)
     assert malware.source == "virustotal"
     assert malware.raw["indicator_category"] == "malware"
@@ -170,14 +213,16 @@ def test_unattributed_indicator_never_inherits_a_provider(provenance):
 
 def test_partial_provenance_keeps_only_verified_ownership():
     findings, ctx = case(
-        ProviderResult("urlhaus", U, malware_indicators=[TARGET]),
+        urlhaus(U),
         ProviderResult("openphish", U, malware_indicators=["unmapped"]),
     )
     assert ctx.evidence_context.provenance_status == "partial"
     items = generate(findings[MALWARE], ctx)
-    assert sorted((e.source, e.raw["value"]) for e in items) == [
-        (COLLECTION, "unmapped"), ("urlhaus", TARGET),
-    ]
+    assert [(e.source, e.raw["value"]) for e in items] == [("urlhaus", TARGET)]
+    context = generate(findings[CONTEXT], ctx)
+    assert [e.source for e in context] == [COLLECTION]
+    items += context
+    assert all("unmapped" not in e.model_dump_json() for e in items)
     assert all("openphish" not in e.model_dump_json().lower() for e in items)
 
 
@@ -204,7 +249,7 @@ def test_rejects_contradictions_between_context_and_verified_evidence(field, rep
 
 @pytest.mark.parametrize("count", [9, 10, 11, 23])
 def test_limit_counts_distinct_observations_and_summarizes_the_exact_remainder(count):
-    values = [f"https://example.test/Path/{i:02}" for i in range(count)]
+    values = spellings(count)
     findings, ctx = case(ProviderResult("openphish", U, phishing_indicators=values + values[:2]))
     items = generate(findings[PHISH], ctx)
     assert items == generate(findings[PHISH], ctx)
@@ -221,9 +266,9 @@ def test_limit_counts_distinct_observations_and_summarizes_the_exact_remainder(c
 
 
 def test_finding_order_does_not_affect_selection_or_share_the_limit():
-    values = [f"indicator-{i:02}" for i in range(14)]
+    values = spellings(14)
     findings, ctx = case(ProviderResult(
-        "alienvault_otx", M, phishing_indicators=values, malware_indicators=values,
+        "virustotal", M, phishing_indicators=values, malware_indicators=values,
     ))
     before = ctx.model_dump(), {k: f.model_dump() for k, f in findings.items()}
     first = {k: generate(findings[k], ctx) for k in findings}
@@ -233,28 +278,36 @@ def test_finding_order_does_not_affect_selection_or_share_the_limit():
 
 
 def test_description_is_bounded_for_long_unicode_indicators():
-    findings, ctx = case(ProviderResult("alienvault_otx", U, phishing_indicators=["Örnek" * 100]))
+    target = TARGET + "/" + "Örnek" * 100
+    findings, ctx = case(
+        ProviderResult("virustotal", U, phishing_indicators=[target]), target=target,
+    )
     item, = generate(findings[PHISH], ctx)
-    assert item.source == "alienvault_otx"
+    assert item.source == "virustotal"
     assert len(item.description) <= 300
 
 
+def snapshot(*results, **options):
+    envelope = collection(*results, **options)
+    return snapshot_from_record(
+        envelope.model_dump(), evidence_context=build_evidence_context(envelope, results),
+    )
+
+
 def baseline(days_ago=1, status="success"):
-    return snapshot_from_record(collection(
+    return snapshot(
         ProviderResult("openphish", H, blacklist_matches=["old-list"],
-                       phishing_indicators=["https://old.test/phish"]),
-        ProviderResult("urlhaus", H, malware_indicators=["https://old.test/malware"]),
+                       phishing_indicators=[OLD]),
+        urlhaus(H, OLD),
         days_ago=days_ago, status=status,
-    ).model_dump())
+    )
 
 
 def compare(*snapshots):
     return case(
         ProviderResult("openphish", M, blacklist_matches=["old-list", "new-list"],
-                       phishing_indicators=["https://old.test/phish", TARGET]),
-        ProviderResult("urlhaus", H, malware_indicators=[
-            "https://old.test/malware", "https://new.test/malware",
-        ]),
+                       phishing_indicators=[OLD, TARGET]),
+        urlhaus(H, OLD, TARGET),
         history=snapshots,
     )
 
@@ -284,8 +337,8 @@ def test_verdict_anomaly_uses_both_instants_and_the_matching_comparison(code):
 
 @pytest.mark.parametrize("code, source, new, existing", [
     ("REP_NEW_BLACKLIST_MATCH", "openphish", "new-list", "old-list"),
-    ("REP_NEW_PHISHING_INDICATOR", "openphish", TARGET, "https://old.test/phish"),
-    ("REP_NEW_MALWARE_INDICATOR", "urlhaus", "https://new.test/malware", "https://old.test/malware"),
+    ("REP_NEW_PHISHING_INDICATOR", "openphish", TARGET, OLD),
+    ("REP_NEW_MALWARE_INDICATOR", "urlhaus", TARGET, OLD),
 ])
 def test_anomaly_does_not_repeat_preexisting_indicators(code, source, new, existing):
     old = baseline()
@@ -331,11 +384,16 @@ def test_missing_snapshot_preserves_safe_summary_without_past_provider_claims(un
             assert all(p not in item.model_dump_json().lower() for p in ctx.sources)
 
 
-@pytest.mark.parametrize("conflict", [
-    "entity", "snapshot_id", "future", "previous_time", "current_time",
-    "current_collection_id", "previous_verdict",
+@pytest.mark.parametrize("conflict, reason", [
+    ("entity", "Inconsistent historical snapshot"),
+    ("snapshot_id", "Inconsistent historical snapshot"),
+    ("future", "Invalid previous observation time"),
+    ("previous_time", "Inconsistent historical snapshot"),
+    ("current_time", "current_observed_at mismatch"),
+    ("current_collection_id", "current_collection_id mismatch"),
+    ("previous_verdict", "Previous verdict mismatch"),
 ])
-def test_rejects_inconsistent_history_or_comparison_metadata(conflict):
+def test_rejects_inconsistent_history_or_comparison_metadata(conflict, reason):
     old = baseline()
     findings, ctx = compare(old)
     finding = findings[CHANGED]
@@ -355,7 +413,7 @@ def test_rejects_inconsistent_history_or_comparison_metadata(conflict):
     else:
         field = "previous_observed_at" if conflict == "previous_time" else "current_observed_at"
         finding.basis[field] = (NOW - timedelta(hours=2)).isoformat()
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=reason):
         generate(finding, ctx, history={key: old})
 
 
@@ -413,7 +471,8 @@ def test_url_secrets_and_nested_provider_payloads_stay_out_of_evidence():
 ])
 def test_anomaly_limit_keeps_history(count, omitted):
     old = baseline()
-    values = [f"https://example.test/new/{i:02}" for i in range(count)]
+    values = spellings(count)
+    assert OLD not in values
     findings, ctx = case(
         ProviderResult("openphish", M, phishing_indicators=values),
         ProviderResult("urlhaus", H), history=[old],
@@ -437,6 +496,9 @@ def test_anomaly_limit_keeps_history(count, omitted):
         assert str(omitted) in summaries[0].description
 
 
+NOT_COMPARABLE = "Indicator snapshots are not comparable"
+
+
 def test_E04_rejects_partial_current_for_blacklist_anomaly():
     old = baseline()
     findings, _ = compare(old)
@@ -444,26 +506,22 @@ def test_E04_rejects_partial_current_for_blacklist_anomaly():
         ProviderResult("openphish", M, blacklist_matches=["old-list", "new-list"]),
         ProviderResult("urlhaus", H), status="partial",
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=NOT_COMPARABLE):
         generate(findings["REP_NEW_BLACKLIST_MATCH"], ctx, history={old.collection_id: old})
 
 
 def test_E05_rejects_partial_history_for_phishing_anomaly():
     findings, ctx = compare(baseline())
     old = baseline(status="partial")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=NOT_COMPARABLE):
         generate(findings["REP_NEW_PHISHING_INDICATOR"], ctx, history={old.collection_id: old})
 
 
 def test_E06_rejects_different_provider_sets_for_malware_anomaly():
     findings, ctx = compare(baseline())
-    old = snapshot_from_record(collection(
-        ProviderResult("virustotal", H),
-        ProviderResult("urlhaus", H, malware_indicators=["https://old.test/malware"]),
-        days_ago=1,
-    ).model_dump())
+    old = snapshot(ProviderResult("virustotal", H), urlhaus(H, OLD), days_ago=1)
     assert set(old.provider_verdicts) != set(ctx.provider_verdicts)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=NOT_COMPARABLE):
         generate(findings["REP_NEW_MALWARE_INDICATOR"], ctx, history={old.collection_id: old})
 
 
@@ -474,14 +532,12 @@ def test_E07_rejects_two_empty_provider_sets_for_indicator_anomaly():
     record["raw_data"]["phishing_indicators"] = [TARGET]
     ctx = build_scoring_context(record)
     assert not old.provider_verdicts and not ctx.provider_verdicts
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=NOT_COMPARABLE):
         generate(findings["REP_NEW_PHISHING_INDICATOR"], ctx, history={old.collection_id: old})
 
 
 def test_E08_verdict_change_allows_partial_history_with_one_common_provider():
-    old = snapshot_from_record(collection(
-        ProviderResult("openphish", H), status="partial", days_ago=1,
-    ).model_dump())
+    old = snapshot(ProviderResult("openphish", H), status="partial", days_ago=1)
     findings, ctx = compare(old)
     items = generate(findings[CHANGED], ctx, history={old.collection_id: old})
     current, = [e for e in items if e.source != HISTORY]

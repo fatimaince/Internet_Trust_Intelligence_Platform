@@ -30,12 +30,23 @@ def whitelist_covers_target(target: Target, validation: list) -> bool:
     if not validation:
         return False
     if target.type == "ip":
-        return True
+        for item in validation:
+            if not isinstance(item, dict):
+                continue
+            match = re.fullmatch(r"whitelisted ip(?: address)?\s+(\S+)",
+                                 str(item.get("message", "")), re.IGNORECASE)
+            if match:
+                try:
+                    if str(ipaddress.ip_address(match[1])) == target.host:
+                        return True
+                except ValueError:
+                    continue
+        return False
     if target.type == "url":
         return False
     for item in validation:
         message = (item.get("message") or "") if isinstance(item, dict) else str(item)
-        match = _WHITELISTED_DOMAIN.search(message)
+        match = _WHITELISTED_DOMAIN.fullmatch(message.strip())
         if match and match.group(1).rstrip(".").lower() == target.host:
             return True
     return False
@@ -70,7 +81,7 @@ class OTXProvider(BaseProvider):
         whitelisted = whitelist_covers_target(target, data.get("validation") or [])
 
         if pulses:
-            result.verdict = "suspicious"   # pulse = raporlarda geçiyor; tek başına kesin kanıt değil
+            result.verdict = "unknown"  # Kampanya ilişkisi doğrudan karar değildir.
         elif whitelisted:
             result.verdict = "harmless"
         else:

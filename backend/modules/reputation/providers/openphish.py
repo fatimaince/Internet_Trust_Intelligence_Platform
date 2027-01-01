@@ -9,7 +9,7 @@ import time
 from typing import Optional
 from urllib.parse import urlsplit
 
-from ..targets import Target
+from ..targets import Target, url_key
 from .base import BaseProvider, ProviderResult, dedupe
 
 FEED_URL = "https://openphish.com/feed.txt"
@@ -43,16 +43,17 @@ class OpenPhishProvider(BaseProvider):
     def lookup(self, target: Target) -> ProviderResult:
         feed = self._load_feed()
         if target.type == "url":
-            wanted = target.url.rstrip("/")
-            matches = [u for u in feed if u.rstrip("/") == wanted]
+            wanted = url_key(target.original)
+            matches = [u for u in feed if wanted and url_key(u) == wanted]
         else:
             matches = [u for u in feed if _host(u) == target.host]
 
         result = ProviderResult(provider=self.name, reference=FEED_URL)
         if matches:
-            result.verdict = "malicious"
+            result.verdict = "malicious" if target.type == "url" else "unknown"
             result.threat_type = "phishing"
-            result.blacklist_matches = ["openphish"]
+            if target.type == "url":
+                result.blacklist_matches = ["openphish"]
             result.phishing_indicators = dedupe(matches)
         else:
             result.verdict = "unknown"

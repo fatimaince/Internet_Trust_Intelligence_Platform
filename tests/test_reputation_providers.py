@@ -59,10 +59,32 @@ def test_urlhaus_host_listed(no_sleep):
     r = URLhausProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
     assert s.headers["Auth-Key"] == "K"
     assert s.request.call_args.kwargs["data"] == {"host": "evil.example"}
-    assert r.verdict == "malicious"
-    assert r.threat_type == "malware_download"
-    assert r.blacklist_matches == ["urlhaus", "spamhaus_dbl"]
+    # Host listesindeki URL'ler domainin kendisini zararli yapmaz.
+    assert r.verdict == "unknown"
+    assert r.threat_type is None
+    assert r.blacklist_matches == []
     assert r.malware_indicators == ["http://evil.example/a.exe", "http://evil.example/b.exe"]
+    assert {u: state for u, (state, _) in r.url_metadata.items()} == {
+        "http://evil.example/a.exe": "online", "http://evil.example/b.exe": "offline",
+    }
+
+
+@pytest.mark.parametrize("status, verdict, lists", [
+    ("online", "malicious", ["urlhaus", "spamhaus_dbl"]),
+    ("offline", "unknown", []),
+])
+def test_urlhaus_exact_url_verdict_follows_activity(no_sleep, status, verdict, lists):
+    data = {
+        "query_status": "ok", "url": URL.original, "url_status": status,
+        "threat": "malware_download",
+        "blacklists": {"spamhaus_dbl": "abused_legit_malware", "surbl": "not listed"},
+    }
+    s = make_session(make_response(json_data=data))
+    r = URLhausProvider("K", session=s, sleep=no_sleep).lookup(URL)
+    assert r.verdict == verdict
+    assert r.blacklist_matches == lists
+    assert r.malware_indicators == [URL.original]
+    assert r.threat_type == ("malware_download" if status == "online" else None)
 
 
 def test_urlhaus_url_lookup_uses_url_endpoint(no_sleep):
@@ -153,7 +175,7 @@ def test_otx_pulses_phishing(no_sleep):
     ]}, "validation": []}
     s = make_session(make_response(json_data=data))
     r = OTXProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN)
-    assert (r.verdict, r.threat_type) == ("suspicious", "phishing")
+    assert (r.verdict, r.threat_type) == ("unknown", "phishing")
     assert r.phishing_indicators == ["Phishing campaign X"]
     assert r.malware_indicators == ["Mirai"]
     assert s.headers["X-OTX-API-KEY"] == "K"
@@ -170,10 +192,15 @@ def test_otx_whitelisted_exact_domain(no_sleep):
     assert OTXProvider("K", session=s, sleep=no_sleep).lookup(DOMAIN).verdict == "harmless"
 
 
-def test_otx_whitelisted_ip(no_sleep):
-    data = {"pulse_info": {"count": 0, "pulses": []}, "validation": [{"source": "akamai"}]}
+@pytest.mark.parametrize("validation, verdict", [
+    ({"source": "whitelist", "message": "Whitelisted IP 185.220.101.4"}, "harmless"),
+    ({"source": "whitelist", "message": "Whitelisted IP 192.0.2.1"}, "unknown"),
+    ({"source": "akamai"}, "unknown"),
+])
+def test_otx_ip_whitelist_must_name_the_target(no_sleep, validation, verdict):
+    data = {"pulse_info": {"count": 0, "pulses": []}, "validation": [validation]}
     s = make_session(make_response(json_data=data))
-    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(IP).verdict == "harmless"
+    assert OTXProvider("K", session=s, sleep=no_sleep).lookup(IP).verdict == verdict
 
 
 @pytest.mark.parametrize("target", [
@@ -238,8 +265,18 @@ FEED = "https://evil.example/login\nhttps://other.example/x\nhttps://evil.exampl
 def test_openphish_host_match(no_sleep):
     s = make_session(make_response(text=FEED))
     r = OpenPhishProvider(session=s, sleep=no_sleep).lookup(DOMAIN)
-    assert (r.verdict, r.threat_type) == ("malicious", "phishing")
+    # Ayni hosttaki sayfalar baglamdir. Karar yalnizca tam URL icin verilir.
+    assert (r.verdict, r.threat_type) == ("unknown", "phishing")
     assert r.phishing_indicators == ["https://evil.example/login", "https://evil.example/verify"]
+    assert r.blacklist_matches == []
+
+
+def test_openphish_exact_url_match(no_sleep):
+    s = make_session(make_response(text=FEED))
+    target = parse_target("https://evil.example/login")
+    r = OpenPhishProvider(session=s, sleep=no_sleep).lookup(target)
+    assert (r.verdict, r.threat_type) == ("malicious", "phishing")
+    assert r.phishing_indicators == ["https://evil.example/login"]
     assert r.blacklist_matches == ["openphish"]
 
 

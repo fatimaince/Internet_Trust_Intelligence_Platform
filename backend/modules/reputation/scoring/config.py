@@ -6,12 +6,12 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-DEFAULT_SCORING_VERSION = "1.0.0"
+DEFAULT_SCORING_VERSION = "1.1.0"
 Version = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Weight = Annotated[float, Field(ge=0, le=100, strict=True, allow_inf_nan=False)]
 
 
-# Sürüm 1.0.0 için belirlenen üst sınırlar.
+# Sürüm 1.0.0 ile belirlenen ve değişmeyen üst sınırlar.
 CONFIDENCE_CAPS = MappingProxyType({
     "failed_collection": 0.0,
     "no_usable_data": 0.0,

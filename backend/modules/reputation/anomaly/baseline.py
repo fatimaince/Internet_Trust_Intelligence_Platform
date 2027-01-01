@@ -22,6 +22,7 @@ def get_common_providers(
     if (
         current.entity != previous.entity
         or current.target_type != previous.target_type
+        or current.scope_version != previous.scope_version
     ):
         return set()
 
@@ -55,6 +56,9 @@ def _is_valid_baseline(
     Geçmiş kaydın referans olarak kullanılabilirliğini
     kontrol eder.
     """
+
+    if current.scope_version != previous.scope_version:
+        return False
 
     # Aynı kayıt kendisiyle karşılaştırılamaz.
     if current.collection_id == previous.collection_id:

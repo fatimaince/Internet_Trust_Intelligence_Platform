@@ -69,6 +69,18 @@ class EvidenceObservation(BaseModel):
         str_strip_whitespace=True,
     )
 
+    scope: Literal[
+        "exact_domain", "exact_ip", "exact_url", "hosted_content",
+        "related_indicator", "campaign_context", "unknown",
+    ] = "unknown"
+    activity: Literal["online", "offline", "unknown"] = "unknown"
+    last_seen: AwareDatetime | None = None
+
+    @field_validator("last_seen")
+    @classmethod
+    def utc_seen(cls, value: datetime | None) -> datetime | None:
+        return value.astimezone(timezone.utc) if value else None
+
     provider: str = Field(
         min_length=1,
         description="Göstergeyi bildiren sağlayıcı.",

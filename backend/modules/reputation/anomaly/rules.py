@@ -77,6 +77,9 @@ def _can_compare_indicators(
     kümesine sahip olması gerekir.
     """
 
+    if current.scope_version != previous.scope_version:
+        return False
+
     if current.collection_status != "success":
         return False
 

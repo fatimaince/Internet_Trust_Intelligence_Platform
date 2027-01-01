@@ -2,13 +2,22 @@
 
 from collections.abc import Sequence
 from datetime import datetime
+from types import MappingProxyType
 from typing import Any
 from uuid import UUID
+
+from ..analyzers.findings import ReputationAnalysis, ReputationFinding
+from ..analyzers.config import MULTIPLE_MALICIOUS_THRESHOLD
+from ..analyzers.rules import (
+    INDICATOR_RULES, indicator_finding, insufficient_data_finding,
+    malicious_finding, suspicious_finding,
+)
+from ..evidence.evaluation import FIELDS, applicable, direct_observation
 
 from common.envelope import CollectionEnvelope
 from ..cleaner import clean_reputation_raw_data
 from ..evidence.models import ReputationEvidenceContext
-from ..feature_engineering import extract_features_from_cleaned
+from ..feature_engineering import extract_features_from_cleaned, summarize_verdicts
 from ..raw_data import ReputationRawData, Verdict
 from .models import ReputationScoringContext
 
@@ -164,3 +173,116 @@ def build_scoring_context(
     )
     checked = _validated_evidence(context, evidence_context, incomplete)
     return context.model_copy(update={"evidence_context": checked})
+
+
+def _rule_data(context: ReputationScoringContext) -> dict:
+    return {
+        "indicators": [{"provider": k, "verdict": v} for k, v in context.provider_verdicts.items()],
+        **{field: sorted(getattr(context, field)) for field in FIELDS.values()},
+    }
+
+
+def direct_context(context: ReputationScoringContext) -> ReputationScoringContext:
+    """Keep original provenance for display and use only applicable rows in scoring."""
+    evidence = context.evidence_context
+    data = applicable(_rule_data(context), context.entity, evidence)
+    values = {field: frozenset(data[field]) for field in FIELDS.values()}
+    verdicts = {i["provider"]: i["verdict"] for i in data["indicators"]}
+    if evidence:
+        providers = []
+        for provider in evidence.providers:
+            observations = tuple(
+                obs for obs in provider.observations
+                if obs.value in values[FIELDS[obs.indicator_category]]
+                and direct_observation(obs, evidence)
+            )
+            providers.append(provider.model_copy(update={
+                "observations": observations,
+                "verdict": verdicts.get(provider.provider, "unknown"),
+            }))
+        evidence = evidence.model_copy(update={"providers": tuple(providers)})
+    return context.model_copy(update={
+        **values, "provider_verdicts": MappingProxyType(verdicts), "evidence_context": evidence,
+        "features": MappingProxyType(summarize_verdicts(verdicts, values)),
+    })
+
+
+def _refresh(finding: ReputationFinding, current: ReputationFinding) -> ReputationFinding:
+    """Update filtered values without dropping additional basis fields."""
+    return current.model_copy(update={"basis": {**finding.basis, **current.basis}})
+
+
+def resolved_findings(
+    analysis: ReputationAnalysis,
+    original: ReputationScoringContext,
+    direct: ReputationScoringContext,
+) -> list[ReputationFinding]:
+    """Only remove candidates whose support was actually filtered out."""
+    before = original.provider_verdicts
+    after = direct.provider_verdicts
+    removed = {p for p, v in before.items() if v != after.get(p)}
+    ratios = {
+        "REP_MALICIOUS_VERDICT": "malicious_ratio",
+        "REP_MULTIPLE_MALICIOUS": "malicious_ratio",
+        "REP_SUSPICIOUS_VERDICT": "suspicious_ratio",
+    }
+    result = []
+    for finding in analysis.findings:
+        code = finding.code
+        if code in INDICATOR_RULES and not finding.is_anomaly:
+            field, counter, _, _ = INDICATOR_RULES[code]
+            values = getattr(direct, field)
+            if getattr(original, field) != values:
+                if not values:
+                    continue
+                if finding.basis.get(counter, len(values)) != len(values):
+                    finding = _refresh(finding, indicator_finding(
+                        finding.entity, code, len(values), sorted(values),
+                    ))
+        names = set(finding.providers)
+        if finding.is_anomaly or not names.intersection(removed):
+            # The finding stands, but a removed source changes its denominator.
+            key = ratios.get(code)
+            if removed and not finding.is_anomaly and key in finding.basis:
+                finding = finding.model_copy(update={
+                    "basis": {**finding.basis, key: direct.features[key]},
+                })
+            result.append(finding)
+            continue
+        # Keep contradictory inputs subject to the original validation.
+        active = sorted(names - removed)
+        known = sum(v != "unknown" for v in after.values())
+        if code in {"REP_MULTIPLE_MALICIOUS", "REP_MALICIOUS_VERDICT"}:
+            multiple = len(names) >= MULTIPLE_MALICIOUS_THRESHOLD
+            if (multiple == (code == "REP_MULTIPLE_MALICIOUS")
+                    and all(before.get(p) == "malicious" for p in names)):
+                replacement = malicious_finding(
+                    finding.entity, active, len(after), len(active) / known if known else None,
+                )
+                if replacement is not None:
+                    result.append(_refresh(finding, replacement))
+                continue
+        elif code == "REP_SUSPICIOUS_VERDICT" and all(
+            before.get(p) == "suspicious" for p in names
+        ):
+            if active:
+                result.append(_refresh(
+                    finding, suspicious_finding(finding.entity, active, len(active) / known),
+                ))
+            continue
+        elif code == "REP_VERDICT_CONFLICT":
+            expected = {"malicious", "harmless"}
+            if {before.get(p) for p in names} == expected:
+                if {after[p] for p in active} == expected:
+                    basis = dict(finding.basis)
+                    for verdict in expected:
+                        basis[verdict + "_count"] = sum(after[p] == verdict for p in active)
+                    result.append(finding.model_copy(update={"providers": active, "basis": basis}))
+                continue
+        result.append(finding)
+    # A two-step analysis may lose its last provisional verdict here.
+    if (removed and direct.collection_status != "failed"
+            and all(v == "unknown" for v in after.values())
+            and not any(f.code == "REP_INSUFFICIENT_DATA" for f in result)):
+        result.append(insufficient_data_finding(direct.entity, direct.features))
+    return result

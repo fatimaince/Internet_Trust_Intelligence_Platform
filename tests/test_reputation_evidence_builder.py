@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from modules.reputation.evidence.builder import build_observations
+from modules.reputation.evidence.builder import build_observations, build_provider_evidence
 from modules.reputation.evidence.models import EvidenceObservation
 from modules.reputation.providers.base import ProviderResult
 
@@ -470,6 +470,12 @@ def _context_envelope(results=(), **overrides):
     return CollectionEnvelope.model_validate({**fields, **overrides})
 
 
+def _on_target(evidence):
+    """LOGIN hem hedef hem gösterge. Bağlam yalnızca kapsamı eklemeli."""
+    rows = tuple(o.model_copy(update={"scope": "exact_url"}) for o in evidence.observations)
+    return evidence.model_copy(update={"observations": rows})
+
+
 @pytest.fixture
 def phish_result():
     return ProviderResult(
@@ -551,7 +557,7 @@ def test_context_uses_provider_builder(context_builder, phish_result, monkeypatc
     from modules.reputation.evidence import builder
 
     envelope = _context_envelope([phish_result])
-    expected = builder.build_provider_evidence(phish_result)
+    expected = _on_target(builder.build_provider_evidence(phish_result))
     spy = Mock(wraps=builder.build_provider_evidence)
     monkeypatch.setattr(builder, "build_provider_evidence", spy)
 
@@ -633,7 +639,7 @@ def test_context_deduplicates_equivalent_provider_evidence(
 
     assert context.provenance_status == "complete"
     assert [p.provider for p in context.providers] == ["openphish", "virustotal"]
-    assert context.providers[0].observations == build_observations(phish_result)
+    assert context.providers[0].observations == _on_target(build_provider_evidence(phish_result)).observations
 
 
 @pytest.mark.parametrize(
@@ -725,13 +731,13 @@ def test_context_keeps_valid_evidence_from_other_providers(
     assert unmapped.provider == "unmapped"
     assert unmapped.verdict == "suspicious"
     assert unmapped.observations == ()
-    assert known == provider_builder(phish_result)
+    assert known == _on_target(provider_builder(phish_result))
 
 
 def test_context_keeps_supported_observations_from_mixed_result(
     context_builder, phish_result, provider_builder
 ):
-    expected = provider_builder(phish_result)
+    expected = _on_target(provider_builder(phish_result))
     phish_result.malware_indicators.append(DOWNLOAD)
     envelope = _context_envelope([phish_result])
 
@@ -772,7 +778,7 @@ def test_context_missing_result_preserves_only_available_source(
     context = context_builder(envelope, [phish_result])
 
     assert context.provenance_status == "partial"
-    assert context.providers == (provider_builder(phish_result),)
+    assert context.providers == (_on_target(provider_builder(phish_result)),)
 
 
 def test_context_rejects_verdict_disagreement_with_envelope(
@@ -794,7 +800,7 @@ def test_context_does_not_attribute_extra_merged_indicator(
     context = context_builder(envelope, [phish_result])
 
     assert context.provenance_status == "partial"
-    assert context.providers == (provider_builder(phish_result),)
+    assert context.providers == (_on_target(provider_builder(phish_result)),)
 
 
 def test_context_rejects_result_indicator_absent_from_envelope(
@@ -889,7 +895,7 @@ def test_built_context_json_round_trip(context_builder, phish_result):
 
     assert restored == context
     assert isinstance(restored.providers, tuple)
-    assert restored.providers[0].observations == build_observations(phish_result)
+    assert restored.providers[0].observations == _on_target(build_provider_evidence(phish_result)).observations
 
 
 # Aşama 4: Toplama kaydı ile sağlayıcı sonucunun bağımsız doğrulanması.
@@ -941,7 +947,7 @@ def test_context_marks_one_sided_metadata_partial(
         envelope.raw_data["indicators"][0][field] = None
     else:
         setattr(phish_result, field, None)
-    expected = provider_builder(phish_result)
+    expected = _on_target(provider_builder(phish_result))
 
     context = context_builder(envelope, [phish_result])
 
@@ -1075,7 +1081,7 @@ def test_context_preserves_evidence_but_marks_unattributed_indicator_partial(
     context = context_builder(envelope, [phish_result])
 
     assert context.provenance_status == "partial"
-    assert context.providers == (provider_builder(phish_result),)
+    assert context.providers == (_on_target(provider_builder(phish_result)),)
 
 
 @pytest.mark.parametrize(
@@ -1186,7 +1192,7 @@ def test_context_accepts_equivalent_duplicate_threat_types(
     context_builder, provider_builder, phish_result, values
 ):
     envelope = _envelope_with_repeated_metadata(phish_result, "threat_type", values)
-    expected = provider_builder(phish_result)
+    expected = _on_target(provider_builder(phish_result))
 
     context = context_builder(envelope, [phish_result])
 
@@ -1199,7 +1205,7 @@ def test_context_accepts_identical_duplicate_indicators(
 ):
     envelope = _context_envelope([phish_result])
     envelope.raw_data["indicators"].append(phish_result.indicator())
-    expected = provider_builder(phish_result)
+    expected = _on_target(provider_builder(phish_result))
 
     context = context_builder(envelope, [phish_result])
 
@@ -1217,7 +1223,7 @@ def test_context_marks_incomplete_duplicate_metadata_partial(
     present = getattr(phish_result, field)
     values = (None, present) if missing_first else (present, None)
     envelope = _envelope_with_repeated_metadata(phish_result, field, values)
-    expected = provider_builder(phish_result)
+    expected = _on_target(provider_builder(phish_result))
 
     context = context_builder(envelope, [phish_result])
 

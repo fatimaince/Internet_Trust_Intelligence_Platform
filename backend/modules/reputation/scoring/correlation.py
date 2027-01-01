@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 from types import MappingProxyType
-from urllib.parse import urlsplit
 
 from ..analyzers.findings import ReputationAnalysis
+from ..targets import url_key
+from .context import direct_context, resolved_findings
 from .config import ScoringConfig
 from .models import ReputationScoringContext, RiskContribution
 
@@ -38,15 +39,9 @@ def _event(kind: str, value: str) -> Event:
     """Sadece URL olan target değerleri URL gözlemleriyle eşleşir."""
     value = value.strip()
     if kind in {"url", "target"}:
-        try:
-            parsed = urlsplit(value)
-            if parsed.scheme in {"http", "https"} and parsed.hostname:
-                # Kullanıcı bilgisi ve path/query içindeki harfleri koru.
-                prefix, sep, host = parsed.netloc.rpartition("@")
-                authority = prefix + sep + host.lower()
-                return "url", parsed._replace(netloc=authority).geturl()
-        except ValueError:
-            pass
+        key = url_key(value)
+        if key is not None:
+            return "url", repr(key)
     if kind in {"blacklist_name", "provider_match"}:
         value = value.lower()
     return kind, value
@@ -105,6 +100,14 @@ def correlate_findings(
 ) -> tuple[RiskContribution, ...]:
     """Her kural için tek aday üret, doğrulanmış ayrı olayları koru."""
     _validate_pair(analysis, context)
+    raw_verdicts = context.provider_verdicts
+    original = {
+        "phishing": context.phishing_indicators,
+        "malware": context.malware_indicators,
+        "blacklist": context.blacklist_matches,
+    }
+    original_context = context
+    context = direct_context(context)
     weights = (config or ScoringConfig()).risk_weights
     groups, owners = _evidence_index(context)
     indicators = {
@@ -121,7 +124,7 @@ def correlate_findings(
     # desteği silemez. Açıkça verilen tüm isimleri çelişki kontrolünde tut.
     named_by_code: dict[str, set[str]] = defaultdict(set)
     unnamed: set[str] = set()
-    for finding in analysis.findings:
+    for finding in resolved_findings(analysis, original_context, context):
         code = finding.code
         reason = _excluded_reason(finding)
         if reason:
@@ -152,6 +155,11 @@ def correlate_findings(
             }
             # Unknown tek başına destek sağlamaz. Geçerli desteği de geçersiz kılmaz.
             missing = named.difference(context.provider_verdicts)
+            if not supported and not conflicts and not missing and any(
+                raw_verdicts.get(p) == verdict for p in named or raw_verdicts
+            ):
+                reasons[code] = "No direct, current provider verdict"
+                continue
             if conflicts or (complete and (not supported or missing)):
                 raise ValueError(f"{code}: provider verdict mismatch")
             if field == "multiple_malicious" and len(matching) < 2:
@@ -174,7 +182,7 @@ def correlate_findings(
                     events[code].update(owners.get(name, ()))
         else:
             if not indicators[field]:
-                if complete:
+                if complete and not original[field]:
                     raise ValueError(f"{code}: missing {field} indicator")
                 reasons[code] = "No supporting indicator in the collection"
             else:
