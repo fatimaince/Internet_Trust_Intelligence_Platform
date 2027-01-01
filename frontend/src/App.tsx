@@ -4,12 +4,13 @@ import {
   getDatabaseHealth, getEvidence, getFindings, getHealth, getNetwork, startAnalysis,
 } from "./services/api";
 import ReputationWorkspace from "./modules/reputation";
+import AssessmentWorkspace from "./modules/assessment/AssessmentWorkspace";
 import BehaviorWorkspace from "./modules/behavior";
 import InfrastructureWorkspace from "./modules/infrastructure";
 import DomainWorkspace from "./modules/domain";
 import "./styles.css";
 
-type Tab = "overview" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
+type Tab = "overview" | "assessment" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
 const activeStatuses = new Set(["pending", "running"]);
 const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
@@ -583,6 +584,7 @@ export default function App() {
     }
   };
 
+  if (tab === "assessment") return <AssessmentWorkspace initialTarget={domain.trim() || analysis?.domain} onExit={() => setTab("overview")} />;
   if (tab === "infrastructure") return <InfrastructureWorkspace onExit={() => setTab("overview")} />;
   if (tab === "domain") return <DomainWorkspace onExit={() => setTab("overview")} />;
 
@@ -604,6 +606,7 @@ export default function App() {
           <div className="sidebar-section-label">WORKSPACE</div>
           <nav className="iti-nav" aria-label="Ana gezinme">
             <button aria-current={tab === "overview" ? "page" : undefined} className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
+            <button aria-current={tab === "assessment" ? "page" : undefined} className={tab === "assessment" ? "active" : ""} onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
             <button onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
             <button aria-current={tab === "behavior" ? "page" : undefined} className={tab === "behavior" ? "active" : ""} onClick={() => navigate("behavior")}><NavIcon type="radar" /> Behavior Analysis</button>
             <button onClick={() => navigate("infrastructure")}><NavIcon type="network" /> IP / ASN Analysis</button>
