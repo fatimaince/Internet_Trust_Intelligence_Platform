@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
+from app.database.collection_envelopes import CollectionEnvelopeRepository
 from app.database.repositories import AnalysisRepository, EvidenceRepository, FindingRepository
 from app.services import infrastructure_execution as execution
 from app.services.infrastructure_analysis import request_analysis
@@ -17,6 +18,7 @@ TABLES = [
     "infrastructure_features",
     "findings",
     "evidence",
+    "collection_envelopes",
 ]
 
 
@@ -75,10 +77,10 @@ def test_execute_infrastructure_returns_shared_run_with_persisted_references(mon
             "raw": {},
         }])
         assert assessment_id == UUID(envelope.assessment_id)
+        CollectionEnvelopeRepository(db).add_many([envelope])
         return (envelope.collection_id,)
 
     monkeypatch.setattr(execution, "run_analysis", fake_run_analysis)
-    monkeypatch.setattr(execution, "load_saved_envelopes", lambda ids: (envelope,))
 
     result = execution.execute_infrastructure(
         client,
