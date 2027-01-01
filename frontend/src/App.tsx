@@ -639,6 +639,7 @@ export default function App() {
         {tab === "assessment" && <AssessmentWorkspace initialTarget={domain.trim() || analysis?.domain} onExit={() => setTab("overview")} />}
         {tab === "infrastructure" && <InfrastructureWorkspace onExit={() => setTab("overview")} />}
         {tab !== "assessment" && tab !== "infrastructure" && tab !== "reputation" && tab !== "behavior" && (
+          <>
         <section className="hero-intelligence">
           <div className="hero-copy">
             <div className="hero-kicker"><span className="kicker-line" /> DIGITAL TRUST / MODULE 02</div>
@@ -882,6 +883,7 @@ export default function App() {
         )}
 
         <footer className="iti-footer"><span>INTERNET TRUST INTELLIGENCE</span><span>DOMAIN INTELLIGENCE ENGINE <i /> BUILT FOR CLARITY</span></footer>
+          </>
         )}
       </main>
 
