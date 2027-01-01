@@ -2,7 +2,6 @@
 
 from hashlib import sha256
 import logging
-from uuid import UUID
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID
 
