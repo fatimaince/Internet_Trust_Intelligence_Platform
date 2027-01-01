@@ -27,7 +27,7 @@ URL = "https://EXAMPLE.com/private-path?ref=private-query#private-fragment"
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
-    db = FakeClient([*TABLES, "behavior_results", "assessment_records", "assessment_module_runs"])
+    db = FakeClient([*TABLES, "behavior_results", "assessment_records", "assessment_module_runs", "reputation_results"])
     db.store["evidence_sources"].append({"code": "http_observation", "id": str(uuid4())})
     monkeypatch.setattr(orchestrator, "get_supabase", lambda: db)
     monkeypatch.setattr(behavior_execution, "get_supabase", lambda: db)
