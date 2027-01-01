@@ -436,7 +436,24 @@ def engineer_domain_features(
     if not isinstance(cleaned_data, dict):
         raise TypeError("cleaned_data bir sözlük olmalıdır.")
 
-    if not isinstance(target, DomainTarget):
+    # Aynı sınıf farklı modül kimliğiyle yüklenmiş olabilir.
+    # Bu nedenle DomainTarget yapısını da doğrula.
+    valid_target = (
+        isinstance(target, DomainTarget)
+        or (
+            type(getattr(target, "original", None)) is str
+            and type(getattr(target, "hostname", None)) is str
+            and type(getattr(target, "unicode_hostname", None)) is str
+            and type(getattr(target, "tld", None)) is str
+            and (
+                getattr(target, "registered_domain", None) is None
+                or type(getattr(target, "registered_domain", None)) is str
+            )
+            and type(getattr(target, "is_idn", None)) is bool
+        )
+    )
+
+    if not valid_target:
         raise TypeError("target bir DomainTarget nesnesi olmalıdır.")
 
     if not isinstance(collection_result, dict):
