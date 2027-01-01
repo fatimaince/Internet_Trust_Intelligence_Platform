@@ -28,7 +28,7 @@ def client(monkeypatch):
 
     db = Client(["behavior_results", "evidence_sources"])
     db.store["evidence_sources"].append({"id": new_uuid(), "code": "http_observation"})
-    monkeypatch.setattr("app.api.behavior.get_supabase", lambda: db)
+    monkeypatch.setattr("app.services.behavior_execution.get_supabase", lambda: db)
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[require_api_key] = lambda: None
@@ -192,7 +192,7 @@ def test_database_outage_preserves_analysis(client, monkeypatch):
     def disconnected():
         raise ConnectionError("secret details")
 
-    monkeypatch.setattr("app.api.behavior.get_supabase", disconnected)
+    monkeypatch.setattr("app.services.behavior_execution.get_supabase", disconnected)
     monkeypatch.setattr(behavior_service, "collect", _success_record)
     response = client.post("/api/behavior/analyze", json={"target": "example.test"})
     assert response.status_code == 200
@@ -207,7 +207,7 @@ def test_database_outage_preserves_analysis(client, monkeypatch):
 def test_replay_and_conflict(client, monkeypatch):
     monkeypatch.setattr(behavior_service, "collect", _success_record)
     result = behavior_service.run_behavior_analysis("example.test")
-    monkeypatch.setattr("app.api.behavior.run_behavior_analysis", lambda *a, **kw: result.model_copy())
+    monkeypatch.setattr("app.services.behavior_execution.run_behavior_analysis", lambda *a, **kw: result.model_copy())
     for status in ("saved", "saved", "conflict"):
         if status == "conflict":
             client.db.store["behavior_results"][0]["assessment_id"] = new_uuid()
@@ -392,4 +392,19 @@ def test_partial_with_bad_mime_survives_save_failure(client, observed_http):
     assert data["normalized_data"]["status_code"] == 200
     assert data["collection_status"] == "partial"
     assert data["risk_score"] is None
+    assert not client.db.store["behavior_results"]
+
+
+@pytest.mark.parametrize(("error", "status", "code"), [
+    (ValueError("private-input"), 422, "behavior_analysis_invalid"),
+    (RuntimeError("private-error"), 500, "behavior_analysis_failed"),
+])
+def test_execution_errors_keep_api_contract(client, monkeypatch, error, status, code):
+    def fail(target, *, assessment_id):
+        raise error
+
+    monkeypatch.setattr("app.api.behavior.execute_behavior", fail)
+    response = client.post("/api/behavior/analyze", json={"target": "example.test"})
+    assert response.status_code == status
+    assert code in response.text and "private-" not in response.text
     assert not client.db.store["behavior_results"]
