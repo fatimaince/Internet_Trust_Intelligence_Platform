@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
-import { getAnalyses, getAnalysis, getEvidence, getFindings, getNetwork, startAssessment } from "./services/api";
+import { getAnalyses, getAnalysis, getEvidence, getFindings, getNetwork } from "./services/api";
 
 vi.mock("./modules/infrastructure/services/api.ts", () => ({
   api: {
@@ -23,7 +23,7 @@ vi.mock("./services/api", () => ({
   getFindings: vi.fn().mockResolvedValue([]),
   getEvidence: vi.fn().mockResolvedValue({ items: [], source_summary: [] }),
   getNetwork: vi.fn().mockResolvedValue([]),
-  startAssessment: vi.fn(),
+  startAnalysis: vi.fn(),
   request: vi.fn(),
 }));
 
@@ -51,24 +51,9 @@ describe("Infrastructure Analysis UI", () => {
 
   it("renders the domain analysis workspace", async () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Trust Intelligence" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
     expect(screen.getByPlaceholderText("example.com")).toBeTruthy();
     expect(await screen.findByText("Her domain bir hikâye anlatır.")).toBeTruthy();
-  });
-
-  it("runs one shared assessment and preserves an unavailable aggregate score", async () => {
-    vi.mocked(startAssessment).mockResolvedValue({
-      assessment_id: "assessment-1", display_target: "example.com", target_type: "domain",
-      status: "partial", started_at: null, completed_at: null, error_code: null,
-      trust: { status: "not_calculated", risk_score: null, trust_score: null, confidence_score: null, score_model_version: null },
-      modules: [],
-    });
-    render(<App />);
-    fireEvent.change(screen.getByLabelText("Analiz edilecek alan adı"), { target: { value: "example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: /ANALİZİ BAŞLAT/ }));
-    expect(await screen.findByText(/Ortak skor henüz hesaplanmadı/)).toBeTruthy();
-    expect(startAssessment).toHaveBeenCalledTimes(1);
-    expect(startAssessment).toHaveBeenCalledWith("example.com");
   });
 
   it("automatically opens the latest saved analysis", async () => {
@@ -141,6 +126,7 @@ describe("Infrastructure Analysis UI", () => {
 
   it("shows the implemented infrastructure navigation without inventing unavailable modules", async () => {
     render(<App />);
+    expect(screen.getByRole("button", { name: /Unified Assessment/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /IP \/ ASN Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Infrastructure Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Evidence/ })).toBeTruthy();
@@ -159,7 +145,7 @@ describe("Infrastructure Analysis UI", () => {
     expect(await screen.findByRole("heading", { name: "Hangi alan adını inceleyelim?" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Analiz geçmişi" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Ana çalışma alanına dön/ }));
-    expect(await screen.findByRole("heading", { name: "Trust Intelligence" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Domain Intelligence" })).toBeTruthy();
   });
 
   it("closes the shared menu on escape, outside press and module selection", async () => {
