@@ -163,7 +163,7 @@ def execute_infrastructure(
         collection_status=collection_status,
         persistence_status=persistence_status,
         data_quality=data_quality,
-        score_model_version=final_row.get("score_model_version") if execution_status == "completed" else None,
+        score_model_version=final_row.get("score_model_version") if execution_status in ("completed", "partial") else None,
         finding_ids=finding_ids,
         evidence_ids=evidence_ids,
         error_code=error_code,
