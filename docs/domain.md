@@ -24,6 +24,10 @@ Risk 0–100 arasındadır (yüksek = riskli). Değerlendirilemezse skor boş ka
 `assessment_status` değeri `not_assessable` olur. Güven skoru kaynak kapsamından hesaplanır.
 Kural ağırlıkları `modules/domain/scoring/config.py` dosyasındadır.
 
+## Toplanan veri
+RDAP, DNS, TLS verisi ve en fazla 20 CT sertifikası analizin `data_quality.collected`
+alanında saklanır ve rapor ekranında gösterilir.
+
 ## Test
 `cd backend && python -m pytest ../tests/domain`
 

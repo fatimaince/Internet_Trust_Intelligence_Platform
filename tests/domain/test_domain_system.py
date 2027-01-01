@@ -75,3 +75,4 @@ def test_domain_runs_through_shared_orchestrator(monkeypatch):
     assert run.assessment_id == parent
     assert (row["status"], run.execution_status) == ("completed", "partial")
     assert row["assessment_status"] in {"assessed", "partial", "not_assessable"}
+    assert "dns" in row["data_quality"]["collected"]

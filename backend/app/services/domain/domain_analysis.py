@@ -393,7 +393,16 @@ def run_analysis(
 
         confidence_score = _confidence_score(analysis_result)
 
+        certificates = (
+            collection_result.get("certificate_transparency") or {}
+        ).get("certificates") or []
+
         data_quality = {
+            # Arayüzde gösterilen toplanan veri; CT listesi sınırlandırılır.
+            "collected": {
+                **envelope["raw_data"],
+                "certificates": certificates[:20],
+            },
             "summary": analysis_result.get("summary"),
             "collection_status": collection_status,
             "collection_warnings": collection_result.get(

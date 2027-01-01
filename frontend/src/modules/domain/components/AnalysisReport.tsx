@@ -1,4 +1,5 @@
 
+import CollectedData from "./CollectedData";
 import type {
   DomainAnalysisView,
   DomainEvidenceView,
@@ -429,6 +430,8 @@ export default function AnalysisReport({
                 </div>
               )}
             </article>
+
+            <CollectedData data={analysis.data_quality?.collected} />
 
             {/* Full-width Investigation Workspace */}
             <FindingsExplorer findings={findings} />
