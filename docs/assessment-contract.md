@@ -232,7 +232,7 @@ Bunlar test için kısaltılmış model girdileridir. Varsayılan alanlar serile
 - Genel risk ve trust ilişkisi, kalibrasyon, ağırlıklar, veri eşiği, kısmi sonuçlar ve ortak kanıtların tekrar sayılmaması.
 - Eşit ağırlıklı Trust Engine v1'in temsilî etiketli verilerle kalibrasyonu, ağırlıkların doğrulanması ve geriye dönük performans raporu.
 - Kullanıcı sahipliği ve tenant izolasyonu. Şu an erişim ortak servis API anahtarıyla korunur; kullanıcı bazlı sahiplik henüz mevcut değildir.
-- Idempotency anahtarının süreçler arası kapsamı ve tekrar deneme geçmişi.
+- Lease süresinin gerçek üretim iş yükleri altında ölçülmesi ve uzun süren analizlerde yenileme/heartbeat eklenmesi.
 - Eski Domain ve Infrastructure kayıtlarının güvenli ayrımı, tablo ilişkileri ve snapshot kapsamı.
 - Kalıcı kimliği olmayan modül bulgularının nasıl referanslanacağı ve geçmişte gösterilecek güvenli alanlar.
 - Zaman aşımı, atlanan modüller ve birden fazla koleksiyonun veri yeterliliğine etkisi.
