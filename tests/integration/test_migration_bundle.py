@@ -7,7 +7,7 @@ def test_combined_migration_file_matches_all_numbered_migrations():
     expected = "".join(path.read_text(encoding="utf-8") for path in migrations)
     actual = (root / "all_migrations.sql").read_text(encoding="utf-8")
 
-    assert len(migrations) == 20
+    assert len(migrations) == 21
     assert actual == expected
 
 

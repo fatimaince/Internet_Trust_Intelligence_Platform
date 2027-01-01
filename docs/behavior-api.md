@@ -99,8 +99,8 @@ puan katkısı bulunmadığını gösterir. HTTP hata kodu puan getirmez.
 da görülebildiğinden puan eklemez. Geçmişe dayalı anomali modeli yoktur.
 
 `to_behavior_module_result(response)` hesaplanan puanı ve gözlem zamanını taşır.
-Sadece analysis nesnesi verilirse puan boş kalır. Confidence ve nihai trust
-üretilmez. 013 temel kayıt tablosunu kurar. 014 uygulandıktan sonra
+Sadece analysis nesnesi verilirse risk ve güven puanları boş kalır. Nihai
+güvenilirlik puanını ortak Trust Engine hesaplar. 013 temel kayıt tablosunu kurar. 014 uygulandıktan sonra
 `risk_score`, `risk_contributions` ve `score_model_version` da saklanır.
 [Geçiş ve eski kayıt davranışı](behavior-risk-storage.md) ayrı belgelenmiştir.
 
@@ -156,7 +156,25 @@ durumu `not_attempted` kalır ve toplama kimliği verilmez. Kayıtlı bir başar
 toplamanın gerçek analiz ve toplama kimlikleri korunur.
 
 Skor ve sürüm yeniden hesaplanmaz. Başarılı ancak puansız gözlemde veri
-kalitesi `insufficient` olur. Confidence boş kalır. Behavior tablosu bulguları
-özet olarak saklar. Ayrı bulgu ve kanıt satırları bulunmadığından referans
-listeleri boştur. `source_id` kanıt kimliği olarak kullanılmaz. Ortak çalışma
-nesnesi hedefi, ham veriyi, hata metnini veya bulgu içeriğini taşımaz.
+kalitesi `insufficient` olur. Ortak çalışma nesnesi hedefi, ham veriyi,
+hata metnini veya bulgu içeriğini taşımaz.
+
+## Ölçüm güveni ve kayıtlı kanıtlar
+
+`confidence_score`, `confidence_checks` içindeki sekiz eşit kontrolün tamamlanma
+yüzdesidir. En yakın tam sayıya yuvarlanır. Kontroller başarılı toplama, son
+HTTP yanıtı, süre, protokol, doğrulanabilir yönlendirme zinciri, içerik türü
+kontrolü, HSTS ve CSP ölçümleridir. Ölçülen sıfır süre ve yönlendirmesiz yanıt
+geçerlidir. Başlığın kontrol edilip bulunmaması kapsamı azaltmaz. Ölçülmeyen
+başlık eksik sayılmaz ve risk bulgusu üretmez. Örneğin yalnızca süre eksikse
+7/8 kontrol ile güven 88 olur. Başarısız toplama ya da kullanılabilir hiçbir
+yanıt veya yönlendirme yoksa güven null kalır. Risk modeli 1.0 değişmemiştir.
+
+Yeni kayıtlar için önce 021_behavior_coverage_evidence.sql gerekir.
+Behavior satırı eklenirken aynı işlemde aynı kimlikle bir analyses satırı ve
+ortak findings ile evidence kayıtları oluşturulur. HTTP_NO_RESPONSE için
+gözlem kanıtı yazılmaz. Yalnızca eşleşen veritabanı kimlikleri `references`
+ve Assessment içinde gösterilir. Kaynak kimliği kanıt olarak kullanılmaz.
+Kayıt hatasında analiz sonucu korunur. Eski raporlarda puan ve referanslar
+geriye dönük üretilmez. Yeni kural eklerken tetikleyicideki güvenli kural
+etiketlerini de güncelleyin.

@@ -1,4 +1,10 @@
-import type { BehaviorReport } from "../types/api";
+import type { BehaviorReport, CoverageKey } from "../types/api";
+
+const checkLabels: Record<CoverageKey, string> = {
+  complete: "Toplama tamamlandı", response: "HTTP yanıtı", timing: "Yanıt süresi",
+  protocol: "Bağlantı protokolü", redirects: "Yönlendirme zinciri", content_type: "İçerik türü kontrolü",
+  hsts: "HSTS kontrolü", csp: "CSP kontrolü",
+};
 
 const storageLabels = {
   saved: "Veritabanına kaydedildi",
@@ -17,6 +23,8 @@ const riskReasons: Record<string, string> = {
 export function RiskSummary({ result }: { result: BehaviorReport }) {
   const contributions = Object.entries(result.risk_contributions ?? {});
   const findings = result.analysis.findings;
+  const checks = result.confidence_checks;
+  const keys = Object.keys(checkLabels) as CoverageKey[];
   return (
     <section className="behavior-panel behavior-summary" aria-label="Analiz özeti">
       <div>
@@ -36,6 +44,21 @@ export function RiskSummary({ result }: { result: BehaviorReport }) {
                 ))}
               </ul>
             )}
+          </>
+        )}
+      </div>
+      <div>
+        <div className="behavior-overline">ÖLÇÜM GÜVENİ</div>
+        {result.confidence_score == null ? (
+          <p>{result.snapshot && !checks ? "Bu kayıtta güven puanı yok." : "Puan için yeterli HTTP gözlemi yok."}</p>
+        ) : (
+          <>
+            <strong className="behavior-score">{result.confidence_score} <small>/ 100</small></strong>
+            <p>Veri kapsamını gösterir. Kontrol edilen bir başlığın bulunmaması bu puanı düşürmez.</p>
+            {checks && <details className="behavior-technical">
+              <summary>{keys.filter(key => checks[key]).length} / {keys.length} kontrol tamamlandı</summary>
+              {keys.map(key => <p key={key}>{checkLabels[key]} · {checks[key] ? "Tamam" : "Eksik"}</p>)}
+            </details>}
           </>
         )}
       </div>

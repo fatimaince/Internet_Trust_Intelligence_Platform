@@ -42,7 +42,8 @@ def build_behavior_module_run(
 
     # The response carries the effective status after normalization. Rebuilding
     # an envelope would lose that distinction and require fabricating raw data.
-    # Behavior stores finding snapshots and a source ID, no finding/evidence IDs.
+    if response.references and response.analysis_id is None:
+        raise ValueError("Behavior references require a saved analysis")
     return AssessmentModuleRun(
         assessment_id=assessment_id,
         module_run_id=module_run_id,
@@ -57,6 +58,8 @@ def build_behavior_module_run(
         data_quality=quality,
         risk_score=result.risk_score,
         confidence_score=result.confidence_score,
+        finding_ids=tuple(ref.finding_id for ref in response.references),
+        evidence_ids=tuple(ref.evidence_id for ref in response.references if ref.evidence_id is not None),
         score_model_version=response.score_model_version,
         error_code=error,
     )

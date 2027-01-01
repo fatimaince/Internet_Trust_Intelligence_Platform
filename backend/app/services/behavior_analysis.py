@@ -12,8 +12,9 @@ from uuid import UUID
 
 from app.schemas.behavior import BehaviorAnalyzeResponse
 from common.envelope import CollectionEnvelope, new_uuid
-from modules.behavior.analysis import BehaviorAnalyzer, carry_behavior_analysis
+from modules.behavior.analysis import RULES, BehaviorAnalyzer, carry_behavior_analysis
 from modules.behavior.collector import collect
+from modules.behavior.confidence import coverage_v1
 from modules.behavior.feature_engineering import engineer_behavior_features
 from modules.behavior.normalization import normalize_behavior_data
 from modules.behavior.scoring import SCORE_MODEL_VERSION, score_v1
@@ -39,6 +40,21 @@ def run_behavior_analysis(
     issues: list[str] = []
     normalized = normalize_behavior_data(envelope.raw_data, issues=issues)
     status = envelope.collection_status
+    # Normalization fills absent keys with null. Do not turn missing measurements
+    # into security findings or award risk points for unobserved headers.
+    excluded = set()
+    if normalized.status_code is not None:
+        headers = envelope.raw_data.get("security_headers", {})
+        if "csp" not in headers:
+            excluded.update(("CSP_MISSING", "CSP_PRESENT"))
+        if "hsts" not in headers:
+            excluded.update(("HSTS_EFFECTIVE", "HSTS_NOT_EFFECTIVE"))
+        if "content_type" not in envelope.raw_data or "content_type_invalid" in issues:
+            excluded.add("CONTENT_TYPE_MISSING")
+        if "redirect_chain" not in envelope.raw_data:
+            excluded.add("NO_REDIRECTS_OBSERVED")
+        if excluded and not issues:
+            issues.append("measurement_unavailable")
     if issues and status == "success":
         status = "partial"
     # The raw envelope error may contain exception text or request credentials.
@@ -46,15 +62,24 @@ def run_behavior_analysis(
     if issues:
         error = ", ".join(issues)
     features = engineer_behavior_features(normalized)
-    analysis = BehaviorAnalyzer().analyze(
+    coverage = coverage_v1(status, normalized, envelope.raw_data, issues)
+    rules = tuple(rule for rule in RULES if rule.code not in excluded)
+    analysis = BehaviorAnalyzer(rules=rules).analyze(
         normalized, target=envelope.target, observed_at=envelope.collected_at, features=features
     )
+    if not coverage.csp or not coverage.hsts:
+        for header in ("csp", "hsts"):
+            if not getattr(coverage, header):
+                features["has_" + header] = None
+        features["security_header_count"] = None
     carried = carry_behavior_analysis(analysis, envelope=envelope)
 
     risk_score, contributions = score_v1(
         status, {item.code for item in analysis.findings}, features["is_html_content"]
     )
     return BehaviorAnalyzeResponse(
+        confidence_score=coverage.score,
+        confidence_checks=coverage,
         risk_score=risk_score,
         score_model_version=SCORE_MODEL_VERSION,
         risk_contributions=contributions,

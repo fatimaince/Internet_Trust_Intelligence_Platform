@@ -11,7 +11,19 @@ export interface BehaviorFinding {
   is_anomaly: boolean;
 }
 
+export interface BehaviorReference {
+  code: string;
+  finding_id: string;
+  evidence_id: string | null;
+  description: string;
+}
+
+export type CoverageKey = "complete" | "response" | "timing" | "protocol" | "redirects" | "content_type" | "hsts" | "csp";
+
 export interface BehaviorAnalyzeResponse {
+  confidence_score?: number | null;
+  confidence_checks?: Record<CoverageKey, boolean> | null;
+  references?: BehaviorReference[];
   snapshot?: false;
   module: "behavior";
   analysis_id?: string | null;
@@ -48,6 +60,7 @@ export interface BehaviorAnalyzeResponse {
 export type BehaviorLookup = "analysis_id" | "assessment_id";
 
 export type SavedBehaviorResponse = Pick<BehaviorAnalyzeResponse,
+  "confidence_score" | "confidence_checks" | "references" |
   "module" | "assessment_id" | "collection_id" | "target" | "collection_status" | "collection_error"
 > & {
   snapshot: true;

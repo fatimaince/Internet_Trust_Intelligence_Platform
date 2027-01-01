@@ -64,6 +64,18 @@ const titles = () => screen.queryAllByTestId("shared-finding").map(item => item.
 const loaded = () => waitFor(() => expect(screen.queryByText(/yükleniyor/i)).toBeNull());
 
 describe("SharedEvidence", () => {
+  it("links saved Behavior evidence without another request", async () => {
+    responses["/api/behavior/analyses?analysis_id=id-behavior"] = {
+      analysis_id: "id-behavior", target: "example.test",
+      analysis: { observed_at: "2027-01-01T10:00:00Z", findings: [finding("CSP_MISSING", "info")] },
+      references: [{ code: "CSP_MISSING", finding_id: "f1", evidence_id: "e1", description: "CSP gözlenmedi" }],
+    };
+    render(<SharedEvidence detail={detail([run("behavior")])} />);
+    await loaded();
+    expect(screen.getByText("CSP gözlenmedi")).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it("lists findings of all modules together, most severe first", async () => {
     render(<SharedEvidence detail={detail()} />);
     await loaded();

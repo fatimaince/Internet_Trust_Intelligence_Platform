@@ -86,7 +86,7 @@
 
 .behavior-workspace { min-width: 0; overflow-wrap: anywhere; }
 .behavior-workspace .behavior-panel { background: var(--panel); border-color: var(--line); }
-.behavior-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.behavior-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 20px; }
 .behavior-summary strong { display: block; margin-top: 8px; font-size: 18px; }
 .behavior-summary .behavior-score { color: var(--cyan); font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .behavior-score small { color: var(--text-soft); font-size: 17px; }

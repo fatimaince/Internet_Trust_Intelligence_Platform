@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.behavior_record import BehaviorFindingSnapshot, BehaviorObservation
 from modules.behavior.analysis import BehaviorAnalysis
+from modules.behavior.confidence import ConfidenceScore, Coverage
 from modules.behavior.scoring import RiskPoints, RiskScore
 
 
@@ -36,6 +37,13 @@ class BehaviorAnalyzeRequest(BaseModel):
         return normalized
 
 
+class BehaviorReference(BaseModel):
+    code: str
+    finding_id: UUID
+    evidence_id: UUID | None = None
+    description: str
+
+
 class BehaviorAnalyzeResponse(BaseModel):
     """Behavior-native response; no unsupported shared risk score is fabricated."""
 
@@ -53,6 +61,9 @@ class BehaviorAnalyzeResponse(BaseModel):
     analysis: BehaviorAnalysis
     analysis_id: UUID | None = None
     persistence_status: Literal["not_attempted", "saved", "failed", "conflict"] = "not_attempted"
+    references: tuple[BehaviorReference, ...] = ()
+    confidence_score: ConfidenceScore | None = None
+    confidence_checks: Coverage | None = None
     risk_score: RiskScore | None = None
     score_model_version: str | None = None
     risk_contributions: dict[str, RiskPoints] = Field(default_factory=dict)
@@ -89,6 +100,9 @@ class SavedBehaviorResponse(BaseModel):
     target: str
     collection_status: Literal["success", "partial", "failed"]
     collection_error: Literal["collection_partial", "collection_failed"] | None
+    references: tuple[BehaviorReference, ...] = ()
+    confidence_score: ConfidenceScore | None = None
+    confidence_checks: Coverage | None = None
     risk_score: RiskScore | None
     risk_contributions: dict[str, RiskPoints] | None
     score_model_version: str | None

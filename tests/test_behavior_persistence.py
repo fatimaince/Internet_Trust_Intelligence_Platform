@@ -82,7 +82,8 @@ def test_record_json_round_trip_and_privacy(analyze, status):
     assert row["risk_score"] == (0 if status == "success" else None)
     assert row["risk_contributions"] == {}
     assert row["score_model_version"] == "1.0"
-    assert not {"created_at", "confidence_score", "raw_data", "analysis"} & row.keys()
+    assert row["confidence_score"] == {"success": 100, "partial": 88, "failed": None}[status]
+    assert not {"created_at", "raw_data", "analysis"} & row.keys()
     assert "private" not in payload and "10.0.0.42" not in payload
 
 

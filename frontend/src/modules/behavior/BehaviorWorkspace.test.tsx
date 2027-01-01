@@ -70,7 +70,9 @@ describe("BehaviorWorkspace", () => {
 
   it("uses the dashboard target and distinguishes collection and storage", async () => {
     vi.mocked(analyzeBehavior).mockResolvedValue({
-      ...result, persistence_status: "failed", risk_score: 10,
+      ...result, persistence_status: "failed", risk_score: 10, confidence_score: 88,
+      confidence_checks: { complete: true, response: true, timing: true, protocol: true,
+        redirects: true, content_type: true, hsts: true, csp: false },
       risk_contributions: { HSTS_NOT_EFFECTIVE: 10 },
       analysis: { ...result.analysis, findings: [{
         ...result.analysis.findings[0], code: "HSTS_NOT_EFFECTIVE", title: "HSTS etkin değil",
@@ -83,6 +85,9 @@ describe("BehaviorWorkspace", () => {
     expect(await screen.findByText("Kayıt doğrulanamadı")).toBeTruthy();
     expect(screen.getByText("10").textContent).toBe("10 / 100");
     expect(screen.getByText("+10 puan")).toBeTruthy();
+    expect(screen.getByText("88").textContent).toBe("88 / 100");
+    expect(screen.getByText("7 / 8 kontrol tamamlandı")).toBeTruthy();
+    expect(screen.getByText("CSP kontrolü · Eksik")).toBeTruthy();
     expect(screen.getByText(/sonraki ziyaretlerde/)).toBeTruthy();
     expect(screen.queryByText(/private-data/)).toBeNull();
     expect(analyzeBehavior).toHaveBeenCalledWith("example.com");
@@ -161,7 +166,9 @@ describe("Saved Behavior reports", () => {
       assessment_id: result.assessment_id, collection_id: result.collection_id,
       target: "https://example.com", collection_status: "success" as const,
       risk_score: 0, score_model_version: "1.0", risk_contributions: {},
-      has_hsts: true, has_csp: null,
+      has_hsts: true, has_csp: null, confidence_score: 88,
+      references: [{ code: "HTTPS_USED", finding_id: "finding-id", evidence_id: "evidence-id",
+        description: "Son yanıt HTTPS üzerinden alındı" }],
       normalized_data: { status_code: 200, response_time_seconds: 0.21, https_enabled: true, redirect_count: 2 },
       analysis: {
         observed_at: result.analysis.observed_at, analyzed_at: result.analysis.analyzed_at,
@@ -181,6 +188,9 @@ describe("Saved Behavior reports", () => {
     expect(analyzeBehavior).not.toHaveBeenCalled();
     expect(screen.getByText("HTTPS kullanıldı")).toBeTruthy();
     expect(screen.getByText("0").textContent).toBe("0 / 100");
+    expect(screen.getByText("88").textContent).toBe("88 / 100");
+    fireEvent.click(screen.getByText("Kayıtlı HTTP kanıtı"));
+    expect(screen.getByText(/Kanıt kimliği · evidence-id/)).toBeTruthy();
     expect(screen.getByText("210 ms")).toBeTruthy();
     expect(screen.queryByText("Başlık yok")).toBeNull();
     expect(screen.queryByText("Yönlendirme zinciri")).toBeNull();
