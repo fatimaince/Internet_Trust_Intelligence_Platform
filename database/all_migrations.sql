@@ -271,7 +271,173 @@ values (
 on conflict (code) do nothing;
 
 create index if not exists idx_evidence_analysis_source on public.evidence (analysis_id, source_id);
+-- 013: Behavior analiz sonuçları ve HTTP gözlem kaynağı
+-- analysis_id Behavior'a özgüdür. Aynı assessment birden fazla collection içerebilir.
+create table if not exists public.behavior_results (
+  analysis_id        uuid primary key,
+  assessment_id      uuid not null,
+  collection_id      uuid unique not null,
+  target             text not null,
+  target_type        text not null,
+  host               text not null,
+  source_id          uuid references public.evidence_sources(id),
+  collection_status  text not null,
+  collection_error   text,
+  observation        jsonb not null,
+  derived_features   jsonb not null,
+  rules_version      text not null,
+  rules_evaluated    text[] not null,
+  findings_snapshot  jsonb not null,
+  schema_version     text not null,
+  observed_at        timestamptz not null,
+  analyzed_at        timestamptz not null,
+  created_at         timestamptz not null default now(),
 
+  constraint behavior_results_ids_distinct check (
+    analysis_id <> assessment_id and analysis_id <> collection_id and assessment_id <> collection_id
+  ),
+  constraint behavior_results_target_type_valid check (target_type in ('domain', 'url', 'ip')),
+  -- URL'de yalnızca şema ve host saklanır. IPv6 adresi URL içinde köşeli parantez alır.
+  constraint behavior_results_target_valid check (
+    (collection_status = 'failed' and target = '[redacted]' and host = '[redacted]')
+    or (
+      host ~ '^([a-z0-9.-]+|[0-9a-f]*:[0-9a-f:]*:[0-9a-f:]*)$' and
+      case
+        when target_type <> 'url' then target = host
+        when position(':' in host) > 0 then target in ('http://[' || host || ']', 'https://[' || host || ']')
+        else target in ('http://' || host, 'https://' || host)
+      end
+    )
+  ),
+  constraint behavior_results_status_valid check (collection_status in ('success', 'partial', 'failed')),
+  constraint behavior_results_error_valid check (
+    collection_error is not distinct from
+      case when collection_status <> 'success' then 'collection_' || collection_status end
+  ),
+  constraint behavior_results_observation_valid check (jsonb_typeof(observation) = 'object'),
+  constraint behavior_results_features_valid check (jsonb_typeof(derived_features) = 'object'),
+  constraint behavior_results_findings_valid check (jsonb_typeof(findings_snapshot) = 'array'),
+  constraint behavior_results_rules_version_valid check (
+    char_length(rules_version) <= 32 and rules_version ~ '^[0-9]+([.][0-9]+)*$'
+  ),
+  constraint behavior_results_schema_version_valid check (schema_version = '1.0'),
+  constraint behavior_results_times_valid check (analyzed_at >= observed_at)
+);
+
+-- 005 ile aynı erişim modeli: yalnızca backend, tarayıcıya doğrudan erişim yok.
+alter table public.behavior_results enable row level security;
+revoke all on public.behavior_results from anon, authenticated;
+
+create index if not exists idx_behavior_results_host_analyzed_at
+  on public.behavior_results (host, analyzed_at desc);
+create index if not exists idx_behavior_results_assessment_analyzed_at
+  on public.behavior_results (assessment_id, analyzed_at desc);
+
+insert into public.evidence_sources (code, name, description, requires_api_key)
+values (
+  'http_observation',
+  'HTTP/HTTPS gözlemi',
+  'Behavior modülünün HTTP yanıtı, yönlendirme ve güvenlik başlığı gözlemleri.',
+  false
+)
+on conflict (code) do nothing;
+-- 014: Requires 013_behavior_results.sql. Existing rows keep three NULLs.
+do $migration$
+declare
+  target_table regclass := to_regclass('public.behavior_results');
+  column_spec record;
+begin
+  if target_table is null then
+    raise exception 'Missing public.behavior_results. Apply 013_behavior_results.sql first.';
+  end if;
+
+  alter table public.behavior_results
+    add column if not exists risk_score smallint,
+    add column if not exists risk_contributions jsonb,
+    add column if not exists score_model_version text;
+
+  for column_spec in
+    select * from (values
+      ('risk_score', 'smallint'::regtype),
+      ('risk_contributions', 'jsonb'::regtype),
+      ('score_model_version', 'text'::regtype)
+    ) as expected(col, typ)
+  loop
+    if not exists (
+      select 1 from pg_attribute
+      where attrelid = target_table and attname = column_spec.col
+        and atttypid = column_spec.typ and not attisdropped
+        and not attnotnull and not atthasdef
+    ) then
+      raise exception 'Incompatible behavior_results.%: expected nullable % without default',
+        column_spec.col, column_spec.typ;
+    end if;
+  end loop;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = target_table and conname = 'behavior_results_risk_v1'
+      and contype = 'c' and convalidated
+  ) then
+    alter table public.behavior_results
+      add constraint behavior_results_risk_v1 check ((
+        (score_model_version is null and risk_score is null and risk_contributions is null)
+        or (
+          score_model_version = '1.0'
+          and jsonb_typeof(risk_contributions) = 'object'
+          and risk_contributions <@ '{
+            "HTTPS_REDIRECT_DOWNGRADE":50, "HTTPS_NOT_USED":40,
+            "HSTS_NOT_EFFECTIVE":10, "CSP_MISSING":5
+          }'::jsonb
+          and position('.' in risk_contributions::text) = 0
+          and not (risk_contributions ? 'HTTPS_NOT_USED'
+                   and risk_contributions ?| array['HTTPS_REDIRECT_DOWNGRADE','HSTS_NOT_EFFECTIVE'])
+          and (
+            (risk_score is null and risk_contributions = '{}'::jsonb)
+            or (
+              collection_status = 'success'
+              and jsonb_typeof(observation -> 'status_code') = 'number'
+              and jsonb_typeof(observation -> 'https_enabled') = 'boolean'
+              and risk_score between 0 and 100
+              and risk_score =
+                case when risk_contributions ? 'HTTPS_REDIRECT_DOWNGRADE' then 50 else 0 end
+                + case when risk_contributions ? 'HTTPS_NOT_USED' then 40 else 0 end
+                + case when risk_contributions ? 'HSTS_NOT_EFFECTIVE' then 10 else 0 end
+                + case when risk_contributions ? 'CSP_MISSING' then 5 else 0 end
+            )
+          )
+        )
+      ) is true);
+  end if;
+end;
+$migration$;
+-- 015: Analiz kayıtlarını modül bazında izole et
+-- Eski kayıtların modülü güvenilir biçimde çıkarılamadığı için module NULL kalır.
+-- Yeni Domain ve Infrastructure kayıtları servis katmanında açık modül kimliğiyle oluşturulur.
+
+alter table public.analyses
+  add column if not exists module text;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'analyses_module_valid'
+      and conrelid = 'public.analyses'::regclass
+  ) then
+    alter table public.analyses
+      add constraint analyses_module_valid
+      check (module is null or module in ('domain', 'infrastructure', 'behavior', 'reputation'));
+  end if;
+end
+$$;
+
+create index if not exists idx_analyses_module_domain_created
+  on public.analyses (module, domain, created_at desc);
+
+create index if not exists idx_analyses_module_status_created
+  on public.analyses (module, status, created_at desc);
 -- 016: Persist safe, queryable snapshots for shared assessments.
 create table if not exists public.assessment_records (
   assessment_id uuid primary key,
@@ -461,7 +627,6 @@ $function$;
 
 revoke all on function public.persist_assessment_bundle(jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.persist_assessment_bundle(jsonb, jsonb) to service_role;
-
 -- 017: Persist safe Reputation analysis snapshots and historical results.
 create table if not exists public.reputation_results (
   analysis_id uuid primary key,
