@@ -379,6 +379,52 @@ class ReputationRepository:
         )
         return self._detail(row) if row else None
 
+    @staticmethod
+    def _baseline_comparison(current: dict, previous: dict | None, *, requested: bool):
+        from app.schemas.reputation import ReputationBaselineComparison
+
+        if not requested:
+            return ReputationBaselineComparison(status="not_requested")
+        if previous is None:
+            return ReputationBaselineComparison(status="no_baseline")
+
+        previous_fields = {
+            "previous_analysis_id": previous["analysis_id"],
+            "previous_analyzed_at": previous["analyzed_at"],
+            "previous_risk_score": previous.get("risk_score"),
+            "previous_confidence_score": previous.get("confidence_score"),
+        }
+        if (
+            current["collection_status"] != "success"
+            or previous["collection_status"] != "success"
+            or current.get("risk_score") is None
+            or previous.get("risk_score") is None
+        ):
+            return ReputationBaselineComparison(
+                status="insufficient_data", **previous_fields,
+            )
+        if (
+            current["rules_version"] != previous["rules_version"]
+            or current["score_model_version"] != previous["score_model_version"]
+        ):
+            return ReputationBaselineComparison(
+                status="version_mismatch", **previous_fields,
+            )
+
+        confidence_delta = None
+        if current.get("confidence_score") is not None and previous.get("confidence_score") is not None:
+            confidence_delta = round(
+                float(current["confidence_score"]) - float(previous["confidence_score"]), 2
+            )
+        return ReputationBaselineComparison(
+            status="comparable",
+            **previous_fields,
+            risk_score_delta=round(
+                float(current["risk_score"]) - float(previous["risk_score"]), 2
+            ),
+            confidence_score_delta=confidence_delta,
+        )
+
     def list_summaries(self, limit: int = 20, target: str | None = None) -> list:
         if not 1 <= limit <= 100:
             raise ValueError("Reputation history limit must be between 1 and 100")
@@ -388,10 +434,18 @@ class ReputationRepository:
             from modules.reputation.targets import parse_target
             target_host = parse_target(target).host
             query = query.eq("target_host", target_host)
-        rows = query.order("analyzed_at", desc=True).limit(limit).execute().data or []
+
+        # A target-specific request fetches one extra row so its oldest returned
+        # item can still be compared with the immediately preceding baseline.
+        rows = query.order("analyzed_at", desc=True).limit(limit + 1 if target_host else limit).execute().data or []
         from app.schemas.reputation import ReputationHistorySummary
-        return [
-            ReputationHistorySummary(
+        summaries = []
+        for index, row in enumerate(rows[:limit]):
+            previous = rows[index + 1] if target_host is not None and index + 1 < len(rows) else None
+            comparison = self._baseline_comparison(
+                row, previous, requested=target_host is not None,
+            )
+            summaries.append(ReputationHistorySummary(
                 analysis_id=row["analysis_id"],
                 assessment_id=row["assessment_id"],
                 collection_id=row["collection_id"],
@@ -404,9 +458,9 @@ class ReputationRepository:
                 confidence_score=row["confidence_score"],
                 collected_at=row["collected_at"],
                 analyzed_at=row["analyzed_at"],
-            )
-            for row in rows
-        ]
+                baseline_comparison=comparison,
+            ))
+        return summaries
 
 class AssessmentAdmissionRepository:
     """Cross-process admission, idempotency replay and bounded capacity via Postgres RPC."""
