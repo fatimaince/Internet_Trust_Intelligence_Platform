@@ -183,3 +183,335 @@ class EvidenceRepository(_BulkRepository):
 
     def list_for_finding(self, finding_id: str) -> list[dict]:
         return self.client.table(self.TABLE).select("*").eq("finding_id", finding_id).execute().data or []
+
+class AssessmentRepository:
+    """Persist and read safe snapshots for the shared four-module assessment API."""
+
+    RECORDS = "assessment_records"
+    RUNS = "assessment_module_runs"
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def save(self, detail: Any, reservation_id: str | None = None) -> None:
+        """Atomically persist the assessment; optionally finalize its DB admission lease."""
+        snapshot = detail.model_dump(mode="json")
+        trust = snapshot["trust"]
+        assessment = {
+            "assessment_id": snapshot["assessment_id"],
+            "target_type": snapshot["target_type"],
+            "display_target": snapshot["display_target"],
+            "status": snapshot["status"],
+            "trust_status": trust["status"],
+            "trust_risk_score": trust["risk_score"],
+            "trust_score": trust["trust_score"],
+            "trust_confidence_score": trust["confidence_score"],
+            "trust_score_model_version": trust["score_model_version"],
+            "error_code": snapshot["error_code"],
+            "started_at": snapshot["started_at"],
+            "completed_at": snapshot["completed_at"],
+        }
+        modules = snapshot["modules"]
+        if reservation_id is None:
+            self.client.rpc(
+                "persist_assessment_bundle",
+                {"p_assessment": assessment, "p_modules": modules},
+            ).execute()
+        else:
+            self.client.rpc(
+                "finalize_assessment_bundle",
+                {
+                    "p_reservation_id": reservation_id,
+                    "p_assessment": assessment,
+                    "p_modules": modules,
+                },
+            ).execute()
+
+    @staticmethod
+    def _summary(row: dict):
+        from app.schemas.assessment import AssessmentSummary, TrustSummary
+
+        trust = TrustSummary(
+            status=row.get("trust_status") or "not_calculated",
+            risk_score=row.get("trust_risk_score"),
+            trust_score=row.get("trust_score"),
+            confidence_score=row.get("trust_confidence_score"),
+            score_model_version=row.get("trust_score_model_version"),
+        )
+        return AssessmentSummary(
+            assessment_id=row["assessment_id"],
+            target_type=row["target_type"],
+            display_target=row["display_target"],
+            status=row["status"],
+            trust=trust,
+            error_code=row.get("error_code"),
+            started_at=row.get("started_at"),
+            completed_at=row.get("completed_at"),
+        )
+
+    def get_detail(self, assessment_id: str):
+        from app.schemas.assessment import AssessmentDetail
+
+        record = _first(
+            self.client.table(self.RECORDS).select("*")
+            .eq("assessment_id", assessment_id).limit(1).execute()
+        )
+        if record is None:
+            return None
+        rows = (
+            self.client.table(self.RUNS).select("*")
+            .eq("assessment_id", assessment_id).execute().data or []
+        )
+        allowed = {
+            "module_run_id", "assessment_id", "module", "analysis_id", "collection_ids",
+            "execution_status", "collection_status", "persistence_status", "data_quality",
+            "risk_score", "confidence_score", "score_model_version", "finding_ids",
+            "evidence_ids", "error_code", "started_at", "completed_at",
+        }
+        runs = [{key: row.get(key) for key in allowed} for row in rows]
+        module_order = {"domain": 0, "infrastructure": 1, "behavior": 2, "reputation": 3}
+        runs.sort(key=lambda row: module_order.get(row["module"], 99))
+        summary = self._summary(record).model_dump()
+        return AssessmentDetail(**summary, modules=runs)
+
+    def list_summaries(self, limit: int = 20) -> list:
+        if not 1 <= limit <= 100:
+            raise ValueError("Assessment history limit must be between 1 and 100")
+        rows = (
+            self.client.table(self.RECORDS).select("*")
+            .order("started_at", desc=True).limit(limit).execute().data or []
+        )
+        return [self._summary(row) for row in rows]
+
+class ReputationRepository:
+    """Persist safe Reputation scores and rule summaries without raw provider payloads."""
+
+    TABLE = "reputation_results"
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    @staticmethod
+    def _row(target: str, response: Any) -> dict:
+        from modules.reputation.targets import parse_target
+
+        parsed = parse_target(target)
+        if (
+            response.module_result.module != "reputation"
+            or response.collection_id == response.assessment_id
+            or response.analysis_id in {response.assessment_id, response.collection_id}
+        ):
+            raise ValueError("Invalid Reputation result identity")
+        findings = []
+        for finding in response.module_result.findings:
+            # The integration projection sanitizes text. Persist only the safe public
+            # finding fields; provider evidence payloads and indicator URLs are omitted.
+            findings.append({
+                "code": finding.code,
+                "title": finding.title[:300],
+                "rationale": finding.rationale[:1000],
+                "severity": finding.severity,
+                "is_anomaly": finding.is_anomaly,
+            })
+        return {
+            "analysis_id": str(response.analysis_id),
+            "assessment_id": str(response.assessment_id),
+            "collection_id": str(response.collection_id),
+            "target_type": parsed.type,
+            "target_host": parsed.host,
+            "collection_status": response.collection_status,
+            "sources": list(response.sources),
+            "rules_version": response.rules_version,
+            "score_model_version": response.score_model_version,
+            "risk_score": response.module_result.risk_score,
+            "confidence_score": response.module_result.confidence_score,
+            "findings": findings,
+            "collected_at": response.collected_at.isoformat(),
+            "analyzed_at": response.module_result.analyzed_at.isoformat(),
+        }
+
+    def save(self, target: str, response: Any) -> None:
+        row = self._row(target, response)
+        self.client.table(self.TABLE).insert(row).execute()
+
+    @staticmethod
+    def _detail(row: dict):
+        from app.schemas.integration import Finding, ModuleResult
+        from app.schemas.reputation import ReputationAnalyzeResponse
+
+        findings = [
+            Finding(
+                code=item["code"], title=item["title"], rationale=item["rationale"],
+                severity=item["severity"], is_anomaly=item["is_anomaly"], evidence=[],
+            )
+            for item in row.get("findings", [])
+        ]
+        result = ModuleResult(
+            module="reputation",
+            entity=row["target_host"],
+            risk_score=row.get("risk_score"),
+            confidence_score=row["confidence_score"],
+            findings=findings,
+            analyzed_at=row["analyzed_at"],
+        )
+        return ReputationAnalyzeResponse(
+            analysis_id=row["analysis_id"],
+            assessment_id=row["assessment_id"],
+            collection_id=row["collection_id"],
+            collection_status=row["collection_status"],
+            collected_at=row["collected_at"],
+            rules_version=row["rules_version"],
+            score_model_version=row["score_model_version"],
+            sources=tuple(row.get("sources") or ()),
+            persistence_status="saved",
+            error_code=(
+                "collection_partial" if row["collection_status"] == "partial"
+                else "collection_failed" if row["collection_status"] == "failed"
+                else None
+            ),
+            module_result=result,
+        )
+
+    def get_detail(self, analysis_id: str):
+        row = _first(
+            self.client.table(self.TABLE).select("*")
+            .eq("analysis_id", analysis_id).limit(1).execute()
+        )
+        return self._detail(row) if row else None
+
+    @staticmethod
+    def _baseline_comparison(current: dict, previous: dict | None, *, requested: bool):
+        from app.schemas.reputation import ReputationBaselineComparison
+
+        if not requested:
+            return ReputationBaselineComparison(status="not_requested")
+        if previous is None:
+            return ReputationBaselineComparison(status="no_baseline")
+
+        previous_fields = {
+            "previous_analysis_id": previous["analysis_id"],
+            "previous_analyzed_at": previous["analyzed_at"],
+            "previous_risk_score": previous.get("risk_score"),
+            "previous_confidence_score": previous.get("confidence_score"),
+        }
+        if (
+            current["collection_status"] != "success"
+            or previous["collection_status"] != "success"
+            or current.get("risk_score") is None
+            or previous.get("risk_score") is None
+        ):
+            return ReputationBaselineComparison(
+                status="insufficient_data", **previous_fields,
+            )
+        if (
+            current["rules_version"] != previous["rules_version"]
+            or current["score_model_version"] != previous["score_model_version"]
+        ):
+            return ReputationBaselineComparison(
+                status="version_mismatch", **previous_fields,
+            )
+
+        confidence_delta = None
+        if current.get("confidence_score") is not None and previous.get("confidence_score") is not None:
+            confidence_delta = round(
+                float(current["confidence_score"]) - float(previous["confidence_score"]), 2
+            )
+        return ReputationBaselineComparison(
+            status="comparable",
+            **previous_fields,
+            risk_score_delta=round(
+                float(current["risk_score"]) - float(previous["risk_score"]), 2
+            ),
+            confidence_score_delta=confidence_delta,
+        )
+
+    def list_summaries(self, limit: int = 20, target: str | None = None) -> list:
+        if not 1 <= limit <= 100:
+            raise ValueError("Reputation history limit must be between 1 and 100")
+        query = self.client.table(self.TABLE).select("*")
+        target_host = None
+        if target is not None:
+            from modules.reputation.targets import parse_target
+            target_host = parse_target(target).host
+            query = query.eq("target_host", target_host)
+
+        # A target-specific request fetches one extra row so its oldest returned
+        # item can still be compared with the immediately preceding baseline.
+        rows = query.order("analyzed_at", desc=True).limit(limit + 1 if target_host else limit).execute().data or []
+        from app.schemas.reputation import ReputationHistorySummary
+        summaries = []
+        for index, row in enumerate(rows[:limit]):
+            previous = rows[index + 1] if target_host is not None and index + 1 < len(rows) else None
+            comparison = self._baseline_comparison(
+                row, previous, requested=target_host is not None,
+            )
+            summaries.append(ReputationHistorySummary(
+                analysis_id=row["analysis_id"],
+                assessment_id=row["assessment_id"],
+                collection_id=row["collection_id"],
+                target_type=row["target_type"],
+                display_target=row["target_host"],
+                collection_status=row["collection_status"],
+                rules_version=row["rules_version"],
+                score_model_version=row["score_model_version"],
+                risk_score=row.get("risk_score"),
+                confidence_score=row["confidence_score"],
+                collected_at=row["collected_at"],
+                analyzed_at=row["analyzed_at"],
+                baseline_comparison=comparison,
+            ))
+        return summaries
+
+class AssessmentAdmissionRepository:
+    """Cross-process admission, idempotency replay and bounded capacity via Postgres RPC."""
+
+    def __init__(self, client: Any):
+        self.client = client
+
+    def reserve(
+        self,
+        target_host: str,
+        idempotency_key: str | None,
+        fingerprint: str,
+        *,
+        max_active: int,
+        lease_seconds: int = 3600,
+    ) -> dict:
+        params = {
+            "p_target_host": target_host,
+            "p_idempotency_key": idempotency_key,
+            "p_fingerprint": fingerprint,
+            "p_max_active": max_active,
+            "p_lease_seconds": lease_seconds,
+        }
+        data = self.client.rpc("reserve_assessment_admission", params).execute().data
+        if isinstance(data, list):
+            data = data[0] if data else None
+        if not isinstance(data, dict) or data.get("outcome") not in {
+            "reserved", "active", "capacity", "conflict", "replay",
+        }:
+            raise RuntimeError("Invalid assessment admission response")
+        if data["outcome"] == "reserved" and not data.get("reservation_id"):
+            raise RuntimeError("Missing assessment reservation identity")
+        if data["outcome"] == "replay" and not data.get("assessment_id"):
+            raise RuntimeError("Missing assessment replay identity")
+        return data
+
+    def renew(self, reservation_id: str, *, lease_seconds: int = 900) -> bool:
+        data = self.client.rpc(
+            "renew_assessment_admission",
+            {
+                "p_reservation_id": reservation_id,
+                "p_lease_seconds": lease_seconds,
+            },
+        ).execute().data
+        if not isinstance(data, bool):
+            raise RuntimeError("Invalid assessment lease renewal response")
+        return data
+
+    def release(self, reservation_id: str) -> None:
+        self.client.rpc(
+            "release_assessment_admission",
+            {"p_reservation_id": reservation_id},
+        ).execute()
+

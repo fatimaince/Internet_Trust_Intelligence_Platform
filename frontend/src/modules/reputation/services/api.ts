@@ -1,8 +1,13 @@
 import { request } from "../../../services/api";
-import type { ReputationResponse } from "../types/api";
+import type { ReputationHistorySummary, ReputationResponse } from "../types/api";
 
 function validScore(value: unknown) {
-  return value === null || (typeof value === "number" && value >= 0 && value <= 100);
+  return value === null || (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100);
+}
+
+const persistenceStates = new Set(["not_attempted", "saved", "failed", "conflict"]);
+function validIdentity(value: unknown) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
 export async function analyzeReputation(target: string, signal: AbortSignal, assessmentId?: string) {
@@ -12,6 +17,12 @@ export async function analyzeReputation(target: string, signal: AbortSignal, ass
   });
   const result = data?.module_result;
   if (result?.module !== "reputation" || typeof result.entity !== "string" ||
+      !validIdentity(data.analysis_id) || !validIdentity(data.assessment_id) || !validIdentity(data.collection_id) ||
+      typeof data.collected_at !== "string" || !Number.isFinite(Date.parse(data.collected_at)) ||
+      typeof data.rules_version !== "string" || !data.rules_version.trim() ||
+      typeof data.score_model_version !== "string" || !data.score_model_version.trim() ||
+      !Array.isArray(data.sources) || !data.sources.every(s => typeof s === "string" && /^[a-z0-9_]{1,64}$/.test(s)) ||
+      new Set(data.sources).size !== data.sources.length || !persistenceStates.has(data.persistence_status) ||
       !["success", "partial", "failed"].includes(data.collection_status) ||
       !validScore(result.risk_score) || !validScore(result.confidence_score) ||
       (data.collection_status === "failed" && (result.risk_score !== null || result.confidence_score !== 0)) ||
@@ -43,4 +54,19 @@ export function prepareTarget(input: string) {
     }
   } catch { return null; }
   return null;
+}
+
+export function getReputationHistory(
+  target: string,
+  limit = 1,
+  signal?: AbortSignal,
+) {
+  const params = new URLSearchParams({
+    target,
+    limit: String(Math.min(100, Math.max(1, Math.trunc(limit)))),
+  });
+  return request<ReputationHistorySummary[]>(
+    `/api/reputation/history?${params.toString()}`,
+    { signal },
+  );
 }

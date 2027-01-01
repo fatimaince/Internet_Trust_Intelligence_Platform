@@ -1,7 +1,7 @@
 import { findingText } from "./findingText";
 import { useState } from "react";
 import type { EvidenceItem, Severity } from "../../../types/integration";
-import type { ReputationResponse } from "../types/api";
+import type { ReputationBaselineComparison, ReputationResponse } from "../types/api";
 
 const severity: Record<Severity, string> = {
   info: "Bilgi", low: "Düşük", medium: "Orta", high: "Yüksek", critical: "Kritik",
@@ -54,7 +54,17 @@ function Score({ value, risk = false }: { value: number | null; risk?: boolean }
   );
 }
 
-export function Report({ data }: { data: ReputationResponse }) {
+export function Report({
+  data,
+  baseline,
+  baselineLoading = false,
+  baselineError = "",
+}: {
+  data: ReputationResponse;
+  baseline: ReputationBaselineComparison | null;
+  baselineLoading?: boolean;
+  baselineError?: string;
+}) {
   const [source, setSource] = useState("");
   const [level, setLevel] = useState("");
   const { module_result: result, collection_status: status } = data;
@@ -74,6 +84,8 @@ export function Report({ data }: { data: ReputationResponse }) {
       </header>
       {status === "partial" && <p className="rep-note">Bazı kaynaklardan yanıt alınamadı. Puanlar elde edilen verilere dayanıyor.</p>}
       {status === "failed" && <p className="rep-note rep-error">Kullanılabilir veri alınamadı. Risk bilinmiyor. Daha sonra tekrar deneyin.</p>}
+      {data.persistence_status === "saved" && <p className="rep-note">Bu sonuç analiz geçmişine kaydedildi.</p>}
+      {data.persistence_status === "failed" && <p className="rep-note rep-error">Analiz sonucu üretildi ancak kalıcı geçmişe kaydedilemedi.</p>}
       <div className="rep-metrics">
         <Score value={result.risk_score} risk />
         <Score value={result.confidence_score} />
@@ -83,6 +95,58 @@ export function Report({ data }: { data: ReputationResponse }) {
           <p>Yalnızca raporda yer alan kanıt kayıtları sayılır.</p>
         </div>
       </div>
+      <section className="rep-history-comparison" aria-label="Geçmiş karşılaştırması">
+        <div className="rep-caption">ÖNCEKİ ANALİZLE KARŞILAŞTIRMA</div>
+        {baselineLoading && <p role="status">Önceki analiz yükleniyor…</p>}
+        {!baselineLoading && baselineError && <p className="rep-history-muted">{baselineError}</p>}
+        {!baselineLoading && !baselineError && data.persistence_status !== "saved" && (
+          <p className="rep-history-muted">Bu sonuç geçmişe kaydedilmediği için karşılaştırılamıyor.</p>
+        )}
+        {!baselineLoading && !baselineError && data.persistence_status === "saved" && baseline?.status === "no_baseline" && (
+          <p className="rep-history-muted">Bu hedef için karşılaştırılabilir önceki bir kayıt yok. Bu analiz başlangıç noktası olabilir.</p>
+        )}
+        {!baselineLoading && !baselineError && baseline?.status === "comparable" && (
+          <div className="rep-history-values">
+            <div>
+              <span>Önceki risk</span>
+              <strong>{baseline.previous_risk_score === null ? "—" : number.format(baseline.previous_risk_score) + " / 100"}</strong>
+              {baseline.previous_analyzed_at && <time>{date(baseline.previous_analyzed_at)}</time>}
+            </div>
+            <div>
+              <span>Risk değişimi</span>
+              <strong className={
+                baseline.risk_score_delta !== null && baseline.risk_score_delta > 0
+                  ? "rep-history-up"
+                  : baseline.risk_score_delta !== null && baseline.risk_score_delta < 0
+                    ? "rep-history-down"
+                    : ""
+              }>
+                {baseline.risk_score_delta === null ? "—" :
+                  (baseline.risk_score_delta > 0 ? "+" : "") + number.format(baseline.risk_score_delta) + " puan"}
+              </strong>
+              <small>
+                {baseline.risk_score_delta !== null && baseline.risk_score_delta > 0
+                  ? "Risk arttı"
+                  : baseline.risk_score_delta !== null && baseline.risk_score_delta < 0
+                    ? "Risk azaldı"
+                    : "Değişim yok"}
+              </small>
+            </div>
+            {baseline.confidence_score_delta !== null && (
+              <div>
+                <span>Confidence değişimi</span>
+                <strong>{(baseline.confidence_score_delta > 0 ? "+" : "") + number.format(baseline.confidence_score_delta) + " puan"}</strong>
+              </div>
+            )}
+          </div>
+        )}
+        {!baselineLoading && baseline?.status === "version_mismatch" && (
+          <p className="rep-history-muted">Önceki kayıt var ancak analiz kuralı veya skor motoru sürümü değişmiş. Farklı sürümler karşılaştırılmadı.</p>
+        )}
+        {!baselineLoading && baseline?.status === "insufficient_data" && (
+          <p className="rep-history-muted">Önceki kayıt mevcut ancak iki analiz de başarılı ve yeterli veriyle tamamlanmadığı için skor değişimi hesaplanmadı.</p>
+        )}
+      </section>
       <div className="rep-row rep-filters">
         <h3>Bulgular ve kanıtlar ({shown.length})</h3>
         {result.findings.length > 0 && <div>

@@ -1,5 +1,6 @@
 """Public contracts for a single Reputation analysis."""
 from datetime import datetime, timezone
+import re
 from typing import Literal, Self
 from uuid import UUID
 
@@ -39,12 +40,15 @@ class ReputationAnalyzeRequest(BaseModel):
 class ReputationAnalyzeResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
+    analysis_id: UUID
     assessment_id: UUID
     collection_id: UUID
     collection_status: CollectionStatus
     collected_at: AwareDatetime
-    score_model_version: str = Field(min_length=1)
-    persistence_status: Literal["not_attempted"] = "not_attempted"
+    rules_version: str = Field(min_length=1, max_length=32, pattern=r"^[0-9]+(\.[0-9]+)*$")
+    score_model_version: str = Field(min_length=1, max_length=64)
+    sources: tuple[str, ...] = ()
+    persistence_status: Literal["not_attempted", "saved", "failed", "conflict"] = "not_attempted"
     error_code: CollectionError | None = None
     module_result: ModuleResult
 
@@ -78,6 +82,10 @@ class ReputationAnalyzeResponse(BaseModel):
         result = self.module_result
         if result.module != "reputation":
             raise ValueError("Expected a reputation result")
+        if any(re.fullmatch(r"[a-z0-9_]{1,64}", source) is None for source in self.sources):
+            raise ValueError("Invalid Reputation source name")
+        if len(set(self.sources)) != len(self.sources):
+            raise ValueError("Duplicate Reputation source")
         if self.error_code != collection_error(self.collection_status):
             raise ValueError("Error code does not match collection status")
         if self.collection_status == "failed" and (
@@ -88,3 +96,55 @@ class ReputationAnalyzeResponse(BaseModel):
             if score is not None and not 0 <= score <= 100:
                 raise ValueError("Invalid score")
         return self
+
+
+
+class ReputationBaselineComparison(BaseModel):
+    """Version-aware comparison with the immediately preceding result for one target."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    status: Literal[
+        "not_requested", "no_baseline", "comparable",
+        "insufficient_data", "version_mismatch",
+    ] = "not_requested"
+    previous_analysis_id: UUID | None = None
+    previous_analyzed_at: AwareDatetime | None = None
+    previous_risk_score: float | None = Field(default=None, ge=0, le=100)
+    risk_score_delta: float | None = None
+    previous_confidence_score: float | None = Field(default=None, ge=0, le=100)
+    confidence_score_delta: float | None = None
+
+    @model_validator(mode="after")
+    def validate_comparison(self) -> Self:
+        if self.status == "comparable":
+            if (
+                self.previous_analysis_id is None
+                or self.previous_analyzed_at is None
+                or self.previous_risk_score is None
+                or self.risk_score_delta is None
+            ):
+                raise ValueError("Comparable history requires two valid risk scores")
+        elif self.risk_score_delta is not None or self.confidence_score_delta is not None:
+            raise ValueError("Non-comparable history cannot contain score deltas")
+        return self
+
+
+class ReputationHistorySummary(BaseModel):
+    """Safe list projection for persisted Reputation results."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    analysis_id: UUID
+    assessment_id: UUID
+    collection_id: UUID
+    target_type: Literal["domain", "url", "ip"]
+    display_target: str = Field(min_length=1, max_length=253)
+    collection_status: CollectionStatus
+    rules_version: str
+    score_model_version: str
+    risk_score: float | None = Field(default=None, ge=0, le=100)
+    confidence_score: float = Field(ge=0, le=100)
+    collected_at: AwareDatetime
+    analyzed_at: AwareDatetime
+    baseline_comparison: ReputationBaselineComparison = Field(default_factory=ReputationBaselineComparison)
