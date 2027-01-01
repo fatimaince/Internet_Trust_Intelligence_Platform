@@ -101,3 +101,27 @@
 
 .rep-tech { margin-bottom: 16px; color: var(--text-soft); font-size: 13px; }
 .rep-tech summary { color: var(--cyan); cursor: pointer; }
+
+.rep-history-comparison {
+  margin: 18px 0 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--rep-border, var(--border, #344052));
+  border-radius: 12px;
+  background: var(--rep-surface-soft, rgba(120, 140, 165, .07));
+}
+.rep-history-comparison > .rep-caption { margin-bottom: 9px; }
+.rep-history-muted { margin: 0; color: var(--rep-muted, #9ba8ba); font-size: 13px; line-height: 1.55; }
+.rep-history-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+.rep-history-values > div { display: grid; gap: 4px; min-width: 125px; }
+.rep-history-values span, .rep-history-values time {
+  color: var(--rep-muted, #9ba8ba);
+  font-size: 11px;
+}
+.rep-history-values strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.rep-history-values small { color: var(--rep-muted, #9ba8ba); font-size: 11px; }
+.rep-history-up { color: var(--warning, #e5a45d); }
+.rep-history-down { color: var(--success, #65c6a4); }
