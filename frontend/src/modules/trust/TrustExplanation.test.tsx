@@ -36,6 +36,16 @@ function scored(risks: Record<Name, number>, trust: Partial<TrustSummary> = {}) 
 
 const RISKS = { domain: 10, infrastructure: 0, behavior: 40, reputation: 80 };
 
+/** `missing` modülünün riski yok; kalan üç modülün ortalaması alınır. */
+function provisional(missing: Name) {
+  const risk = Math.round(MODULES.filter(name => name !== missing)
+    .reduce((sum, name) => sum + RISKS[name] / 3, 0) * 100) / 100;
+  return detail(MODULES.map(name => run(name, { risk_score: name === missing ? null : RISKS[name] })), {
+    status: "calculated", risk_score: risk, trust_score: Math.round((100 - risk) * 100) / 100,
+    score_model_version: "1.1.0-provisional",
+  });
+}
+
 describe("explainTrust", () => {
   it("shows how much each module adds, largest first", () => {
     const result = explainTrust(scored(RISKS));
@@ -72,6 +82,22 @@ describe("explainTrust", () => {
     expect(explainTrust(detail(modules)).blockers).toEqual([
       { module: "domain", reason: expect.stringMatching(/sonucu yok/) },
     ]);
+  });
+
+  it("keeps the same shares for version 1.1.0", () => {
+    const result = explainTrust(scored(RISKS, { score_model_version: "1.1.0" }));
+    expect(result.contributions?.map(c => c.points)).toEqual([20, 10, 2.5, 0]);
+    expect(result).toMatchObject({ provisional: false, blockers: [] });
+  });
+
+  it("shares a provisional score among the modules that have a risk", () => {
+    const result = explainTrust(provisional("infrastructure"));
+    // Kalan üç modül toplam riske üçte bir oranında katkı verir.
+    expect(result.contributions?.map(c => [c.module, c.points])).toEqual([
+      ["reputation", 26.67], ["behavior", 13.33], ["domain", 3.33],
+    ]);
+    expect(result.provisional).toBe(true);
+    expect(result.blockers.map(b => b.module)).toEqual(["infrastructure"]);
   });
 
   it("does not change its input", () => {
@@ -117,6 +143,29 @@ describe("TrustExplanation", () => {
     expect(screen.getByRole("listitem").textContent).toMatch(/Reputation.*yeterli kanıt bulunamadı/);
     expect(screen.getByText(/güvenli olduğu anlamına gelmez/)).toBeTruthy();
     expect(screen.queryByText(/\/ 100/)).toBeNull();
+  });
+
+  it("labels a provisional score and names the missing module", () => {
+    render(<TrustExplanation detail={provisional("infrastructure")} />);
+    expect(screen.getByRole("heading", { name: "Geçici skor nasıl oluştu?" })).toBeTruthy();
+    const missing = screen.getByRole("list", { name: "Eksik modüller" });
+    expect(missing.textContent).toMatch(/Infrastructure.*yeterli kanıt bulunamadı/);
+    expect(missing.textContent).not.toContain("Domain");
+    expect(screen.queryByText(/Tehdit kaynaklarından/)).toBeNull();
+  });
+
+  it("warns when a provisional score lacks threat sources", () => {
+    render(<TrustExplanation detail={provisional("reputation")} />);
+    expect(screen.getByText(/Tehdit kaynaklarından yeterli bilgi alınamadı/)).toBeTruthy();
+  });
+
+  it("does not call a partial module with a risk missing from the score", () => {
+    const input = scored(RISKS, { score_model_version: "1.1.0-provisional" });
+    input.modules[0] = run("domain", { risk_score: 10, execution_status: "partial", collection_status: "partial", data_quality: "partial" });
+    render(<TrustExplanation detail={input} />);
+    expect(screen.getByRole("list", { name: "Eksik modüller" }).textContent).toMatch(/Domain.*bir kısmı toplanamadı/);
+    expect(screen.getByText(/En büyük pay Reputation/)).toBeTruthy();
+    expect(screen.getByText(/100 − 32,5 = 67,5/)).toBeTruthy();
   });
 
   it("stays honest when no blocking module can be identified", () => {

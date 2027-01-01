@@ -1,4 +1,4 @@
-import type { AssessmentDetail, AssessmentModuleRun } from "../../types/integration";
+import type { AssessmentDetail, AssessmentModuleRun, TrustSummary } from "../../types/integration";
 
 export type ModuleName = AssessmentModuleRun["module"];
 export interface Contribution { module: ModuleName; risk: number; points: number }
@@ -6,30 +6,40 @@ export interface Blocker { module: ModuleName; reason: string }
 export interface TrustExplanationData {
   /** null: katkılar doğrulanamadı veya ortak puan yok. */
   contributions: Contribution[] | null;
+  /** Ortak puanı engelleyen veya geçici kılan modüller. */
   blockers: Blocker[];
+  provisional: boolean;
 }
 
 const MODULES: ModuleName[] = ["domain", "infrastructure", "behavior", "reputation"];
 
 // backend/app/services/trust_engine.py ile aynı politika. Bilinmeyen sürüm için tahmin yapılmaz.
-const WEIGHTS = new Map<string, Record<ModuleName, number>>([
-  ["1.0.0", { domain: 0.25, infrastructure: 0.25, behavior: 0.25, reputation: 0.25 }],
-]);
+const EQUAL: Record<ModuleName, number> = { domain: 0.25, infrastructure: 0.25, behavior: 0.25, reputation: 0.25 };
+const PROVISIONAL = "1.1.0-provisional";
+const WEIGHTS = new Map([["1.0.0", EQUAL], ["1.1.0", EQUAL], [PROVISIONAL, EQUAL]]);
+
+export const isProvisional = (trust: TrustSummary) =>
+  trust.status === "calculated" && trust.score_model_version === PROVISIONAL;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
 function contributions({ trust, modules }: AssessmentDetail): Contribution[] | null {
   const weights = WEIGHTS.get(trust.score_model_version ?? "");
   if (trust.status !== "calculated" || trust.risk_score === null || !weights) return null;
-  const rows: Contribution[] = [];
+  const used: { module: ModuleName; risk: number }[] = [];
   for (const module of MODULES) {
     const runs = modules.filter(item => item.module === module);
-    if (runs.length !== 1 || runs[0].risk_score === null) return null;
+    if (runs.length !== 1) return null;
     const risk = runs[0].risk_score;
-    rows.push({ module, risk, points: round(risk * weights[module]) });
+    if (risk !== null) used.push({ module, risk });
+    else if (!isProvisional(trust)) return null;
   }
+  // Geçici skorda ağırlıklar yalnızca riski olan modüllere dağıtılır.
+  const totalWeight = used.reduce((sum, row) => sum + weights[row.module], 0);
+  if (!totalWeight) return null;
+  const rows = used.map(row => ({ ...row, points: round(row.risk * weights[row.module] / totalWeight) }));
   // Toplam tutmuyorsa yanlış bir açıklama göstermek yerine payları gizle.
-  const total = rows.reduce((sum, row) => sum + row.risk * weights[row.module], 0);
+  const total = used.reduce((sum, row) => sum + row.risk * weights[row.module], 0) / totalWeight;
   if (Math.abs(total - trust.risk_score) > 0.01) return null;
   return rows.sort((a, b) => b.points - a.points);
 }
@@ -55,8 +65,9 @@ function blockReason(run: AssessmentModuleRun): string | null {
 }
 
 export function explainTrust(detail: AssessmentDetail): TrustExplanationData {
-  if (detail.trust.status === "calculated") {
-    return { contributions: contributions(detail), blockers: [] };
+  const provisional = isProvisional(detail.trust);
+  if (detail.trust.status === "calculated" && !provisional) {
+    return { contributions: contributions(detail), blockers: [], provisional };
   }
   const blockers: Blocker[] = [];
   for (const module of MODULES) {
@@ -64,5 +75,5 @@ export function explainTrust(detail: AssessmentDetail): TrustExplanationData {
     const reason = run ? blockReason(run) : "Bu değerlendirmede modülün sonucu yok.";
     if (reason) blockers.push({ module, reason });
   }
-  return { contributions: null, blockers };
+  return { contributions: contributions(detail), blockers, provisional };
 }
