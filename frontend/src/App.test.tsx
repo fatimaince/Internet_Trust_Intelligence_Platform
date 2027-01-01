@@ -129,7 +129,12 @@ describe("Infrastructure Analysis UI", () => {
     expect(screen.getByRole("button", { name: /IP \/ ASN Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Infrastructure Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Evidence/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Threat Intelligence/ }).hasAttribute("disabled")).toBe(true);
+    const reputation = screen.getByRole("button", { name: /Reputation Analysis/ });
+    fireEvent.change(screen.getByLabelText("Analiz edilecek alan adı"), { target: { value: "example.test" } });
+    fireEvent.click(reputation);
+    expect(reputation.getAttribute("aria-current")).toBe("page");
+    expect(await screen.findByRole("heading", { name: "Reputation Analysis" })).toBeTruthy();
+    expect((screen.getByLabelText("Analiz edilecek domain, URL veya IP") as HTMLInputElement).value).toBe("example.test");
     expect(screen.getByRole("button", { name: /Reports/ }).hasAttribute("disabled")).toBe(true);
   });
 
