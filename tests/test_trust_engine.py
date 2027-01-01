@@ -23,6 +23,9 @@ def run(
     collection="success",
     quality="sufficient",
 ):
+    if quality == "insufficient":
+        risk = None
+        confidence = None
     return AssessmentModuleRun(
         assessment_id=assessment_id,
         module_run_id=uuid4(),
