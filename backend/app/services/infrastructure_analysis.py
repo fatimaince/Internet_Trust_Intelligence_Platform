@@ -46,16 +46,21 @@ def _now() -> datetime:
 
 
 def request_analysis(client: Any, raw_domain: str, *, requested_by: str = "api", max_concurrent: int = 5,
-                     reuse_minutes: int = 5, stale_minutes: int = 15, now=_now) -> AnalysisRequest:
-    """Domain'i doğrular; aynı domain için aktif analiz varsa onu döndürür, kapasite doluysa CapacityExceeded fırlatır,
-    aksi hâlde 'pending' bir analiz kaydı oluşturur. InvalidDomainError çağırana yayılır."""
+                     reuse_minutes: int = 5, stale_minutes: int = 15, now=_now,
+                     reuse_active: bool = True) -> AnalysisRequest:
+    """Domain'i doğrular ve analiz kaydı oluşturur.
+
+    reuse_active=True normal API isteklerinde aynı domain'in aktif analizini
+    yeniden kullanır. Ortak assessment execution bunu kapatır; analyses tablosu
+    assessment_id saklamadığı için farklı assessment'lar arasında kayıt paylaşılmaz.
+    """
     domain = normalize_domain(raw_domain)
     repo = AnalysisRepository(client)
     t = now()
     active = repo.list_active(module="infrastructure", since=t - timedelta(minutes=stale_minutes))
     reusable = [r for r in active if r["domain"] == domain and
                 (_ts(r) or t) >= t - timedelta(minutes=reuse_minutes)]
-    if reusable:
+    if reuse_active and reusable:
         return AnalysisRequest(reusable[0], reused=True)
     if len(active) >= max_concurrent:
         raise CapacityExceeded(f"Aktif analiz sayısı sınıra ulaştı ({max_concurrent}).")
