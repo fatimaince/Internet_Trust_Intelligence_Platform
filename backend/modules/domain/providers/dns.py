@@ -67,16 +67,22 @@ class DNSProvider(BaseDomainProvider):
                 )
 
             except dns.resolver.NoNameservers:
+                if record_type == "DS":
+                    data.pop("DS", None)
                 warnings.append(
                     f"{record_type} sorgusu için DNS sunucusu yanıt vermedi."
                 )
 
             except dns.exception.Timeout:
+                if record_type == "DS":
+                    data.pop("DS", None)
                 warnings.append(
                     f"{record_type} sorgusu zaman aşımına uğradı."
                 )
 
             except dns.exception.DNSException as exc:
+                if record_type == "DS":
+                    data.pop("DS", None)
                 warnings.append(
                     f"{record_type} sorgusu başarısız: {type(exc).__name__}"
                 )

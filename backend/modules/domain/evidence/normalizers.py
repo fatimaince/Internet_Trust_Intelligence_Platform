@@ -35,7 +35,7 @@ def build_dns_raw(
     raw: dict[str, Any] = {}
     omitted: dict[str, int] = {}
 
-    for record_type in ("A", "AAAA", "NS", "MX", "TXT"):
+    for record_type in ("A", "AAAA", "NS", "MX", "TXT", "DS"):
         records = dns_data.get(record_type)
 
         if not isinstance(records, list):
