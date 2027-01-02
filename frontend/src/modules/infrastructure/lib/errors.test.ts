@@ -11,7 +11,7 @@ describe("describeError", () => {
   });
   it("directs authentication errors to frontend/.env", () => {
     for (const code of ["missing_api_key", "invalid_api_key"]) {
-      const d = describeError(new ApiError(401, code, "Geçersiz API anahtarı."));
+      const d = describeError(new ApiError(401, code, "Invalid API key."));
       expect(d.hint).toMatch(/frontend\/\.env/);
     }
   });
@@ -20,13 +20,13 @@ describe("describeError", () => {
     expect(describeError(new ApiError(429, "too_many_active_analyses", "m")).hint).toMatch(/Please try again shortly/);
   });
   it("handles other error states", () => {
-    expect(describeError(new ApiError(422, "invalid_domain", "Geçersiz")).title).toBe("Invalid input");
+    expect(describeError(new ApiError(422, "invalid_domain", "Invalid target")).title).toBe("Invalid input");
     expect(describeError(new ApiError(404, "analysis_not_found", "x")).title).toBe("Analysis not found");
     expect(describeError(new ApiError(500, "internal_error", "x")).title).toBe("Server error");
     expect(describeError(new ApiError(400, "zzz", "x")).title).toBe("Request failed");
     expect(describeError(new PollTimeoutError()).title).toMatch(/longer than expected/);
     expect(describeError(new Error("boom")).message).toBe("boom");
-    expect(describeError("garip").title).toBe("Unexpected error");
+    expect(describeError("unexpected").title).toBe("Unexpected error");
   });
   it("label helpers", () => {
     expect(componentLabel("asn_coverage")).toBe("Availability of network provider information");
