@@ -53,7 +53,7 @@ export function FindingsList({ findings }: { findings: FindingView[] }) {
         </div>
         <label className="check" htmlFor="f-anom">
           <input id="f-anom" type="checkbox" checked={anomaliesOnly} onChange={(event: ChangeEvent<HTMLInputElement>) => setAnomalyesOnly(event.target.checked)} />
-          Previous scanse göre değişenler
+          Changes since previous scans
         </label>
       </div>
 
