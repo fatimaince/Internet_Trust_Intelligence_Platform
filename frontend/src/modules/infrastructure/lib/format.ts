@@ -41,21 +41,21 @@ export const lookupLabel = (s: string | null | undefined) => label(LOOKUP_LABELS
 
 export function formatScore(score: number | null | undefined): string {
   if (score === null || score === undefined || Number.isNaN(score)) return "—";
-  return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(score);
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(score);
 }
 
 export function formatDateTime(iso: string | null | undefined, timeZone?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("tr-TR", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone,
   }).format(d);
 }
 
 export function formatTtl(ttl: number | null | undefined): string {
   if (ttl === null || ttl === undefined) return "—";
-  return `${ttl} sn`;
+  return `${ttl} sec`;
 }
 
 const COMPONENT_LABELS: Record<string, string> = {
