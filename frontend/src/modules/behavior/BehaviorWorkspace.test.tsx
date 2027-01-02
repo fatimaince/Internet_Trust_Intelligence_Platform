@@ -36,7 +36,7 @@ const result: BehaviorAnalyzeResponse = {
     rules_evaluated: ["HTTPS_ENABLED"],
     findings: [{
       code: "HTTPS_ENABLED", title: "HTTPS is enabled", category: "characteristic", severity: "info",
-      rationale: "Yanıt HTTPS üzerinden alındı.", entity: "https://example.com/", affected: [], basis: [], details: {}, is_anomaly: false,
+      rationale: "The response was received over HTTPS.", entity: "https://example.com/", affected: [], basis: [], details: {}, is_anomaly: false,
     }],
   },
 };
