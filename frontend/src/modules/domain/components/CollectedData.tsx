@@ -125,7 +125,7 @@ export default function CollectedData({ data }: { data?: unknown }) {
               />
             </div>
           ) : (
-            <p className="domain-collected-warning">
+            <p className="domain-collected-warning" role="alert">
               Certificate data could not be retrieved. Results may be
               incomplete.
             </p>
