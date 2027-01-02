@@ -599,6 +599,40 @@ export default function App() {
 
   return (
     <div data-theme={theme} className={"iti-shell" + (tab === "behavior" ? " behavior-active" : tab === "reputation" ? " rep-active" : tab === "assessment" ? " assessment-active" : tab === "infrastructure" ? " infrastructure-active" : tab === "domain" ? " domain-active" : "")}>
+      <div className="cyber-atmosphere" aria-hidden="true">
+        <svg className="cyber-network" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="cyberTrace" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#5de9df" stopOpacity="0" />
+              <stop offset=".48" stopColor="#5de9df" stopOpacity=".72" />
+              <stop offset="1" stopColor="#8f83ff" stopOpacity="0" />
+            </linearGradient>
+            <filter id="cyberGlow"><feGaussianBlur stdDeviation="3.5" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+          </defs>
+          <g className="cyber-links">
+            <path d="M-80 220 C170 70 310 430 520 285 S910 120 1115 320 S1450 510 1690 230" />
+            <path d="M-100 770 C180 610 340 875 585 690 S930 525 1195 700 S1470 845 1700 620" />
+            <path d="M180 -100 C245 125 410 175 510 380 S640 740 820 1100" />
+            <path d="M1420 -100 C1320 130 1475 320 1290 505 S1110 795 1420 1100" />
+            <path d="M-60 500 L260 500 L390 390 L610 390 L750 520 L990 520 L1130 400 L1380 400 L1660 540" />
+            <path d="M160 930 L330 760 L520 760 L690 590 L900 590 L1060 750 L1280 750 L1460 560" />
+          </g>
+          <g className="cyber-nodes" filter="url(#cyberGlow)">
+            <circle cx="260" cy="500" r="3.5" /><circle cx="390" cy="390" r="3" />
+            <circle cx="610" cy="390" r="3.5" /><circle cx="750" cy="520" r="4" />
+            <circle cx="990" cy="520" r="3" /><circle cx="1130" cy="400" r="3.5" />
+            <circle cx="1380" cy="400" r="4" /><circle cx="330" cy="760" r="3" />
+            <circle cx="520" cy="760" r="3.5" /><circle cx="690" cy="590" r="3" />
+            <circle cx="1060" cy="750" r="3.5" /><circle cx="1280" cy="750" r="3" />
+            <circle cx="1460" cy="560" r="4" />
+          </g>
+          <g className="cyber-rings">
+            <circle cx="750" cy="520" r="13" /><circle cx="1130" cy="400" r="11" />
+            <circle cx="1460" cy="560" r="15" /><circle cx="390" cy="390" r="10" />
+          </g>
+        </svg>
+        <span className="cyber-scanline" />
+      </div>
       <aside className="iti-sidebar">
         <a className="iti-brand" href="#top" aria-label="Internet Trust Intelligence ana sayfa">
           <span className="iti-brand-mark"><ShieldMark /></span>
