@@ -967,7 +967,7 @@ function NavIcon({ type }: { type: string }) {
 
 function StatusLine({ title, status, detail }: { title: string; status: string; detail?: string }) {
   const text = status === "online" ? "Connected" : status === "checking" ? "Checking" : status === "unconfigured" ? "Not configured" : status === "auth-error" ? "API key required" : "Disconnected";
-  return <div className="connection-line" title={detail || text}><span className={"connection-dot " + status} /><span>{title}</span><small>{text}</small></div>;
+  return <div className="connection-line" title={text}><span className={"connection-dot " + status} /><span>{title}</span><small>{text}</small></div>;
 }
 
 function EmptyMessage({ text }: { text: string }) {
