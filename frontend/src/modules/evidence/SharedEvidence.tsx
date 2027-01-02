@@ -90,7 +90,7 @@ export default function SharedEvidence({ detail }: { detail: AssessmentDetail })
       {failed.length > 0 && !loading && (
         <div className="evidence-error" role="alert">
           <p>{failed.map(name => labels[name]).join(", ")} findings could not be loaded. The list may be incomplete.</p>
-          <button type="button" onClick={() => setAttempt(value => value + 1)}>Yeniden dene</button>
+          <button type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button>
         </div>
       )}
 
@@ -123,19 +123,19 @@ export default function SharedEvidence({ detail }: { detail: AssessmentDetail })
         </ul>
       ) : !loading && (
         <p>{findings.length ? "No findings match these filters."
-          : failed.length || missing.length ? "Yüklenebilen raporlarda bulgu yok. Bu, adresin güvenli olduğunu evidencelamaz."
-          : "Kayıtlı bulgu yok. Bu, adresin güvenli olduğunu evidencelamaz."}</p>
+          : failed.length || missing.length ? "No findings are available in the reports that loaded. This does not prove that the address is safe."
+          : "No saved findings. This does not prove that the address is safe."}</p>
       )}
 
       {!loading && (
         <ul className="evidence-notes">
           {missing.map(name => <li key={name}>{labels[name]}: No saved report.</li>)}
           {ready.filter(({ state }) => !state.detailed).map(({ name, state }) => (
-            <li key={name}>{labels[name]}: Bulgu özeti gösteriliyor, bu modül ayrıntılı evidence kaydetmiyor.
+            <li key={name}>{labels[name]}: A finding summary is shown; this module does not save detailed evidence.
               {state.sources.length > 0 && ` Responding sources: ${state.sources.map(sourceName).join(", ")}.`}</li>
           ))}
           {ready.filter(({ state }) => state.unlinked > 0).map(({ name, state }) => (
-            <li key={name + "-unlinked"}>{labels[name]}: {state.unlinked} evidence listelenen bir bulguyla eşleşmedi.</li>
+            <li key={name + "-unlinked"}>{labels[name]}: {state.unlinked} evidence items did not match a listed finding.</li>
           ))}
         </ul>
       )}
