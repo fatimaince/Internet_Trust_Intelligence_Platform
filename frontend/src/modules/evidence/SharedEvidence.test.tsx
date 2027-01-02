@@ -27,10 +27,10 @@ function detail(modules = MODULES.map(name => run(name)), id = "a-1"): Assessmen
 }
 
 const finding = (code: string, severity: string, title = code) =>
-  ({ id: "f-" + code, code, title, severity, rationale: "Gerekçe " + code, is_anomaly: false });
+  ({ id: "f-" + code, code, title, severity, rationale: "Rationale " + code, is_anomaly: false });
 const evidence = (code: string, changes = {}) => ({
   id: "e-" + code, finding_id: "f-" + code, finding_code: code, source: "dns", entity: "example.test",
-  observed_at: "2027-01-01T10:00:00Z", description: "Kayıt " + code, severity: "info",
+  observed_at: "2027-01-01T10:00:00Z", description: "Record " + code, severity: "info",
   raw: { secret: "raw-payload" }, ...changes,
 });
 
@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.mocked(request).mockReset().mockImplementation(async (path: string) => {
     const value = responses[path];
     if (value instanceof Error) throw value;
-    if (value === undefined) throw new Error("Beklenmeyen istek: " + path);
+    if (value === undefined) throw new Error("Unexpected request: " + path);
     return value as never;
   });
 });
