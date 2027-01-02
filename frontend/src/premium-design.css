@@ -214,3 +214,17 @@
 .iti-main :is(.domain-hero-visual,.hero-visual) svg{overflow:visible}
 @keyframes iti-chart-trace{to{stroke-dashoffset:-180}}
 @keyframes iti-kicker-signal{0%,20%{transform:translateX(-110%)}75%,100%{transform:translateX(110%)}}
+
+/* Page transitions and ambient motion for the existing hero visuals. */
+.iti-main>.behavior-workspace,.iti-main>.rep-workspace,.iti-main>.shared-assessment,
+.iti-main>.infrastructure-workspace,.iti-main>.domain-workspace,
+.iti-main>.hero-intelligence,.iti-main>.empty-workspace{
+  animation:iti-page-arrive .78s cubic-bezier(.2,.75,.25,1) both;
+}
+.iti-main .empty-orbit{animation:iti-visual-float 7s ease-in-out infinite}
+.iti-main .empty-orbit-point{animation:iti-node-pulse 3.4s ease-in-out infinite}
+.iti-main .empty-orbit-point.two{animation-delay:-1.1s}
+.iti-main .empty-orbit-point.three{animation-delay:-2.2s}
+.iti-main .hero-visual{animation:iti-visual-float 11s ease-in-out infinite}
+@keyframes iti-page-arrive{from{opacity:0;transform:translateY(15px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes iti-visual-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
