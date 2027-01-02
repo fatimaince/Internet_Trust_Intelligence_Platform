@@ -324,7 +324,7 @@ def test_detect_ct_ignores_recent_count_greater_than_total_for_ratio():
     }
 
 
-def test_detect_ct_detects_issuer_diversity():
+def test_detect_ct_does_not_flag_issuer_diversity_alone():
     anomalies = []
 
     detector._detect_ct({
@@ -334,7 +334,7 @@ def test_detect_ct_detects_issuer_diversity():
         ),
     }, anomalies)
 
-    assert "CT_ISSUER_DIVERSITY_HIGH" in {
+    assert "CT_ISSUER_DIVERSITY_HIGH" not in {
         item.code for item in anomalies
     }
 

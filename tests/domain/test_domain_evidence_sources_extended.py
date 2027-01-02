@@ -235,3 +235,15 @@ def test_validation_rejects_empty_field_mapping(monkeypatch, field_map):
 
     with pytest.raises(ValueError, match="boş alan eşleştirmesi"):
         sources.validate_source_configuration()
+
+
+def test_dnssec_finding_maps_to_dns_source():
+    assert sources.get_finding_sources("DNSSEC_DISABLED") == (
+        sources.DNS,
+    )
+
+
+def test_dns_ds_fields_map_to_dns_source():
+    assert sources.get_feature_source("dns_ds_record_count") == sources.DNS
+    assert sources.get_feature_source("dnssec_enabled") == sources.DNS
+    assert sources.get_source_field(sources.DNS, "DS") == "dns.DS"
