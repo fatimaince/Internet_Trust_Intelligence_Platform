@@ -25,7 +25,7 @@ const rank = (value: Severity) => {
 };
 const date = (value: string) => {
   const when = new Date(value);
-  return Number.isFinite(when.getTime()) ? when.toLocaleString("tr-TR") : "—";
+  return Number.isFinite(when.getTime()) ? when.toLocaleString("en-US" : "—";
 };
 
 export default function SharedEvidence({ detail }: { detail: AssessmentDetail }) {
