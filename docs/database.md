@@ -97,7 +97,7 @@ Behavior kayıtları `behavior_results` tablosunda tutulur. `analysis_id` Behavi
 - Assessment API'si parent/child snapshot'larını ve rezervasyonun tamamlanmasını `finalize_assessment_bundle` RPC'si içinde tek PostgreSQL transaction'ında yazar; yarım bundle bırakılmaz.
 - Her iki tablo RLS ile korunur; `anon` ve `authenticated` erişimleri kapalıdır. Backend service-role kullanır.
 - `GET /api/assessments?limit=20` son özetleri; `GET /api/assessments/{assessment_id}` tek assessment ayrıntısını döndürür. Limit 1–100 aralığındadır.
-- Trust Engine v1.1 dört eksiksiz modülle tam skor (`1.1.0`), en az üç modülün riskiyle geçici skor (`1.1.0-provisional`) saklar. Üçten az modülde `not_assessable` ve boş skor alanları saklanır. Ayrıntı: [assessment-contract.md](assessment-contract.md).
+- Trust Engine v1.2 dört eksiksiz modülle tam skor (`1.2.0`), en az üç modülün riskiyle geçici skor (`1.2.0-provisional`) saklar. Üçten az modülde `not_assessable` ve boş skor alanları saklanır. Ayrıntı: [assessment-contract.md](assessment-contract.md).
 
 
 ### Migration 017: Reputation sonuç geçmişi

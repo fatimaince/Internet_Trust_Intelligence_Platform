@@ -24,14 +24,16 @@ Aynı hedef için aktif assessment rezervasyonu varsa yeni çalışma başlatıl
 Admission ve idempotency kararları migration 018'deki PostgreSQL RPC'leriyle tüm
 backend worker/instance'larında ortak yürütülür.
 
-Trust Engine v1.1, aynı assessment'a ait dört modül çalışmasını bekler ve her birine
+Trust Engine v1.2, aynı assessment'a ait dört modül çalışmasını bekler ve her birine
 0.25 ağırlık verir. Dört modül de `completed`, `success`, `sufficient` ise ve risk
-skoru varsa tam skor üretilir (`score_model_version=1.1.0`). Bu koşul sağlanmaz ama en
-az üç modülün risk skoru varsa geçici skor üretilir (`1.1.0-provisional`). Risk skoru
+skoru varsa tam skor üretilir (`score_model_version=1.2.0`). Bu koşul sağlanmaz ama en
+az üç modülün risk skoru varsa geçici skor üretilir (`1.2.0-provisional`). Risk skoru
 olmayan modül sıfır risk sayılmaz; ağırlığı diğerlerine dağıtılır ve confidence
 hesabına 0 olarak girer. Üçten az modülde `trust.status=not_assessable` olur.
+Reputation riski 60 veya üstündeyse aggregate risk onun altına düşmez; temiz modüller
+bilinen bir tehdidi ortalamada gizleyemez. Diğer modüller için alt sınır yoktur.
 Trust score, 100 eksi aggregate risk'tir. Kullanılan modüllerden biri confidence
-bildirmediyse ortak confidence null kalır. `1.0.0` sürümlü eski kayıtlar değişmez.
+bildirmediyse ortak confidence null kalır. Eski sürümlü kayıtlar değişmez.
 Eşit ağırlıklı politika temsilî etiketli veriyle henüz
 kalibre edilmemiştir. Her değerlendirme güvenli snapshot olarak kalıcı kaydedilir.
 
@@ -96,7 +98,7 @@ Geçmiş detayı seçilen assessment, modül ve kayıt kimliğiyle okunur. Yenid
 
 ## Skorlar
 
-`TrustSummary.status` için not_calculated, not_assessable veya calculated kullanılır. İlk iki durumda risk_score, trust_score ve confidence_score null kalır. Calculated sonucu aynı assessment'a ait dört çalışmadan en az üçünün risk skoru olduğunda üretilir. Dört modül eksiksiz değilse sürüm `1.1.0-provisional` olur ve arayüz bunu geçici skor olarak gösterir. Modülün kendi model sürümü ile ortak politika sürümü farklı alanlardır.
+`TrustSummary.status` için not_calculated, not_assessable veya calculated kullanılır. İlk iki durumda risk_score, trust_score ve confidence_score null kalır. Calculated sonucu aynı assessment'a ait dört çalışmadan en az üçünün risk skoru olduğunda üretilir. Dört modül eksiksiz değilse sürüm `1.2.0-provisional` olur ve arayüz bunu geçici skor olarak gösterir. Modülün kendi model sürümü ile ortak politika sürümü farklı alanlardır.
 
 Eksik sonuç, başarısız toplama veya insufficient veri sıfır risk olarak taşınmaz. Confidence hedefin güven skoru değildir; eksik modül ortak confidence değerini düşürür.
 

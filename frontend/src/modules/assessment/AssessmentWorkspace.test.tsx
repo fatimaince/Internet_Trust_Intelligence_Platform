@@ -130,8 +130,8 @@ describe("Unified assessment workspace", () => {
     expect(screen.queryByText(/No usable risk result was found/)).toBeNull();
   });
 
-  it("keeps provisional status details out of the visible result and history", async () => {
-    const trust = { ...detail.trust, risk_score: 21, trust_score: 79, score_model_version: "1.1.0-provisional" };
+  it.each(["1.1.0-provisional", "1.2.0-provisional"])("keeps provisional status details out of the visible result and history: %s", async version => {
+    const trust = { ...detail.trust, risk_score: 21, trust_score: 79, score_model_version: version };
     const modules = detail.modules.map(item => item.module === "reputation" ? { ...item, risk_score: null } : item);
     vi.stubGlobal("fetch", vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => ({
       ok: true, status: 200,

@@ -621,7 +621,7 @@ otomatik testler çalıştırılmaktadır.
 | Infrastructure | DNS ve Team Cymru toplama, temizleme, feature, kural/anomali analizi, risk-confidence skoru, kanıt, Supabase ve API akışları mevcut. |
 | Behavior | HTTP gözlemi, normalizasyon, feature/rule analizi, risk skoru ve `behavior_results` kaydı mevcut. |
 | Reputation | Sağlayıcı toplama, analiz, kanıt, risk-confidence skoru ve güvenli Supabase sonuç geçmişi mevcut. |
-| Trust Engine | Dört modül eksiksizse eşit ağırlıklı trust/risk skoru, en az üç modülün riski varsa geçici skor üretir; daha az sonuçta `not_assessable` döndürür. |
+| Trust Engine | Dört modül eksiksizse eşit ağırlıklı trust/risk skoru, en az üç modülün riski varsa geçici skor üretir. Reputation riski 60 ve üstüyse ortak risk onun altına düşmez; daha az sonuçta `not_assessable` döndürür. |
 | Ortak assessment | `POST /api/assessments` dört modülü eşzamanlı çalıştırır, güvenli snapshot kaydeder ve geçmiş/listeleme/detay API'lerini sunar. Admission/idempotency PostgreSQL üzerinden worker'lar arasında ortaktır. |
 | Veritabanı | `database/migrations/001`–`020` ortak ve modül tablolarını tanımlar; 020 ortak `collection_envelopes` tablosunu ekler. |
 | Frontend | React/Vite arayüzü depoda bulunur; CI testleri ve production build çalıştırır. |

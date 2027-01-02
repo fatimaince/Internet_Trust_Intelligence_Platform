@@ -19,7 +19,7 @@ function Blockers({ items, label }: { items: Blocker[]; label: string }) {
 
 function Calculated({ detail }: { detail: AssessmentDetail }) {
   const { trust, modules } = detail;
-  const { contributions: rows } = explainTrust(detail);
+  const { contributions: rows, floorAverage } = explainTrust(detail);
   return (
     <>
       <h3>How was this score calculated?</h3>
@@ -43,7 +43,9 @@ function Calculated({ detail }: { detail: AssessmentDetail }) {
         </>
       ) : (
         <>
-          <p>Contributions are unavailable for this scoring model. Individual module risks are shown below.</p>
+          <p>{floorAverage === null
+            ? "Contributions are unavailable for this scoring model. Individual module risks are shown below."
+            : `Threat sources reported a serious record for this address. The average of the modules would be ${number(floorAverage)}, but the Reputation risk is used so that the threat is not hidden.`}</p>
           <ul>
             {modules.map(item => (
               <li key={item.module_run_id} className="trust-row">
