@@ -87,8 +87,8 @@ describe("Reputation Analysis", () => {
 
   it("filters actual evidence, keeps partial results and hides raw data", async () => {
     const findings = ["virustotal", "openphish"].map((source, i) => ({
-      code: "REP_EVENT_" + i, title: "Bulgu " + i, severity: "high", rationale: "Neden",
-      evidence: [{ source, description: "Kanıt", observed_at: time, raw: { verdict: "malicious", secret: "PRIVATE" } }],
+      code: "REP_EVENT_" + i, title: "Finding " + i, severity: "high", rationale: "Reason",
+      evidence: [{ source, description: "Evidence", observed_at: time, raw: { verdict: "malicious", secret: "PRIVATE" } }],
     }));
     start({ ...payload, collection_status: "partial", module_result: { ...result, findings, risk_score: 65 } });
     await screen.findByText("Partial collection");
