@@ -77,7 +77,7 @@ const findingGuides: Record<string, FindingGuide> = {
   DNS_NO_ADDRESSES: {
     title: "No web server address found",
     meaning: "The domain exists in DNS, but no IP address used for web hosting was returned. The domain may still be used for other services, such as email.",
-    why: "Web altyapısını reviewk için gereken IPv4 veya No IPv6 address found.",
+    why: "No IPv4 or IPv6 address required to inspect the web infrastructure was found.",
     next: "Try again later. The site's infrastructure cannot be assessed conclusively without an IP address."
   },
   DNS_RESOLUTION_ERROR: {
@@ -288,7 +288,7 @@ function getAnalysisInterpretation(analysis: AnalysisView, findings: Finding[]) 
       tone: "caution",
       title: "Analysis could not be completed",
       message: analysis.error_message || "An error occurred during the analysis, so a reliable risk assessment could not be produced for this domain.",
-      next: "Bir süre sonra yeniden deneyin."
+      next: "Try again after a while."
     };
   }
   if (analysis.risk.score == null || analysis.risk.assessment_status === "not_assessable") {
@@ -321,19 +321,19 @@ function getAnalysisInterpretation(analysis: AnalysisView, findings: Finding[]) 
   const level = analysis.risk.level;
   const messages: Record<string, { title: string; message: string }> = {
     low: {
-      title: "Az sayıda kontrol işareti bulundu",
+      title: "A small number of review indicators were found",
       message: "Some findings contributed to the risk score. They do not prove that the site is malicious; review their details."
     },
     medium: {
-      title: "Warning gerektiren bulgular var",
+      title: "Findings requiring attention",
       message: "Multiple or more significant technical indicators affected the risk score. Review the findings and their supporting records together."
     },
     high: {
-      title: "High priority risk işaretleri bulundu",
+      title: "High-priority risk indicators were found",
       message: "The analysis identified multiple strong indicators that deserve attention. Verify the findings before sharing sensitive information with the site."
     },
     critical: {
-      title: "Ciddi risk işaretleri bulundu",
+      title: "Serious risk indicators were found",
       message: "The analysis contains high-priority indicators. This result is not conclusive on its own, but caution is warranted."
     }
   };
@@ -550,17 +550,17 @@ export default function App() {
       setNetwork([]);
       await refreshHistory();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Analiz başlatılamadı.");
+      setError(e instanceof Error ? e.message : "Could not start analysis.");
     } finally {
       setBusy(false);
     }
   };
 
   const statusText = (status: string) => ({
-    pending: "Sırada",
-    running: "Analiz ediliyor",
+    pending: "Queued",
+    running: "Analyzing",
     completed: "Completed",
-    failed: "Tamamlanamadı",
+    failed: "Could not complete",
   }[status] || status);
 
   const interpretation = analysis ? getAnalysisInterpretation(analysis, findings) : null;
@@ -641,13 +641,13 @@ export default function App() {
 
         <button type="button" className="iti-menu-toggle" ref={menuButton}
           aria-controls="iti-navigation" aria-expanded={menuOpen}
-          aria-label={menuOpen ? "Menüyü kapat" : "Menüyü aç"}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
           onClick={() => setMenuOpen(open => !open)}>
-          <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span> Menü
+          <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span> Menu
         </button>
         <div id="iti-navigation" ref={menu} className={"iti-navigation" + (menuOpen ? " is-open" : "")}>
           <div className="sidebar-section-label">WORKSPACE</div>
-          <nav className="iti-nav" aria-label="Ana gezinme">
+          <nav className="iti-nav" aria-label="Main navigation">
             <button aria-current={tab === "overview" ? "page" : undefined} className={tab === "overview" ? "active" : ""} onClick={() => navigate("overview")}><NavIcon type="grid" /> Dashboard</button>
             <button aria-current={tab === "assessment" ? "page" : undefined} className={tab === "assessment" ? "active" : ""} onClick={() => navigate("assessment")}><NavIcon type="shield" /> Unified Assessment</button>
             <button aria-current={tab === "domain" ? "page" : undefined} className={tab === "domain" ? "active" : ""} onClick={() => navigate("domain")}><NavIcon type="globe" /> Domain Analysis</button>
@@ -669,7 +669,7 @@ export default function App() {
       <main className={"iti-main" + (tab === "behavior" ? " behavior-mode" : tab === "reputation" ? " rep-mode" : tab === "assessment" ? " assessment-mode" : tab === "infrastructure" ? " infrastructure-mode" : tab === "domain" ? " domain-mode" : "")} id="top">
         <header className="topbar">
           <div className="breadcrumb"><span>INTELLIGENCE</span><i>/</i><strong>{tab === "behavior" ? "BEHAVIOR ANALYSIS" : tab === "reputation" ? "REPUTATION ANALYSIS" : tab === "assessment" ? "UNIFIED ASSESSMENT" : tab === "infrastructure" ? "INFRASTRUCTURE ANALYSIS" : "PLATFORM OVERVIEW"}</strong></div>
-          <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}><span aria-hidden="true">{theme === "dark" ? "☼" : "◐"}</span><span>{theme === "dark" ? "Açık tema" : "Koyu tema"}</span></button><div className="user-orbit">IT</div></div>
+          <div className="topbar-right"><span className="topbar-secure"><span /> SECURE WORKSPACE</span><button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}><span aria-hidden="true">{theme === "dark" ? "☼" : "◐"}</span><span>{theme === "dark" ? "Light theme" : "Dark theme"}</span></button><div className="user-orbit">IT</div></div>
         </header>
 
         {tab === "reputation" && <ReputationWorkspace initialTarget={domain.trim() || analysis?.domain} />}
@@ -688,7 +688,7 @@ export default function App() {
               <div className="search-input-wrap">
                 <span className="search-prefix"><NavIcon type="globe" /></span>
                 <label>
-                  <small>ANALİZ EDİLECEK ALAN ADI</small>
+                  <small>DOMAIN TO ANALYZE</small>
                   <input
                     value={domain}
                     onChange={(event) => setDomain(event.target.value)}
@@ -701,7 +701,7 @@ export default function App() {
                 {domain && <button className="clear-domain" type="button" onClick={() => setDomain("")} aria-label="Clear domain">×</button>}
               </div>
               <button className="analyze-button" type="submit" disabled={busy || !domain.trim()}>
-                {busy ? <><span className="button-spinner" /> ANALİZ EDİLİYOR</> : <>ANALİZİ BAŞLAT <span>↗</span></>}
+                {busy ? <><span className="button-spinner" /> ANALYZING</> : <>START ANALYSIS <span>↗</span></>}
               </button>
             </form>
             <div className="search-foot"><span><i /> REAL-TIME INFRASTRUCTURE ANALYSIS</span><span>EXAMPLE: <button type="button" onClick={() => setDomain("github.com")}>github.com</button></span></div>
@@ -770,7 +770,7 @@ export default function App() {
             {activeStatuses.has(analysis.status) ? (
               <div className="processing-panel">
                 <div className="processing-orbit"><div /><span>ITI</span></div>
-                <div><div className="section-overline">ANALYSIS ENGINE</div><h3>Collecting infrastructure signals</h3><p>DNS records ve ağ sağlayıcısı bilgileri inceleniyor. Sonuçlar otomatik olarak güncellenecek.</p></div>
+                <div><div className="section-overline">ANALYSIS ENGINE</div><h3>Collecting infrastructure signals</h3><p>DNS records and network provider information are being inspected. Results will update automatically.</p></div>
                 <div className="processing-live"><i /> LIVE SCAN</div>
               </div>
             ) : (
@@ -786,7 +786,7 @@ export default function App() {
                       </svg>
                       <div className="ring-label"><span>RISK SCORE</span><strong>{riskScore == null ? "—" : Math.round(riskScore)}</strong><small>/ 100</small></div>
                     </div>
-                    <div className={"risk-status " + riskTone}>{riskScore == null ? "Not assessable" : riskScore < 25 ? "Low risk göstergesi" : riskScore < 50 ? "Medium risk" : riskScore < 75 ? "High risk" : "Critical risk göstergesi"}</div>
+                    <div className={"risk-status " + riskTone}>{riskScore == null ? "Not assessable" : riskScore < 25 ? "Low risk signal" : riskScore < 50 ? "Medium risk" : riskScore < 75 ? "High risk" : "Critical risk signal"}</div>
                     <p className="risk-disclaimer">This score reflects risk indicators found in the inspected infrastructure. It does not prove on its own that the site is safe or malicious.</p>
                   </div>
 
@@ -833,8 +833,8 @@ export default function App() {
                       <h3>What does this analysis tell us?</h3>
                       <p>{analysis.summary || interpretation?.message}</p>
                       <div className="meaning-points">
-                        <div><span className="meaning-index">A</span><div><strong>Risk and confidence are different.</strong><p>Risk score teknik risk işaretlerini, güvenilirlik puanı ise değerlendirmede kullanılan verilerin kalitesini anlatır.</p></div></div>
-                        <div><span className="meaning-index">B</span><div><strong>Infolendirme bulguları tehdit değildir.</strong><p>The absence of IPv6 or a historical scan does not indicate a security vulnerability by itself.</p></div></div>
+                        <div><span className="meaning-index">A</span><div><strong>Risk and confidence are different.</strong><p>The risk score reflects technical risk indicators, while the confidence score describes the quality of the data used in the assessment.</p></div></div>
+                        <div><span className="meaning-index">B</span><div><strong>Informational findings are not threats.</strong><p>The absence of IPv6 or a historical scan does not indicate a security vulnerability by itself.</p></div></div>
                       </div>
                     </section>
                     <section className="trend-section">
@@ -859,7 +859,7 @@ export default function App() {
 
                 {tab === "findings" && (
                   <div className="intelligence-content">
-                    <div className="technical-intro"><div><div className="section-overline">OBSERVED INDICATORS</div><h3>Analysis findings</h3></div><p>Her bulgu, bir kontrol sonucunu açıklar. Info etiketli recordslar altyapı özelliğidir; otomatik olarak tehdit veya güvenlik açığı anlamına gelmez.</p></div>
+                    <div className="technical-intro"><div><div className="section-overline">OBSERVED INDICATORS</div><h3>Analysis findings</h3></div><p>Each finding explains the result of a check. Records labeled Info describe infrastructure characteristics; they are not automatically threats or vulnerabilities.</p></div>
                     {findings.length ? (
                       <div className="finding-stream">
                         {findings.map((finding, index) => {
@@ -875,7 +875,7 @@ export default function App() {
                                   <div><strong>Why am I seeing this result?</strong><p>{guide.why}</p></div>
                                   <div><strong>What should I do?</strong><p>{guide.next}</p></div>
                                 </div>
-                                <details className="technical-details"><summary>Technical details and raw rationale</summary><p>{finding.rationale}</p>{finding.affected.length > 0 && <p>İlgili recordslar: {finding.affected.join(", ")}</p>}</details>
+                                <details className="technical-details"><summary>Technical details and raw rationale</summary><p>{finding.rationale}</p>{finding.affected.length > 0 && <p>Related records: {finding.affected.join(", ")}</p>}</details>
                               </div>
                             </article>
                           );
@@ -887,11 +887,11 @@ export default function App() {
 
                 {tab === "evidence" && (
                   <div className="intelligence-content">
-                    <div className="technical-intro"><div><div className="section-overline">VERIFIABLE SOURCES</div><h3>Evidence and data sources</h3></div><p>Buradaki recordslar, analiz bulgularının hangi gerçek DNS ve internet yönlendirme verilerine dayandığını gösterir.</p></div>
+                    <div className="technical-intro"><div><div className="section-overline">VERIFIABLE SOURCES</div><h3>Evidence and data sources</h3></div><p>These records show which real DNS and internet routing data support the analysis findings.</p></div>
                     {evidence?.source_summary?.length ? (
                       <div className="source-ribbon">
                         {evidence.source_summary.map((source) => (
-                          <div key={source.source_code}><span>{sourceLabel(source.source_code)}</span><strong>{source.evidence_count}</strong><small>{source.entity_count} ilgili records</small><p>{sourceExplanation(source.source_code)}</p></div>
+                          <div key={source.source_code}><span>{sourceLabel(source.source_code)}</span><strong>{source.evidence_count}</strong><small>{source.entity_count} related records</small><p>{sourceExplanation(source.source_code)}</p></div>
                         ))}
                       </div>
                     ) : null}
@@ -916,7 +916,7 @@ export default function App() {
             <div className="empty-orbit"><div className="empty-orbit-inner"><ShieldMark /></div><span className="empty-orbit-point one" /><span className="empty-orbit-point two" /><span className="empty-orbit-point three" /></div>
             <div className="section-overline">YOUR INTELLIGENCE WORKSPACE</div>
             <h2>Every domain tells a story.</h2>
-            <p>Bir alan adı girerek altyapı recordslarını, risk göstergelerini ve doğrulanabilir kanıtları keşfetmeye başlayın.</p>
+            <p>Enter a domain to explore infrastructure records, risk indicators, and verifiable evidence.</p>
             <div className="empty-workspace-steps"><span>01 <b>Enter a domain</b></span><i /><span>02 <b>Analyze real data</b></span><i /><span>03 <b>Explore the results</b></span></div>
           </section>
         )}
@@ -938,9 +938,9 @@ export default function App() {
               </button>
             ))}
           </div>
-        ) : historyError ? <div className="rail-error"><strong>History could not be loaded</strong><p>{historyError}</p></div> : <div className="rail-empty">Henüz recordslı analiz yok.</div>}
+        ) : historyError ? <div className="rail-error"><strong>History could not be loaded</strong><p>{historyError}</p></div> : <div className="rail-empty">No saved analyses yet.</div>}
         <div className="rail-history-foot">Showing the latest 10 analyses.</div>
-        <div className="rail-methodology"><div className="section-overline">SCORING NOTE</div><p>Risk score altyapı göstergelerini, güvenilirlik puanı ise analiz verisinin kalitesini açıklar. İki puan birbirinin yerine geçmez.</p></div>
+        <div className="rail-methodology"><div className="section-overline">SCORING NOTE</div><p>The risk score describes infrastructure indicators, while the confidence score describes analysis data quality. These scores are not interchangeable.</p></div>
       </aside>
     </div>
   );
