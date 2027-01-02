@@ -13,7 +13,7 @@ const sources = new Map([
   ["reputation_history", "Historical comparison"], ["reputation_collection", "Data collection"],
 ]);
 const verdicts = new Map([["malicious", "Malicious"], ["suspicious", "Suspicious"], ["harmless", "Harmless"], ["unknown", "Unknown"]]);
-const categories = new Map([["phishing", "Phishing"], ["malware", "Malicious yazılım"], ["blacklist", "Blacklist"]]);
+const categories = new Map([["phishing", "Phishing"], ["malware", "Malware"], ["blacklist", "Blacklist"]]);
 const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
 function date(value: string) {
   const when = new Date(value);
@@ -49,7 +49,7 @@ function Score({ value, risk = false }: { value: number | null; risk?: boolean }
       <span className="rep-caption">{risk ? "RISK SCORE" : "ANALYSIS CONFIDENCE"}</span>
       <strong>{value === null ? "Not calculated" : <>{number.format(value)} <small>/ 100</small></>}</strong>
       <div className="rep-track" aria-hidden="true">{value !== null && <i style={{ width: value + "%", background: risk ? "var(--warning)" : "var(--cyan)" }} />}</div>
-      <p>{risk ? "High points, daha fazla risk gösterir." : "Indicates data quality. It does not measure whether the address is safe."}</p>
+      <p>{risk ? "A higher score indicates greater risk." : "Indicates data quality. It does not measure whether the address is safe."}</p>
     </div>
   );
 }
@@ -73,7 +73,7 @@ export function Report({
   const shown = result.findings.filter(f => (!level || f.severity === level) &&
     (!source || f.evidence.some(e => e.source === source)));
   return (
-    <section className="rep-report" aria-label="İtibar raporu">
+    <section className="rep-report" aria-label="Reputation report">
       <header className="rep-row">
         <div>
           <div className="rep-caption">REPUTATION REPORT</div>
@@ -90,9 +90,9 @@ export function Report({
         <Score value={result.risk_score} risk />
         <Score value={result.confidence_score} />
         <div className="rep-metric">
-          <div className="rep-caption">BULGU / KANIT</div>
+          <div className="rep-caption">FINDINGS / EVIDENCE</div>
           <strong>{result.findings.length} <small>findings</small> · {items.length} <small>records</small></strong>
-          <p>Yalnızca raporda yer alan evidence recordsları sayılır.</p>
+          <p>Only evidence records included in the report are counted.</p>
         </div>
       </div>
       <section className="rep-history-comparison" aria-label="Historical comparison">
@@ -103,7 +103,7 @@ export function Report({
           <p className="rep-history-muted">This result cannot be compared because it was not saved to history.</p>
         )}
         {!baselineLoading && !baselineError && data.persistence_status === "saved" && baseline?.status === "no_baseline" && (
-          <p className="rep-history-muted">Bu hedef için karşılaştırılabilir önceki bir records yok. Bu analiz başlangıç noktası olabilir.</p>
+          <p className="rep-history-muted">There is no comparable previous record for this target. This analysis may serve as the baseline.</p>
         )}
         {!baselineLoading && !baselineError && baseline?.status === "comparable" && (
           <div className="rep-history-values">
@@ -141,10 +141,10 @@ export function Report({
           </div>
         )}
         {!baselineLoading && baseline?.status === "version_mismatch" && (
-          <p className="rep-history-muted">Önceki records var ancak analiz kuralı veya skor motoru sürümü değişmiş. Farklı sürümler karşılaştırılmadı.</p>
+          <p className="rep-history-muted">A previous record exists, but the analysis rules or scoring engine version has changed. Different versions were not compared.</p>
         )}
         {!baselineLoading && baseline?.status === "insufficient_data" && (
-          <p className="rep-history-muted">Önceki records mevcut ancak iki analiz de başarılı ve yeterli veriyle tamamlanmadığı için skor değişimi hesaplanmadı.</p>
+          <p className="rep-history-muted">A previous record exists, but score change was not calculated because both analyses were not completed successfully with sufficient data.</p>
         )}
       </section>
       <div className="rep-row rep-filters">
@@ -160,7 +160,7 @@ export function Report({
           </select>
         </div>}
       </div>
-      {!shown.length && <p>{result.findings.length ? "Bu filtrelere uyan findings yok." : "Bu analizde bildirilen findings yok."}</p>}
+      {!shown.length && <p>{result.findings.length ? "No findings match these filters." : "No findings were reported in this analysis."}</p>}
       {shown.map((f, index) => {
         const copy = findingText.get(f.code);
         const contribution = f.evidence[0]?.raw?.risk_contribution;
@@ -182,7 +182,7 @@ export function Report({
           </details>
         );
       })}
-      <p className="rep-hint">Low risk veya findings olmaması güvenliği garanti etmez. Kaynak listesi yalnızca gösterilen evidencelara dayanır.</p>
+      <p className="rep-hint">Low risk or the absence of findings does not guarantee safety. The source list is based only on the evidence shown.</p>
     </section>
   );
 }
