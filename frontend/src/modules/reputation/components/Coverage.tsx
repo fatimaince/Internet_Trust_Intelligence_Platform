@@ -7,16 +7,16 @@ export function Coverage() {
   return (
     <section className="rep-coverage">
       <div>
-        <div className="rep-caption">ANALİZ KAPSAMI</div>
-        <h2>Kaynaklar ne bildiriyor?</h2>
-        <p>Hedef türüne ve erişime göre uygun kaynaklar sorgulanır. Raporda her bulgunun dayandığı kanıtları inceleyebilirsiniz.</p>
+        <div className="rep-caption">ANALYSIS COVERAGE</div>
+        <h2>What do the sources report?</h2>
+        <p>Available sources are queried based on the target type and accessibility. You can review the evidence behind each finding in the report.</p>
         <ul>
-          <li><b>Kara liste</b> Bilinen engelleme kayıtları</li>
-          <li><b>Oltalama</b> Kimlik avı göstergeleri</li>
-          <li><b>Zararlı yazılım</b> Dağıtım ve tehdit izleri</li>
+          <li><b>Blacklist</b> Known blocklist records</li>
+          <li><b>Phishing</b> Phishing indicators</li>
+          <li><b>Malware</b> Distribution and threat traces</li>
         </ul>
       </div>
-      <svg viewBox="0 0 440 286" role="img" aria-label="Desteklenen kaynaklar: VirusTotal, URLhaus, OpenPhish, AlienVault OTX, AbuseIPDB">
+      <svg viewBox="0 0 440 286" role="img" aria-label="Supported sources: VirusTotal, URLhaus, OpenPhish, AlienVault OTX, AbuseIPDB">
         <defs>
           <radialGradient id="rep-halo">
             <stop stopColor="#20c7d4" stopOpacity=".22"/><stop offset="1" stopColor="#169fea" stopOpacity="0"/>
