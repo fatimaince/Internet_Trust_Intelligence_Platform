@@ -15,18 +15,18 @@ export function describeError(e: unknown): ErrorDescription {
     case "missing_api_key":
     case "invalid_api_key":
       return { title: "Authentication error", message: e.message,
-        hint: "frontend/.env in API_KEY matches the value in backend/.env, then restart Vite." };
+        hint: "Set API_KEY in frontend/.env to match the value in backend/.env, then restart Vite." };
     case "authentication_not_configured":
       return { title: "API key is not configured on the server", message: e.message, hint: "Add API_KEY to backend/.env and restart the backend." };
     case "database_not_configured":
     case "database_unhealthy":
-      return { title: "Database is not ready", message: e.message, hint: "python -m scripts.verify_setup to verify the setup." };
+      return { title: "Database is not ready", message: e.message, hint: "Run python -m scripts.verify_setup to verify the setup." };
     case "invalid_domain":
     case "validation_error":
       return { title: "Invalid input", message: e.message, hint: null };
     case "too_many_active_analyses":
       return { title: "System is currently busy", message: e.message,
-        hint: e.retryAfterSeconds ? `${e.retryAfterSeconds} saniye sonra tekrar deneyin.` : "Biraz sonra tekrar deneyin." };
+        hint: e.retryAfterSeconds ? `Try again in ${e.retryAfterSeconds} seconds.` : "Please try again shortly." };
     case "analysis_not_found":
       return { title: "Analysis not found", message: e.message, hint: "The link may be incorrect, or the analysis may have been deleted." };
     case "analysis_not_ready":
