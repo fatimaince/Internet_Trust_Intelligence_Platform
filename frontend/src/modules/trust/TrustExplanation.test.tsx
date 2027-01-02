@@ -36,6 +36,12 @@ function scored(risks: Record<Name, number>, trust: Partial<TrustSummary> = {}) 
 
 const RISKS = { domain: 10, infrastructure: 0, behavior: 40, reputation: 80 };
 
+const LOW = { domain: 10, infrastructure: 0, behavior: 20, reputation: 40 };
+
+/** Reputation 80 olduğu için ortalama (32,5) kullanılmaz. */
+const floored = (trust: Partial<TrustSummary> = {}) =>
+  scored(RISKS, { risk_score: 80, trust_score: 20, score_model_version: "1.2.0", ...trust });
+
 /** `missing` modülünün riski yok; kalan üç modülün ortalaması alınır. */
 function provisional(missing: Name) {
   const risk = Math.round(MODULES.filter(name => name !== missing)
@@ -84,10 +90,27 @@ describe("explainTrust", () => {
     ]);
   });
 
-  it("keeps the same shares for version 1.1.0", () => {
-    const result = explainTrust(scored(RISKS, { score_model_version: "1.1.0" }));
-    expect(result.contributions?.map(c => c.points)).toEqual([20, 10, 2.5, 0]);
-    expect(result).toMatchObject({ provisional: false, blockers: [] });
+  it.each(["1.1.0", "1.2.0"])("keeps the same shares for version %s", version => {
+    const result = explainTrust(scored(version === "1.2.0" ? LOW : RISKS, { score_model_version: version }));
+    expect(result.contributions?.map(c => c.points)).toEqual(version === "1.2.0" ? [10, 5, 2.5, 0] : [20, 10, 2.5, 0]);
+    expect(result).toMatchObject({ provisional: false, blockers: [], floorAverage: null });
+  });
+
+  it("reports the average that a serious reputation risk replaced", () => {
+    const result = explainTrust(floored());
+    expect(result).toMatchObject({ contributions: null, floorAverage: 32.5, provisional: false });
+  });
+
+  it.each([
+    ["an older model", { score_model_version: "1.1.0" }],
+    ["a total that is neither the average nor the reputation risk", { risk_score: 70, trust_score: 30 }],
+  ])("does not claim a floor for %s", (_, trust) => {
+    expect(explainTrust(floored(trust))).toMatchObject({ contributions: null, floorAverage: null });
+  });
+
+  it("does not claim a floor below the threshold", () => {
+    const input = scored({ ...LOW, reputation: 59 }, { score_model_version: "1.2.0", risk_score: 59, trust_score: 41 });
+    expect(explainTrust(input).floorAverage).toBeNull();
   });
 
   it("shares a provisional score among the modules that have a risk", () => {
@@ -120,6 +143,24 @@ describe("TrustExplanation", () => {
     expect(items[2].textContent).toContain("+2,5 puan");
     expect(screen.getByText(/100 − 32,5 = 67,5/)).toBeTruthy();
     expect(screen.getByText(/güvenlik garantisi değildir/)).toBeTruthy();
+  });
+
+  it("explains why a serious reputation risk overrides the average", () => {
+    render(<TrustExplanation detail={floored()} />);
+    const note = screen.getByText(/Tehdit kaynakları bu adres için ciddi bir kayıt bildirdi/);
+    expect(note.textContent).toMatch(/ortalaması 32,5/);
+    expect(screen.getByText(/100 − 80 = 20/)).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.queryByText(/katkı payları gösterilemiyor|En büyük pay/)).toBeNull();
+    expect(screen.queryByText(/\+\d/)).toBeNull();
+  });
+
+  it("explains the override in a provisional score too", () => {
+    const input = floored({ score_model_version: "1.2.0-provisional" });
+    input.modules[0] = run("domain", { risk_score: 10, execution_status: "partial", collection_status: "partial", data_quality: "partial" });
+    render(<TrustExplanation detail={input} />);
+    expect(screen.getByRole("heading", { name: "Geçici skor nasıl oluştu?" })).toBeTruthy();
+    expect(screen.getByText(/ciddi bir kayıt bildirdi/)).toBeTruthy();
   });
 
   it("does not name a largest contributor when every risk is zero", () => {

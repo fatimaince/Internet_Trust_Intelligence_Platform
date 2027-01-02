@@ -1,15 +1,18 @@
 
-"""Unified risk and trust scoring policy, version 1.1.0."""
+"""Unified risk and trust scoring policy, version 1.2.0."""
 
 from collections.abc import Sequence
 
 from app.schemas.assessment import AssessmentModuleRun, TrustSummary
 
 
-MODEL_VERSION = "1.1.0"
+MODEL_VERSION = "1.2.0"
 # Kayıtta ve arayüzde geçici skoru tam skordan ayırır; yeni sütun gerektirmez.
 PROVISIONAL_VERSION = f"{MODEL_VERSION}-provisional"
 MIN_USABLE_MODULES = 3
+# Bu değerden itibaren Reputation riski ortalamada eritilmez. Yalnızca Reputation
+# doğrudan tehdit kaydına bakar; örneğin süresi dolmuş sertifika (Domain) tehdit değildir.
+REPUTATION_FLOOR = 60.0
 
 MODULE_WEIGHTS = {
     "domain": 0.25,
@@ -42,7 +45,8 @@ def calculate_trust(
     """Score four complete modules, or give a provisional score from at least three.
 
     A module without a risk is left out, never counted as zero risk. It counts
-    as zero confidence instead.
+    as zero confidence instead. A serious reputation risk is a lower bound for
+    the aggregate risk, so three clean modules cannot average a known threat away.
     """
 
     runs = {run.module: run for run in modules}
@@ -65,6 +69,10 @@ def calculate_trust(
         / total_weight,
         2,
     )
+
+    reputation = usable.get("reputation")
+    if reputation is not None and reputation.risk_score >= REPUTATION_FLOOR:
+        risk_score = max(risk_score, reputation.risk_score)
 
     confidence_score = None
 

@@ -19,7 +19,7 @@ function Blockers({ items, label }: { items: Blocker[]; label: string }) {
 
 function Calculated({ detail }: { detail: AssessmentDetail }) {
   const { trust, modules } = detail;
-  const { contributions: rows, blockers, provisional } = explainTrust(detail);
+  const { contributions: rows, blockers, provisional, floorAverage } = explainTrust(detail);
   const noThreatData = modules.some(item => item.module === "reputation" && item.risk_score === null);
   return (
     <>
@@ -51,7 +51,9 @@ function Calculated({ detail }: { detail: AssessmentDetail }) {
         </>
       ) : (
         <>
-          <p>Bu skor modeli için katkı payları gösterilemiyor. Modüllerin kendi riskleri aşağıda.</p>
+          <p>{floorAverage === null
+            ? "Bu skor modeli için katkı payları gösterilemiyor. Modüllerin kendi riskleri aşağıda."
+            : `Tehdit kaynakları bu adres için ciddi bir kayıt bildirdi. Modüllerin ortalaması ${number(floorAverage)} olurdu, ancak tehdit gizlenmesin diye Reputation riski esas alındı.`}</p>
           <ul>
             {modules.map(item => (
               <li key={item.module_run_id} className="trust-row">
