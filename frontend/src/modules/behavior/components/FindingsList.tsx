@@ -2,15 +2,30 @@ import type { BehaviorReport } from "../types/api";
 import { formatDate } from "../lib/format";
 
 const severityLabels: Record<string, string> = {
-  info: "Bilgi",
+  info: "Info",
   low: "Low",
   medium: "Medium",
   high: "High",
-  critical: "Kritik",
+  critical: "Critical",
 };
 
 const categoryLabels = {
   characteristic: "Observation", anomaly: "Anomaly", indicator: "Indicator", data_quality: "Data quality",
+};
+
+const findingTitles: Record<string, string> = {
+  HTTPS_ENABLED: "HTTPS is enabled",
+  HTTPS_NOT_USED: "HTTPS is not used",
+  HTTPS_REDIRECT_DOWNGRADE: "HTTPS redirect downgraded to HTTP",
+  HSTS_NOT_EFFECTIVE: "HSTS is not enabled",
+  CSP_MISSING: "CSP header is missing",
+};
+const findingRationales: Record<string, string> = {
+  HTTPS_ENABLED: "The response was received over HTTPS.",
+  HTTPS_NOT_USED: "The final response was delivered without encryption.",
+  HTTPS_REDIRECT_DOWNGRADE: "The redirect downgraded the connection from HTTPS to HTTP.",
+  HSTS_NOT_EFFECTIVE: "The response did not provide an effective HSTS policy.",
+  CSP_MISSING: "No CSP HTTP header was found in the response.",
 };
 
 export function FindingsList({ result }: { result: BehaviorReport }) {
@@ -33,7 +48,7 @@ export function FindingsList({ result }: { result: BehaviorReport }) {
                   <span className={`behavior-severity ${finding.severity}`}>{severityLabels[finding.severity] ?? finding.severity}</span>
                   <span>{finding.is_anomaly ? "Anomaly" : categoryLabels[finding.category]}</span><code>{finding.code}</code>
                 </div>
-                <h4>{finding.title}</h4>{"rationale" in finding && <p>{finding.rationale}</p>}
+                <h4>{findingTitles[finding.code] ?? finding.title}</h4>{"rationale" in finding && <p>{findingRationales[finding.code] ?? finding.rationale}</p>}
                 {ref?.evidence_id ? <details>
                   <summary>Saved HTTP evidence</summary>
                   <p>{ref.description} · {formatDate(result.analysis.observed_at)}</p>
@@ -51,7 +66,7 @@ export function FindingsList({ result }: { result: BehaviorReport }) {
             );
           })}
         </div>
-      ) : <p className="behavior-muted">Bu gözlem için kural findingssu üretilmedi.</p>}
+      ) : <p className="behavior-muted">No rule findings were generated for this observation.</p>}
     </section>
   );
 }
