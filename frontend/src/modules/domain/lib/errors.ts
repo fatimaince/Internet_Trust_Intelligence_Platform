@@ -1,11 +1,13 @@
 export function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
+  const raw = error instanceof Error
+    ? error.message
+    : typeof error === "string"
+      ? error
+      : "";
 
-  if (typeof error === "string") {
-    return error;
+  if (!raw) return "An unexpected error occurred.";
+  if (/[ğüşöçıİĞÜŞÖÇ]/.test(raw)) {
+    return "The request could not be completed. Check the target and try again.";
   }
-
-  return "Beklenmeyen bir hata oluştu.";
+  return raw;
 }

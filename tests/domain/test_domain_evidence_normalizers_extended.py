@@ -80,6 +80,7 @@ def test_build_dns_raw_all_supported_record_types():
         "NS": ["ns1.example.com"],
         "MX": ["mail.example.com"],
         "TXT": ["v=spf1 -all"],
+        "DS": ["12345 13 2 ABCDEF"],
         "UNKNOWN": ["ignored"],
     }
 
@@ -91,6 +92,7 @@ def test_build_dns_raw_all_supported_record_types():
         "NS": ["ns1.example.com"],
         "MX": ["mail.example.com"],
         "TXT": ["v=spf1 -all"],
+        "DS": ["12345 13 2 ABCDEF"],
     }
 
     assert "UNKNOWN" not in result
@@ -122,12 +124,12 @@ def test_build_dns_raw_limits_records_per_type():
             f"{record_type}-{index}"
             for index in range(MAX_DNS_RECORDS_PER_TYPE + 5)
         ]
-        for record_type in ("A", "AAAA", "NS", "MX", "TXT")
+        for record_type in ("A", "AAAA", "NS", "MX", "TXT", "DS")
     }
 
     result = build_dns_raw(dns_data)
 
-    for record_type in ("A", "AAAA", "NS", "MX", "TXT"):
+    for record_type in ("A", "AAAA", "NS", "MX", "TXT", "DS"):
         assert len(result[record_type]) == MAX_DNS_RECORDS_PER_TYPE
 
     assert result["_omitted_records"] == {
@@ -136,6 +138,7 @@ def test_build_dns_raw_limits_records_per_type():
         "NS": 5,
         "MX": 5,
         "TXT": 5,
+        "DS": 5,
     }
 
 

@@ -150,7 +150,7 @@ class TestDomainAnomalyProduction:
             "features": features,
         })
 
-        assert result["anomaly_count"] == 7
+        assert result["anomaly_count"] == 5
         assert result["has_anomalies"] is True
         assert result["anomaly_score"] > 0
 

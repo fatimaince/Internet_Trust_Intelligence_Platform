@@ -79,24 +79,27 @@
   width: min(1320px, calc(100% - 64px));
   max-width: 1320px;
   margin: 0 auto;
-  padding: 18px 0 36px;
+  padding: 0 0 30px;
   box-sizing: border-box;
 }
 
 .domain-hero {
-  min-height: 340px;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr);
   align-items: center;
-  gap: 22px;
+  gap: 18px;
   position: relative;
   overflow: hidden;
+  padding: 0;
+  margin-top: 0;
 }
 
 .domain-hero-content {
   position: relative;
   z-index: 2;
   max-width: 680px;
+  min-width: 0;
 }
 
 .domain-eyebrow {
@@ -125,11 +128,11 @@
 
 .domain-home h1 {
   max-width: 720px;
-  margin: 20px 0 14px;
+  margin: 12px 0 10px;
   color: #f0f5ff;
-  font-size: clamp(40px, 4.5vw, 56px);
+  font-size: clamp(32px, 3.4vw, 42px);
   font-weight: 650;
-  line-height: 1.1;
+  line-height: 1.12;
   letter-spacing: -.045em;
 }
 
@@ -139,9 +142,10 @@
 
 .domain-description {
   max-width: 540px;
+  margin: 0 0 16px;
   color: #a5b7d0;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.65;
 }
 
 /* SEARCH */
@@ -149,14 +153,14 @@
 .domain-search {
   display: flex;
   align-items: stretch;
-  gap: 9px;
+  gap: 8px;
   width: min(610px, 100%);
-  margin-top: 23px;
-  padding: 6px;
+  margin-top: 18px;
+  padding: 5px;
   background: rgba(17, 36, 59, .88);
   border: 1px solid rgba(125, 177, 224, .24);
   border-radius: 12px;
-  box-shadow: 0 10px 36px rgba(0, 0, 0, .15);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .14);
 }
 
 .domain-search-input {
@@ -222,9 +226,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  min-width: 150px;
-  padding: 12px 16px;
+  gap: 10px;
+  min-width: 135px;
+  padding: 10px 14px;
   color: #fff;
   background: linear-gradient(135deg, #1675b9, #1689c6);
   border: 1px solid rgba(112, 204, 255, .2);
@@ -311,12 +315,13 @@
 /* NETWORK VISUAL */
 
 .domain-hero-visual {
-  min-height: 320px;
+  min-height: 270px;
   position: relative;
   display: grid;
   place-items: center;
   isolation: isolate;
-  transform: scale(.84);
+  transform: scale(.80);
+  transform-origin: center;
 }
 
 .domain-orbit {
@@ -426,7 +431,7 @@
 /* CAPABILITY CARDS */
 
 .domain-capabilities-section {
-  padding: 34px 0 38px;
+  padding: 26px 0 30px;
   border-top: 1px solid rgba(145, 181, 220, .12);
 }
 
@@ -466,13 +471,13 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .domain-capability-card {
-  min-height: 185px;
-  height: 100%;
-  padding: 18px;
+  min-height: 160px;
+  height: auto;
+  padding: 16px;
   position: relative;
   overflow: hidden;
   background: linear-gradient(145deg, rgba(20, 44, 70, .92), rgba(11, 27, 47, .92));
@@ -679,24 +684,25 @@
   color: #70c9ef;
 }
 
-/* RESPONSIVE */
+/* RESPONSIVE — HOME PAGE */
 
 @media (max-width: 900px) {
   .domain-home {
-    width: min(100% - 48px, 1320px);
+    width: calc(100% - 48px);
   }
 
   .domain-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(220px, .7fr);
-    min-height: 320px;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, .7fr);
+    gap: 12px;
   }
 
   .domain-home h1 {
-    font-size: clamp(36px, 5vw, 48px);
+    font-size: clamp(34px, 4.5vw, 44px);
   }
 
   .domain-hero-visual {
-    min-height: 260px;
+    min-height: 240px;
+    transform: scale(.76);
   }
 
   .domain-capabilities {
@@ -704,51 +710,58 @@
   }
 
   .domain-section-heading {
-    align-items: start;
+    align-items: flex-start;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 }
 
 @media (max-width: 600px) {
   .domain-home {
-    width: min(100% - 36px, 1320px);
-    padding-top: 28px;
-    padding-bottom: 30px;
+    width: calc(100% - 32px);
+    padding: 18px 0 26px;
   }
 
   .domain-hero {
     grid-template-columns: 1fr;
     min-height: auto;
-    gap: 8px;
+    padding-top: 8px;
+    gap: 4px;
   }
 
   .domain-home h1 {
-    font-size: clamp(34px, 9vw, 44px);
+    font-size: clamp(34px, 9vw, 42px);
+    margin: 12px 0 10px;
+  }
+
+  .domain-description {
+    font-size: 12px;
+    margin-bottom: 12px;
   }
 
   .domain-hero-visual {
-    min-height: 250px;
-    transform: scale(.8);
+    min-height: 220px;
+    transform: scale(.76);
   }
 
   .domain-search {
     flex-direction: column;
     gap: 6px;
+    margin-top: 14px;
   }
 
   .domain-search .domain-submit {
     width: 100%;
-    min-height: 46px;
+    min-height: 44px;
   }
 
   .domain-search-meta {
-    align-items: start;
+    align-items: flex-start;
     flex-direction: column;
   }
 
   .domain-capabilities-section {
-    padding: 30px 0;
+    padding: 24px 0;
   }
 
   .domain-capabilities {
@@ -756,18 +769,14 @@
   }
 
   .domain-capability-card {
-    min-height: 155px;
+    min-height: 0;
+    padding: 16px;
   }
 
   .domain-bottom-panel {
-    align-items: start;
+    align-items: flex-start;
     flex-direction: column;
-    padding: 22px;
-  }
-
-  .domain-bottom-mark {
-    width: 85px;
-    height: 85px;
+    padding: 20px;
   }
 
   .domain-home-footer {
@@ -779,7 +788,8 @@
   }
 
   .domain-workspace-bar {
-    flex-wrap: wrap;
+    min-height: 48px;
+    padding: 8px 14px;
   }
 }
 
@@ -1991,3 +2001,4783 @@
 /* Üstteki üç rapor kutusu aynı yükseklikte olsun. */
 .domain-app .domain-security-report-grid { align-items: stretch !important; }
 .domain-app .domain-security-report-grid > article { align-self: stretch !important; height: auto !important; }
+
+
+/* ==========================================
+   DOMAIN REPORT - SIMPLE EXECUTIVE LAYOUT
+   ========================================== */
+
+.domain-report-simple {
+  gap: 0;
+}
+
+.domain-report-simple .domain-report-header {
+  margin-bottom: 14px;
+}
+
+.domain-report-simple .domain-security-score-grid {
+  margin-bottom: 14px;
+}
+
+.domain-simple-overview,
+.domain-simple-findings,
+.domain-simple-details {
+  min-width: 0;
+  margin-bottom: 14px;
+  padding: 20px;
+  border: 1px solid rgba(43, 159, 199, .28);
+  border-radius: 15px;
+  background: linear-gradient(155deg, #0d2940, #0b2035);
+}
+
+.domain-simple-overview-heading,
+.domain-simple-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.domain-simple-overview-heading h2,
+.domain-simple-section-heading h2 {
+  margin: 7px 0 0;
+  color: #f0f6ff;
+  font-size: 18px;
+}
+
+.domain-simple-completed {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #4ce0b5;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.domain-simple-summary {
+  max-width: 850px;
+  margin: 15px 0;
+  color: #b8cbdc;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.domain-simple-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid rgba(130, 177, 205, .14);
+}
+
+.domain-simple-stats > div {
+  display: grid;
+  gap: 7px;
+  padding: 15px 14px 2px 0;
+}
+
+.domain-simple-stats > div + div {
+  padding-left: 16px;
+  border-left: 1px solid rgba(130, 177, 205, .14);
+}
+
+.domain-simple-stats span {
+  color: #91abc2;
+  font-size: 10px;
+}
+
+.domain-simple-stats strong {
+  color: #edf6ff;
+  font-size: 21px;
+}
+
+.domain-simple-stats strong.has-risk {
+  color: #ffad79;
+}
+
+.domain-simple-section-heading {
+  margin-bottom: 15px;
+}
+
+.domain-simple-findings .findings-workspace {
+  margin-top: 0;
+}
+
+.domain-simple-no-findings {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid rgba(62, 224, 179, .2);
+  border-radius: 11px;
+  background: rgba(22, 181, 139, .08);
+}
+
+.domain-simple-no-findings > span {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(62, 224, 179, .13);
+  color: #4ce0b5;
+  font-size: 20px;
+}
+
+.domain-simple-no-findings strong {
+  color: #eaf6ff;
+  font-size: 13px;
+}
+
+.domain-simple-no-findings p {
+  margin: 5px 0 0;
+  color: #a8bfd2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.domain-simple-details {
+  padding: 0;
+  overflow: hidden;
+}
+
+.domain-simple-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 18px 20px;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.domain-simple-toggle > span:first-child {
+  display: grid;
+  gap: 6px;
+}
+
+.domain-simple-toggle strong {
+  color: #eaf4ff;
+  font-size: 14px;
+}
+
+.domain-simple-toggle small {
+  color: #91abc2;
+  font-size: 10px;
+}
+
+.domain-simple-chevron {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(70, 177, 210, .25);
+  border-radius: 8px;
+  color: #64d7e8;
+  font-size: 19px;
+}
+
+.domain-simple-toggle:hover,
+.domain-simple-evidence-toggle:hover {
+  background: rgba(50, 160, 190, .07);
+}
+
+.domain-simple-details-content {
+  display: grid;
+  gap: 14px;
+  padding: 0 18px 18px;
+}
+
+.domain-simple-details-content > * {
+  min-width: 0;
+}
+
+.domain-simple-evidence {
+  padding: 13px;
+  border: 1px solid rgba(93, 151, 187, .22);
+  border-radius: 11px;
+  background: rgba(4, 18, 31, .35);
+}
+
+.domain-simple-evidence-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  padding: 5px;
+  color: #eaf4ff;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.domain-simple-evidence-toggle strong {
+  margin-right: auto;
+  font-size: 12px;
+}
+
+.domain-simple-evidence-toggle span {
+  color: #91abc2;
+  font-size: 10px;
+}
+
+.domain-simple-empty-evidence {
+  margin: 12px 5px 4px;
+  color: #91abc2;
+  font-size: 11px;
+}
+
+@media (max-width: 800px) {
+  .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .domain-simple-stats > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .domain-simple-stats > div:nth-child(n + 3) {
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .domain-simple-overview,
+  .domain-simple-findings {
+    padding: 15px;
+  }
+
+  .domain-simple-stats > div {
+    padding-right: 8px;
+  }
+
+  .domain-simple-stats > div + div {
+    padding-left: 10px;
+  }
+
+  .domain-simple-stats span {
+    font-size: 9px;
+  }
+
+  .domain-simple-stats strong {
+    font-size: 18px;
+  }
+
+  .domain-simple-toggle {
+    padding: 15px;
+  }
+}
+/* ==========================================
+   DOMAIN REPORT - COMPACT REFINEMENT
+   ========================================== */
+
+/* Üst geri okunun bulunduğu çubuk */
+.domain-workspace-bar,
+.domain-header {
+  min-height: 48px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* Raporun genel genişliği ve üst boşluğu */
+.domain-report-simple {
+  padding-top: 12px;
+  padding-bottom: 28px;
+}
+
+/* Domain başlık alanı */
+.domain-report-simple .domain-report-header {
+  padding: 14px 18px;
+  gap: 14px;
+  border-radius: 13px;
+}
+
+.domain-report-simple .domain-report-globe {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  border-radius: 11px;
+  font-size: 22px;
+}
+
+.domain-report-simple .domain-report-domain {
+  font-size: clamp(21px, 1.8vw, 27px);
+}
+
+.domain-report-simple .domain-report-subtitle {
+  margin-top: 4px;
+  font-size: 10px;
+}
+
+.domain-report-simple .domain-report-eyebrow {
+  font-size: 9px;
+}
+
+/* Skor kartları */
+.domain-report-simple .domain-report-score-grid {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.domain-report-simple .domain-report-score-card {
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 12px;
+}
+
+.domain-report-simple .domain-report-score-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.domain-report-simple .domain-report-score-value {
+  font-size: 25px;
+}
+
+.domain-report-simple .domain-report-score-track {
+  height: 5px;
+  margin-top: 8px;
+}
+
+.domain-report-simple .domain-report-score-note {
+  font-size: 9px;
+}
+
+/* Security Overview */
+.domain-report-simple .domain-simple-overview,
+.domain-report-simple .domain-simple-findings {
+  margin-bottom: 10px;
+  padding: 15px 17px;
+  border-radius: 12px;
+}
+
+.domain-report-simple .domain-simple-overview-heading h2,
+.domain-report-simple .domain-simple-section-heading h2 {
+  font-size: 15px;
+}
+
+.domain-report-simple .domain-simple-summary {
+  margin: 10px 0;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.domain-report-simple .domain-simple-stats > div {
+  padding-top: 10px;
+}
+
+.domain-report-simple .domain-simple-stats strong {
+  font-size: 17px;
+}
+
+/* Findings workspace - daha az yüksek */
+.domain-report-simple .findings-workspace-header {
+  padding: 15px 18px;
+}
+
+.domain-report-simple .findings-workspace-header h2 {
+  margin: 5px 0;
+  font-size: 17px;
+}
+
+.domain-report-simple .findings-workspace-header p {
+  font-size: 11px;
+}
+
+.domain-report-simple .findings-workspace-body {
+  min-height: 380px;
+}
+
+.domain-report-simple .findings-browser {
+  padding: 14px;
+}
+
+/* Teknik detaylar */
+.domain-report-simple .domain-simple-details {
+  margin-bottom: 10px;
+  border-radius: 12px;
+}
+
+.domain-report-simple .domain-simple-toggle {
+  padding: 13px 17px;
+}
+
+.domain-report-simple .domain-simple-details-content {
+  padding: 0 14px 14px;
+  gap: 10px;
+}
+
+/* Mobil */
+@media (max-width: 700px) {
+  .domain-report-simple .domain-report-header {
+    padding: 12px;
+  }
+
+  .domain-report-simple .domain-report-score-card {
+    padding: 12px;
+  }
+
+  .domain-report-simple .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .domain-report-simple .findings-workspace-body {
+    min-height: 0;
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================
+   DOMAIN REPORT — FINAL SPACING & ALIGNMENT
+   Preserve existing visual identity
+   ========================================== */
+
+/* Üst geri dönüş çubuğu */
+.domain-workspace-bar,
+.domain-header {
+  min-height: 46px !important;
+  height: 46px;
+  padding: 5px 28px !important;
+  gap: 12px;
+}
+
+.domain-workspace-bar button,
+.domain-header button {
+  width: 34px;
+  height: 34px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Ana rapor */
+.domain-report-simple {
+  width: min(1480px, calc(100% - 56px));
+  min-height: 0;
+  padding: 14px 0 28px !important;
+  gap: 0;
+}
+
+/* Domain başlık kartı */
+.domain-report-simple .domain-report-header {
+  min-height: 104px;
+  padding: 15px 20px !important;
+  margin-bottom: 12px;
+  gap: 18px;
+  border-radius: 14px;
+}
+
+.domain-report-simple .domain-report-identity {
+  gap: 13px;
+}
+
+.domain-report-simple .domain-report-globe {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  border-radius: 11px;
+  font-size: 23px;
+}
+
+.domain-report-simple .domain-report-domain {
+  font-size: clamp(22px, 1.8vw, 27px) !important;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.domain-report-simple .domain-report-eyebrow {
+  margin-bottom: 4px;
+  font-size: 9px;
+}
+
+.domain-report-simple .domain-report-subtitle {
+  margin-top: 4px;
+  font-size: 10px;
+}
+
+/* Skor kartları */
+.domain-report-simple .domain-report-score-grid {
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.domain-report-simple .domain-report-score-card {
+  min-height: 112px;
+  padding: 13px 16px;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 12px;
+  border-radius: 12px;
+}
+
+.domain-report-simple .domain-report-score-icon {
+  width: 42px;
+  height: 42px;
+  font-size: 20px;
+}
+
+.domain-report-simple .domain-report-score-value {
+  margin-top: 3px;
+  font-size: 26px;
+}
+
+.domain-report-simple .domain-report-score-track {
+  height: 5px;
+  margin-top: 8px;
+}
+
+/* Overview */
+.domain-report-simple .domain-simple-overview {
+  margin-bottom: 12px;
+  padding: 16px 18px;
+  border-radius: 13px;
+}
+
+.domain-report-simple .domain-simple-overview-heading h2 {
+  font-size: 16px;
+}
+
+.domain-report-simple .domain-simple-summary {
+  margin: 10px 0 13px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.domain-report-simple .domain-simple-stats > div {
+  padding-top: 11px;
+}
+
+.domain-report-simple .domain-simple-stats strong {
+  font-size: 18px;
+}
+
+/* Findings alanı */
+.domain-report-simple .domain-simple-findings {
+  margin-bottom: 12px;
+  padding: 16px 18px;
+  border-radius: 13px;
+}
+
+.domain-report-simple .domain-simple-section-heading {
+  margin-bottom: 12px;
+}
+
+.domain-report-simple .domain-simple-section-heading h2 {
+  font-size: 16px;
+}
+
+.domain-report-simple .findings-workspace {
+  border-radius: 12px;
+}
+
+.domain-report-simple .findings-workspace-header {
+  padding: 14px 17px;
+}
+
+.domain-report-simple .findings-workspace-header h2 {
+  font-size: 16px;
+}
+
+.domain-report-simple .findings-workspace-header p {
+  font-size: 11px;
+}
+
+.domain-report-simple .findings-workspace-body {
+  min-height: 340px;
+  grid-template-columns: minmax(240px, 31%) minmax(0, 1fr);
+}
+
+.domain-report-simple .findings-browser {
+  padding: 14px;
+}
+
+.domain-report-simple .finding-list-item {
+  min-height: 58px;
+  padding: 9px 11px;
+}
+
+.domain-report-simple .finding-detail-panel {
+  padding: 18px;
+}
+
+.domain-report-simple .finding-detail-header {
+  margin-bottom: 13px;
+}
+
+.domain-report-simple .finding-detail-header h2 {
+  margin: 7px 0 5px;
+  font-size: 19px;
+}
+
+.domain-report-simple .finding-detail-header p {
+  font-size: 11px;
+}
+
+/* Teknik detaylar */
+.domain-report-simple .domain-simple-details {
+  border-radius: 12px;
+}
+
+.domain-report-simple .domain-simple-toggle {
+  padding: 13px 17px;
+}
+
+.domain-report-simple .domain-simple-details-content {
+  padding: 0 14px 14px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .domain-report-simple {
+    width: calc(100% - 32px);
+  }
+
+  .domain-report-simple .findings-workspace-body {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .domain-workspace-bar,
+  .domain-header {
+    padding-inline: 14px !important;
+  }
+
+  .domain-report-simple {
+    width: calc(100% - 24px);
+  }
+
+  .domain-report-simple .domain-report-header {
+    min-height: 0;
+    padding: 13px !important;
+  }
+
+  .domain-report-simple .domain-report-score-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .domain-report-simple .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Compact back navigation — keep the arrow and bring the hero closer */
+
+.domain-workspace > .domain-workspace-bar {
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 0 24px !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  border-bottom: 1px solid rgba(160, 190, 230, 0.10);
+}
+
+/* Reduce the large gap below the back button to a subtle breathing space. */
+.domain-workspace > .domain-app > .domain-home {
+  margin-top: -78px !important;
+  padding-top: 0 !important;
+}
+
+.domain-workspace > .domain-app > .domain-home > .domain-hero {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+.domain-workspace > .domain-workspace-bar .domain-workspace-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.domain-workspace > .domain-workspace-bar .domain-workspace-title {
+  color: #75cfff;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+}
+
+@media (max-width: 600px) {
+  .domain-workspace > .domain-workspace-bar {
+    padding: 0 14px;
+  }
+}
+
+
+/* Final home-page refinements */
+.domain-search-meta > span:last-child {
+  display: none !important;
+}
+
+.domain-hero {
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.domain-hero-visual {
+  min-height: 230px !important;
+}
+
+.domain-capabilities-section {
+  padding-top: 16px !important;
+  padding-bottom: 20px !important;
+}
+
+/* Do not pull the home page upward with a negative margin. */
+.domain-workspace > .domain-app > .domain-home {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+
+/* Remove the redundant helper text below the domain search field */
+.domain-search-meta {
+  display: none !important;
+}
+
+
+/* Tighten the bottom of the Domain Intelligence home page */
+.domain-workspace > .domain-app,
+.domain-workspace > .domain-app > .domain-home {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.domain-workspace > .domain-app > .domain-home {
+  padding-bottom: 8px !important;
+}
+
+.domain-workspace .domain-capabilities-section {
+  padding-top: 12px !important;
+  padding-bottom: 8px !important;
+}
+
+.domain-workspace .domain-section-heading {
+  margin-bottom: 12px !important;
+}
+
+.domain-workspace .domain-home-footer {
+  margin-top: 10px !important;
+  padding-top: 10px !important;
+  padding-bottom: 0 !important;
+}
+
+
+/* Final visual polish: headline scale and horizontal overflow */
+.domain-workspace,
+.domain-workspace > .domain-app,
+.domain-workspace > .domain-app > .domain-home {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.domain-workspace .domain-home h1 {
+  font-size: clamp(34px, 3.6vw, 44px) !important;
+  line-height: 1.13;
+}
+
+.domain-workspace .domain-hero,
+.domain-workspace .domain-capabilities-section,
+.domain-workspace .domain-home-footer {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.domain-workspace .domain-hero-visual {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .domain-workspace .domain-home {
+    width: calc(100% - 40px);
+  }
+}
+
+@media (max-width: 600px) {
+  .domain-workspace .domain-home {
+    width: calc(100% - 28px);
+  }
+}
+
+
+/* Remove only the unnecessary empty space at the bottom of the page */
+.domain-workspace,
+.domain-workspace > .domain-app,
+.domain-workspace .domain-home {
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+.domain-workspace .domain-home {
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.domain-workspace .domain-home-footer {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+
+/* Bottom gap fix: let the Domain workspace end with its actual content */
+.domain-workspace {
+  min-height: unset !important;
+  height: fit-content !important;
+  padding-bottom: 0 !important;
+}
+
+.domain-workspace > .domain-app {
+  min-height: unset !important;
+  height: auto !important;
+  padding-bottom: 0 !important;
+}
+
+.domain-workspace > .domain-app > .domain-home {
+  min-height: unset !important;
+  height: auto !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.domain-workspace .domain-home-footer {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+
+/* Make the four Intelligence Layers cards visibly larger */
+.domain-workspace .domain-capabilities-section .domain-capabilities {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  align-items: stretch !important;
+}
+
+.domain-workspace .domain-capabilities-section .domain-capabilities > .domain-capability-card {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  min-height: 210px !important;
+  padding: 22px !important;
+}
+
+.domain-workspace .domain-capabilities-section .domain-capability-card .domain-capability-icon {
+  width: 38px !important;
+  height: 38px !important;
+  font-size: 19px !important;
+}
+
+.domain-workspace .domain-capabilities-section .domain-capability-card .domain-capability-code {
+  margin-top: 20px !important;
+}
+
+.domain-workspace .domain-capabilities-section .domain-capability-card h3 {
+  font-size: 14px !important;
+  margin: 9px 0 !important;
+}
+
+.domain-workspace .domain-capabilities-section .domain-capability-card p {
+  font-size: 11px !important;
+  line-height: 1.65 !important;
+}
+
+@media (max-width: 900px) {
+  .domain-workspace .domain-capabilities-section .domain-capabilities {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .domain-workspace .domain-capabilities-section .domain-capabilities {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
+/* DOMAIN ANALYSIS — polished loading state */
+.domain-analysis-loading {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100% - 48px, 760px);
+  min-height: 390px;
+  margin: 34px auto;
+  padding: 42px 28px;
+  overflow: hidden;
+  isolation: isolate;
+  text-align: center;
+  color: #eaf2ff;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(38, 160, 190, .14), transparent 34%),
+    linear-gradient(145deg, rgba(15, 34, 57, .94), rgba(8, 20, 37, .96));
+  border: 1px solid rgba(92, 190, 220, .22);
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(190, 230, 255, .04);
+}
+
+.domain-analysis-loading::before,
+.domain-analysis-loading::after {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  z-index: -1;
+  border: 1px solid rgba(93, 184, 220, .07);
+  border-radius: 13px;
+  pointer-events: none;
+}
+
+.domain-analysis-loading::after {
+  inset: auto -15% 42% -15%;
+  height: 1px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, rgba(79, 211, 203, .16), transparent);
+}
+
+.domain-loading-content {
+  width: min(100%, 500px);
+  display: grid;
+  justify-items: center;
+}
+
+.domain-loading-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(79, 213, 205, .34);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(42, 151, 178, .2), rgba(12, 34, 57, .4) 68%);
+  box-shadow: 0 0 38px rgba(48, 191, 197, .12), inset 0 0 25px rgba(72, 197, 210, .08);
+}
+
+.domain-loading-emblem::before,
+.domain-loading-emblem::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border: 1px solid rgba(91, 197, 224, .2);
+  border-radius: 50%;
+  animation: domain-loading-pulse 2.4s ease-out infinite;
+}
+
+.domain-loading-emblem::after {
+  inset: -19px;
+  animation-delay: 1.2s;
+}
+
+.domain-loading-core {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  color: #a7fff1;
+  background: linear-gradient(145deg, rgba(34, 121, 151, .48), rgba(13, 44, 69, .8));
+  border: 1px solid rgba(112, 229, 220, .42);
+  border-radius: 17px;
+  box-shadow: 0 0 24px rgba(61, 207, 198, .18);
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.domain-loading-orbit {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid transparent;
+  border-top-color: #5ce0d0;
+  border-right-color: rgba(96, 183, 239, .5);
+  border-radius: 50%;
+  animation: domain-loading-spin 2.8s linear infinite;
+}
+
+.domain-loading-orbit::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  background: #78e8df;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #55dccc;
+}
+
+.domain-loading-kicker {
+  margin: 0 0 10px;
+  color: #69dccc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+
+.domain-loading-title {
+  margin: 0;
+  color: #f0f6ff;
+  font-size: clamp(25px, 3vw, 32px);
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+
+.domain-loading-description {
+  max-width: 430px;
+  margin: 11px 0 24px;
+  color: #91a8c2;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.domain-loading-track {
+  position: relative;
+  width: min(100%, 390px);
+  height: 4px;
+  overflow: hidden;
+  background: rgba(122, 164, 194, .16);
+  border-radius: 99px;
+}
+
+.domain-loading-track::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -35%;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #55dccc, #78baff, transparent);
+  border-radius: inherit;
+  animation: domain-loading-sweep 1.65s ease-in-out infinite;
+}
+
+.domain-loading-footnote {
+  margin: 13px 0 0;
+  color: #6f89a5;
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+
+.domain-loading-signals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 25px;
+}
+
+.domain-loading-signal {
+  padding: 7px 10px;
+  color: #9bb5cb;
+  background: rgba(64, 121, 151, .1);
+  border: 1px solid rgba(104, 173, 202, .14);
+  border-radius: 7px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+@keyframes domain-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes domain-loading-pulse {
+  0% { transform: scale(.88); opacity: .65; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+
+@keyframes domain-loading-sweep {
+  0% { left: -35%; }
+  100% { left: 100%; }
+}
+
+@media (max-width: 600px) {
+  .domain-analysis-loading {
+    width: calc(100% - 28px);
+    min-height: 340px;
+    margin: 20px auto;
+    padding: 34px 18px;
+  }
+
+  .domain-loading-signals {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .domain-loading-emblem::before,
+  .domain-loading-emblem::after,
+  .domain-loading-orbit,
+  .domain-loading-track::before {
+    animation: none;
+  }
+}
+
+
+/* Analysis report: align Risk and Confidence cards with the report grid */
+.domain-report-score-grid.domain-security-score-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  justify-content: stretch !important;
+  gap: 16px !important;
+  width: 100% !important;
+  margin: 0 0 14px !important;
+  box-sizing: border-box;
+}
+
+.domain-report-score-grid.domain-security-score-grid .domain-report-score-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 155px !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 760px) {
+  .domain-report-score-grid.domain-security-score-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+
+/* Collected Domain Data — resilient layout for dense live results */
+.domain-collected-data {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 20px;
+  background: #0d2238;
+  border: 1px solid rgba(56, 189, 248, .22);
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.domain-collected-data > h2 {
+  margin: 0 0 16px;
+  color: #5fd9ee;
+  font-size: 12px;
+  letter-spacing: .12em;
+}
+
+.domain-collected-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.domain-collected-card {
+  min-width: 0;
+  padding: 16px;
+  color: #e6f1fb;
+  background: rgba(8, 28, 48, .75);
+  border: 1px solid rgba(56, 189, 248, .16);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.domain-collected-card h3 {
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, .16);
+  color: #e6f1fb;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.domain-collected-row {
+  display: grid;
+  grid-template-columns: minmax(58px, .72fr) minmax(0, 1.28fr);
+  align-items: start;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(148, 163, 184, .12);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.domain-collected-row:first-of-type {
+  border-top: 0;
+}
+
+.domain-collected-label {
+  min-width: 0;
+  color: #8fa9c4;
+}
+
+.domain-collected-value {
+  min-width: 0;
+  color: #dce9f7;
+  text-align: right;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+
+.domain-collected-card--ct .domain-collected-list {
+  max-height: 330px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(83, 190, 211, .45) rgba(8, 28, 48, .3);
+}
+
+.domain-collected-card--ct .domain-collected-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.domain-collected-card--ct .domain-collected-list::-webkit-scrollbar-thumb {
+  background: rgba(83, 190, 211, .45);
+  border-radius: 99px;
+}
+
+.domain-collected-card--ct .domain-collected-row {
+  grid-template-columns: minmax(72px, .7fr) minmax(0, 1.3fr);
+}
+
+.domain-collected-warning {
+  margin: 0;
+  color: #f5c542;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1100px) {
+  .domain-collected-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .domain-collected-data {
+    padding: 14px;
+  }
+
+  .domain-collected-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* Final technical-details refinement — English UI */
+.domain-collected-data {
+  padding: 18px !important;
+}
+
+.domain-collected-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  gap: 14px !important;
+}
+
+.domain-collected-card {
+  min-width: 0 !important;
+  height: auto !important;
+  padding: 16px !important;
+  align-self: start !important;
+}
+
+.domain-collected-card h3 {
+  min-height: 38px;
+  margin-bottom: 8px !important;
+  padding-bottom: 10px !important;
+  display: flex;
+  align-items: center;
+}
+
+.domain-collected-row {
+  grid-template-columns: minmax(48px, 0.62fr) minmax(0, 1.38fr) !important;
+  gap: 10px !important;
+  padding: 9px 0 !important;
+}
+
+.domain-collected-label {
+  white-space: nowrap;
+}
+
+.domain-collected-value {
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+  hyphens: manual;
+  text-align: right;
+  line-height: 1.5;
+}
+
+/* Keep long CT history scrollable inside its own card */
+.domain-collected-card--ct .domain-collected-list {
+  max-height: 286px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+  padding-right: 7px !important;
+}
+
+.domain-collected-card--ct .domain-collected-row {
+  grid-template-columns: minmax(68px, 0.7fr) minmax(0, 1.3fr) !important;
+}
+
+/* Evidence records: compact while collapsed, readable when expanded */
+.domain-simple-details {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, .2);
+  border-radius: 13px;
+  background: rgba(7, 26, 44, .62);
+}
+
+.domain-simple-toggle {
+  min-height: 58px;
+  padding: 14px 18px !important;
+}
+
+.domain-simple-toggle strong {
+  letter-spacing: -.01em;
+}
+
+.domain-simple-details-content {
+  padding: 0 16px 16px !important;
+  gap: 10px !important;
+}
+
+.domain-simple-evidence {
+  min-width: 0;
+  padding: 12px !important;
+}
+
+.domain-simple-evidence-toggle {
+  min-height: 34px;
+  flex-wrap: wrap;
+}
+
+.domain-simple-evidence-toggle strong {
+  color: #eaf4ff;
+}
+
+.domain-simple-evidence-toggle span {
+  white-space: nowrap;
+}
+
+.domain-simple-empty-evidence {
+  line-height: 1.6;
+}
+
+@media (max-width: 1100px) {
+  .domain-collected-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .domain-collected-data {
+    padding: 14px !important;
+  }
+
+  .domain-collected-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .domain-collected-card h3 {
+    min-height: 0;
+  }
+
+  .domain-collected-row {
+    grid-template-columns: minmax(58px, .7fr) minmax(0, 1.3fr) !important;
+  }
+}
+
+
+/* Minimal report refinement: remove decorative noise, preserve information */
+.domain-report-header,
+.domain-report-score-card,
+.domain-simple-overview,
+.domain-simple-findings,
+.domain-simple-details,
+.domain-collected-data,
+.domain-collected-card,
+.domain-simple-evidence {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.domain-report-header::before,
+.domain-report-header::after,
+.domain-report-score-card::before,
+.domain-report-score-card::after,
+.domain-simple-overview::before,
+.domain-simple-overview::after,
+.domain-simple-findings::before,
+.domain-simple-findings::after {
+  display: none !important;
+  content: none !important;
+}
+
+.domain-report-globe,
+.domain-report-score-icon,
+.domain-simple-completed {
+  display: none !important;
+}
+
+.domain-report-header {
+  background: rgba(15, 30, 49, .82) !important;
+  border: 1px solid rgba(105, 145, 177, .16) !important;
+}
+
+.domain-report-score-card,
+.domain-simple-overview,
+.domain-simple-findings {
+  border: 1px solid rgba(105, 145, 177, .15) !important;
+  background: rgba(15, 30, 49, .72) !important;
+}
+
+.domain-report-score-tag,
+.domain-report-status-pill,
+.domain-report-count {
+  box-shadow: none !important;
+}
+
+.domain-simple-overview-heading,
+.domain-simple-section-heading {
+  margin-bottom: 14px !important;
+}
+
+.domain-simple-summary {
+  margin-top: 8px !important;
+  line-height: 1.65 !important;
+}
+
+.domain-simple-stats > div {
+  border-color: rgba(145, 170, 195, .12) !important;
+}
+
+.domain-simple-details {
+  border-color: rgba(105, 145, 177, .16) !important;
+}
+
+.domain-simple-toggle {
+  min-height: 56px !important;
+}
+
+.domain-collected-data {
+  background: rgba(13, 31, 49, .62) !important;
+}
+
+.domain-collected-card {
+  background: rgba(7, 25, 43, .72) !important;
+  border-color: rgba(105, 145, 177, .14) !important;
+}
+
+.domain-collected-card h3 {
+  border-bottom-color: rgba(145, 170, 195, .12) !important;
+}
+
+.domain-collected-row {
+  border-top-color: rgba(145, 170, 195, .1) !important;
+}
+
+.domain-report-record {
+  box-shadow: none !important;
+  border-color: rgba(105, 145, 177, .14) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .domain-report-modern *,
+  .domain-report-modern *::before,
+  .domain-report-modern *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ===== Refined Domain Intelligence report layout ===== */
+
+/* Keep score cards balanced and centered instead of stretching edge-to-edge. */
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+  width: min(100%, 1040px) !important;
+  margin: 0 auto 22px !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+
+.domain-analysis-page .domain-report-score-card {
+  min-height: 148px !important;
+  padding: 20px 22px !important;
+  border-radius: 13px !important;
+}
+
+/* A more compact executive overview, while retaining all useful information. */
+.domain-analysis-page .domain-simple-overview {
+  padding: 20px 22px !important;
+  margin-bottom: 20px !important;
+  border-radius: 13px !important;
+}
+
+.domain-analysis-page .domain-simple-overview-heading {
+  margin-bottom: 10px !important;
+}
+
+.domain-analysis-page .domain-simple-overview-heading h2 {
+  margin: 4px 0 0 !important;
+  font-size: 19px !important;
+  letter-spacing: -.02em !important;
+}
+
+.domain-analysis-page .domain-simple-summary {
+  max-width: 980px !important;
+  margin: 8px 0 16px !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+  color: #b6c6d8 !important;
+}
+
+.domain-analysis-page .domain-simple-stats {
+  gap: 10px !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div {
+  min-height: 58px !important;
+  padding: 10px 13px !important;
+  background: rgba(7, 22, 39, .36) !important;
+  border: 1px solid rgba(119, 155, 185, .12) !important;
+  border-radius: 9px !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div span {
+  font-size: 10px !important;
+  letter-spacing: .04em !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div strong {
+  font-size: 21px !important;
+  line-height: 1.2 !important;
+}
+
+/* Clear section rhythm, restrained borders and no oversized visual effects. */
+.domain-analysis-page .domain-simple-findings {
+  padding: 20px 22px !important;
+  margin-bottom: 18px !important;
+  border-radius: 13px !important;
+}
+
+.domain-analysis-page .domain-simple-section-heading {
+  margin-bottom: 14px !important;
+}
+
+.domain-analysis-page .domain-simple-section-heading h2 {
+  margin-top: 4px !important;
+  font-size: 19px !important;
+}
+
+.domain-analysis-page .domain-simple-details {
+  margin-top: 0 !important;
+  border-radius: 12px !important;
+}
+
+.domain-analysis-page .domain-simple-toggle {
+  padding: 14px 18px !important;
+}
+
+.domain-analysis-page .domain-report-kicker {
+  font-size: 9px !important;
+  letter-spacing: .13em !important;
+}
+
+/* Prevent long technical values from widening the report. */
+.domain-analysis-page,
+.domain-analysis-page * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.domain-analysis-page .domain-collected-value,
+.domain-analysis-page .domain-report-record p {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media (max-width: 760px) {
+  .domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+    width: 100% !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .domain-analysis-page .domain-simple-overview,
+  .domain-analysis-page .domain-simple-findings {
+    padding: 16px !important;
+  }
+
+  .domain-analysis-page .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+
+/* =========================================================
+   SLIM / ELEGANT SCORE CARDS
+   Two balanced cards, compact height, no narrow text column.
+   ========================================================= */
+
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  width: min(100%, 1040px) !important;
+  margin: 0 auto 18px !important;
+  align-items: stretch !important;
+}
+
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid
+.domain-report-score-card {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: 34px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 13px 16px !important;
+  border-radius: 12px !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  font-size: 17px !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-content {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "heading value"
+    "track track"
+    "note note" !important;
+  align-items: center !important;
+  column-gap: 12px !important;
+  row-gap: 4px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-top {
+  grid-area: heading !important;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-label {
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-tag {
+  padding: 3px 8px !important;
+  white-space: nowrap !important;
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-value {
+  grid-area: value !important;
+  justify-self: end !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+  font-size: 23px !important;
+  line-height: 1 !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-value span {
+  font-size: 11px !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-track {
+  grid-area: track !important;
+  width: 100% !important;
+  height: 4px !important;
+  margin: 2px 0 0 !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-note {
+  grid-area: note !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  color: #91abc2 !important;
+  font-size: 9px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+
+@media (max-width: 760px) {
+  .domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+  }
+}
+
+
+/* =========================================================
+   DOMAIN REPORT — BALANCED, READABLE, COMPACT DESIGN
+   Consistent proportions across score, overview, findings,
+   and technical details. No oversized empty panels.
+   ========================================================= */
+
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+  width: min(100%, 1080px) !important;
+  margin: 0 auto 16px !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid
+.domain-report-score-card {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 13px 16px !important;
+  border-radius: 12px !important;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .10) !important;
+}
+
+/* Executive overview: compact but still the primary summary area. */
+.domain-analysis-page .domain-simple-overview {
+  padding: 18px 20px !important;
+  margin: 0 0 16px !important;
+  border-radius: 13px !important;
+}
+
+.domain-analysis-page .domain-simple-overview-heading {
+  margin: 0 0 8px !important;
+}
+
+.domain-analysis-page .domain-simple-overview-heading h2 {
+  font-size: 18px !important;
+  line-height: 1.3 !important;
+  margin: 3px 0 0 !important;
+}
+
+.domain-analysis-page .domain-simple-summary {
+  max-width: 100% !important;
+  margin: 7px 0 13px !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+/* Four overview metrics: compact, aligned and easy to scan. */
+.domain-analysis-page .domain-simple-stats {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div {
+  min-width: 0 !important;
+  min-height: 54px !important;
+  padding: 9px 11px !important;
+  border-radius: 9px !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div span {
+  display: block !important;
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div strong {
+  display: block !important;
+  margin-top: 4px !important;
+  font-size: 19px !important;
+  line-height: 1.1 !important;
+}
+
+/* Findings remain prominent, without a bulky outer container. */
+.domain-analysis-page .domain-simple-findings {
+  padding: 18px 20px !important;
+  margin: 0 0 16px !important;
+  border-radius: 13px !important;
+}
+
+.domain-analysis-page .domain-simple-section-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 0 12px !important;
+}
+
+.domain-analysis-page .domain-simple-section-heading h2 {
+  margin: 3px 0 0 !important;
+  font-size: 18px !important;
+  line-height: 1.3 !important;
+}
+
+.domain-analysis-page .domain-simple-findings .findings-workspace {
+  min-width: 0 !important;
+}
+
+/* Keep individual findings compact and readable. */
+.domain-analysis-page .domain-finding {
+  padding: 13px 15px !important;
+  margin-bottom: 9px !important;
+  border-radius: 10px !important;
+}
+
+.domain-analysis-page .domain-finding h3 {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  margin: 0 0 5px !important;
+}
+
+.domain-analysis-page .domain-finding p {
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+}
+
+/* Technical details use the same restrained section scale. */
+.domain-analysis-page .domain-simple-details {
+  margin: 0 0 16px !important;
+  border-radius: 12px !important;
+}
+
+.domain-analysis-page .domain-simple-toggle {
+  min-height: 48px !important;
+  padding: 12px 16px !important;
+}
+
+.domain-analysis-page .domain-simple-details-content {
+  padding: 14px 16px !important;
+  gap: 12px !important;
+}
+
+/* Prevent nested panels from becoming wider or visually heavier. */
+.domain-analysis-page .domain-simple-overview,
+.domain-analysis-page .domain-simple-findings,
+.domain-analysis-page .domain-simple-details,
+.domain-analysis-page .domain-report-score-card {
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .09) !important;
+}
+
+/* Better vertical rhythm between report sections. */
+.domain-analysis-page .domain-report-header {
+  margin-bottom: 14px !important;
+}
+
+@media (max-width: 900px) {
+  .domain-analysis-page .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+  }
+
+  .domain-analysis-page .domain-simple-overview,
+  .domain-analysis-page .domain-simple-findings {
+    padding: 15px !important;
+  }
+
+  .domain-analysis-page .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .domain-analysis-page .domain-simple-section-heading {
+    align-items: flex-start !important;
+  }
+}
+
+
+/* =========================================================
+   DOMAIN INTELLIGENCE — REFINED REPORT LAYOUT
+   A single consistent content width, compact score summary,
+   clear section hierarchy and calmer visual density.
+   ========================================================= */
+
+.domain-analysis-page {
+  box-sizing: border-box !important;
+  width: min(100% - 48px, 1180px) !important;
+  max-width: 1180px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 28px 0 56px !important;
+}
+
+/* Keep the report header aligned with every section below. */
+.domain-analysis-page .domain-report-header {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 112px !important;
+  padding: 20px 22px !important;
+  margin: 0 0 14px !important;
+  border-radius: 14px !important;
+}
+
+/* Score cards: same width as report content, compact and calm. */
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin: 0 0 14px !important;
+}
+
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid
+.domain-report-score-card {
+  box-sizing: border-box !important;
+  min-height: 78px !important;
+  padding: 12px 15px !important;
+  border: 1px solid rgba(132, 177, 215, .14) !important;
+  border-radius: 11px !important;
+  background: rgba(15, 31, 51, .82) !important;
+  box-shadow: none !important;
+}
+
+/* Score card contents stay on a clean, predictable grid. */
+.domain-analysis-page .domain-report-score-card .domain-report-score-content {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "heading value"
+    "track track"
+    "note note" !important;
+  align-items: center !important;
+  gap: 4px 12px !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-top {
+  grid-area: heading !important;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-value {
+  grid-area: value !important;
+  justify-self: end !important;
+  margin: 0 !important;
+  font-size: 23px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-track {
+  grid-area: track !important;
+  height: 4px !important;
+  width: 100% !important;
+  margin: 2px 0 0 !important;
+}
+
+.domain-analysis-page .domain-report-score-card .domain-report-score-note {
+  grid-area: note !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  color: #9aacc1 !important;
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+}
+
+/* Section surfaces share one radius, border and spacing scale. */
+.domain-analysis-page .domain-simple-overview,
+.domain-analysis-page .domain-simple-findings,
+.domain-analysis-page .domain-simple-details {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  padding: 18px 20px !important;
+  margin: 0 0 14px !important;
+  border: 1px solid rgba(132, 177, 215, .14) !important;
+  border-radius: 13px !important;
+  background: rgba(15, 31, 51, .78) !important;
+  box-shadow: none !important;
+}
+
+/* Overview: readable heading and summary, restrained metrics. */
+.domain-analysis-page .domain-simple-overview-heading h2,
+.domain-analysis-page .domain-simple-section-heading h2 {
+  color: #edf5ff !important;
+  font-size: 18px !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.025em !important;
+}
+
+.domain-analysis-page .domain-simple-summary {
+  max-width: 900px !important;
+  margin: 8px 0 14px !important;
+  color: #b0bfd1 !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+.domain-analysis-page .domain-simple-stats {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div {
+  box-sizing: border-box !important;
+  min-height: 58px !important;
+  padding: 10px 12px !important;
+  border: 1px solid rgba(132, 177, 215, .11) !important;
+  border-radius: 9px !important;
+  background: rgba(7, 19, 34, .38) !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div span {
+  color: #9eafc3 !important;
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+}
+
+.domain-analysis-page .domain-simple-stats > div strong {
+  margin-top: 5px !important;
+  color: #edf6ff !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+}
+
+/* Findings: visually primary, without oversized nested panels. */
+.domain-analysis-page .domain-simple-findings {
+  padding: 18px 20px !important;
+}
+
+.domain-analysis-page .domain-simple-section-heading {
+  margin: 0 0 12px !important;
+}
+
+.domain-analysis-page .domain-simple-findings .findings-workspace {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.domain-analysis-page .domain-simple-findings .findings-workspace > * {
+  min-width: 0 !important;
+}
+
+.domain-analysis-page .domain-finding {
+  padding: 13px 15px !important;
+  margin: 0 0 9px !important;
+  border: 1px solid rgba(132, 177, 215, .13) !important;
+  border-radius: 10px !important;
+  background: rgba(8, 22, 39, .42) !important;
+}
+
+.domain-analysis-page .domain-finding h3 {
+  color: #e8f2ff !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+
+.domain-analysis-page .domain-finding p {
+  color: #aabbd0 !important;
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+}
+
+/* Technical details remain secondary and collapsible. */
+.domain-analysis-page .domain-simple-toggle {
+  min-height: 46px !important;
+  padding: 11px 15px !important;
+}
+
+.domain-analysis-page .domain-simple-details-content {
+  padding: 14px 15px !important;
+  gap: 11px !important;
+}
+
+/* Responsive layout. */
+@media (max-width: 900px) {
+  .domain-analysis-page {
+    width: min(100% - 32px, 760px) !important;
+  }
+
+  .domain-analysis-page .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .domain-analysis-page {
+    width: calc(100% - 24px) !important;
+    padding-top: 18px !important;
+  }
+
+  .domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .domain-analysis-page .domain-report-header,
+  .domain-analysis-page .domain-simple-overview,
+  .domain-analysis-page .domain-simple-findings,
+  .domain-analysis-page .domain-simple-details {
+    padding: 14px !important;
+  }
+
+  .domain-analysis-page .domain-simple-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+
+/* =========================================================
+   ADVANCED DOMAIN SECURITY DASHBOARD
+   Four balanced insight panels beneath compact score cards.
+   ========================================================= */
+
+.domain-analysis-page.domain-report-modern {
+  width: min(calc(100% - 48px), 1420px) !important;
+  max-width: 1420px !important;
+  padding: 24px 0 52px !important;
+  margin-inline: auto !important;
+}
+
+.domain-analysis-page .domain-report-header {
+  min-height: 104px !important;
+  margin-bottom: 14px !important;
+  padding: 18px 22px !important;
+}
+
+.domain-analysis-page .domain-report-score-grid.domain-security-score-grid {
+  width: 100% !important;
+  max-width: none !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  margin: 0 0 16px !important;
+}
+
+.domain-analysis-page .domain-report-score-card {
+  min-height: 106px !important;
+  padding: 14px 17px !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+}
+
+.domain-analysis-page .domain-report-dashboard {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+
+.domain-analysis-page .domain-dashboard-panel {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  min-height: 350px !important;
+  padding: 16px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(66, 190, 214, .20) !important;
+  border-radius: 15px !important;
+  background:
+    linear-gradient(160deg, rgba(12, 39, 59, .96), rgba(7, 27, 45, .96)) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .13) !important;
+}
+
+.domain-analysis-page .domain-dashboard-panel::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 auto auto 0 !important;
+  width: 62px !important;
+  height: 2px !important;
+  background: linear-gradient(90deg, #32d7e8, rgba(50, 215, 232, 0)) !important;
+}
+
+.domain-analysis-page .domain-dashboard-panel-heading {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  margin-bottom: 15px !important;
+}
+
+.domain-analysis-page .domain-dashboard-panel-heading > div {
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+
+.domain-analysis-page .domain-dashboard-icon {
+  display: grid !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  place-items: center !important;
+  border: 1px solid rgba(54, 213, 226, .18) !important;
+  border-radius: 10px !important;
+  color: #42d7e6 !important;
+  background: rgba(31, 175, 198, .12) !important;
+  font-size: 18px !important;
+}
+
+.domain-analysis-page .domain-dashboard-panel-heading .domain-report-kicker {
+  display: block !important;
+  margin: 0 0 3px !important;
+  color: #4ed9e6 !important;
+  font-size: 9px !important;
+  letter-spacing: .12em !important;
+  line-height: 1.35 !important;
+}
+
+.domain-analysis-page .domain-dashboard-panel-heading h2 {
+  margin: 0 !important;
+  color: #edf6ff !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.015em !important;
+}
+
+.domain-analysis-page .domain-dashboard-count {
+  flex: 0 0 auto !important;
+  padding: 4px 7px !important;
+  border: 1px solid rgba(58, 206, 220, .24) !important;
+  border-radius: 999px !important;
+  color: #8cebf0 !important;
+  background: rgba(33, 167, 188, .10) !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.domain-analysis-page .domain-executive-summary {
+  margin: 0 0 13px !important;
+  color: #c1d0df !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+}
+
+.domain-analysis-page .domain-executive-facts {
+  display: grid !important;
+  gap: 0 !important;
+  margin-top: auto !important;
+  border-top: 1px solid rgba(137, 177, 206, .14) !important;
+}
+
+.domain-analysis-page .domain-executive-facts > div {
+  display: grid !important;
+  grid-template-columns: 20px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 9px 0 !important;
+  border-bottom: 1px solid rgba(137, 177, 206, .10) !important;
+  color: #dce8f4 !important;
+  font-size: 10px !important;
+}
+
+.domain-analysis-page .domain-fact-icon {
+  color: #41d5df !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
+.domain-analysis-page .domain-fact-value {
+  color: #c5d5e4 !important;
+  font-size: 10px !important;
+  text-align: right !important;
+}
+
+.domain-analysis-page .domain-fact-value.is-good {
+  color: #49d8b0 !important;
+}
+
+.domain-analysis-page .domain-fact-value.is-risk {
+  color: #ffb65d !important;
+}
+
+.domain-analysis-page .domain-fact-recommendation {
+  max-width: 112px !important;
+  color: #aebfd0 !important;
+  font-size: 9px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  text-align: right !important;
+}
+
+.domain-analysis-page .domain-assessment-complete {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin-top: 12px !important;
+  color: #48d9ad !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+}
+
+.domain-analysis-page .domain-assessment-complete span {
+  font-size: 9px !important;
+}
+
+.domain-analysis-page .domain-distribution-content {
+  display: grid !important;
+  grid-template-columns: minmax(105px, .95fr) minmax(0, 1.05fr) !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin: 8px 0 14px !important;
+}
+
+.domain-analysis-page .domain-distribution-donut {
+  display: grid !important;
+  width: min(100%, 132px) !important;
+  aspect-ratio: 1 !important;
+  place-items: center !important;
+  margin: 0 auto !important;
+  border-radius: 50% !important;
+}
+
+.domain-analysis-page .domain-distribution-donut::before {
+  content: "" !important;
+  grid-area: 1 / 1 !important;
+  width: 72% !important;
+  aspect-ratio: 1 !important;
+  border-radius: 50% !important;
+  background: #0b263d !important;
+}
+
+.domain-analysis-page .domain-distribution-donut > div {
+  z-index: 1 !important;
+  grid-area: 1 / 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  color: #dcecf8 !important;
+}
+
+.domain-analysis-page .domain-distribution-donut strong {
+  font-size: 22px !important;
+  line-height: 1.1 !important;
+}
+
+.domain-analysis-page .domain-distribution-donut span {
+  margin-top: 3px !important;
+  color: #aabed0 !important;
+  font-size: 9px !important;
+}
+
+.domain-analysis-page .domain-distribution-legend {
+  display: grid !important;
+  gap: 0 !important;
+}
+
+.domain-analysis-page .domain-distribution-legend > div {
+  display: grid !important;
+  grid-template-columns: 9px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 7px 0 !important;
+  border-bottom: 1px solid rgba(137, 177, 206, .10) !important;
+  color: #c8d7e5 !important;
+  font-size: 10px !important;
+}
+
+.domain-analysis-page .domain-distribution-legend strong {
+  color: #edf6ff !important;
+  font-size: 10px !important;
+}
+
+.domain-analysis-page .severity-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+}
+
+.domain-analysis-page .severity-dot.critical { background: #ef667d !important; }
+.domain-analysis-page .severity-dot.high { background: #f59b5c !important; }
+.domain-analysis-page .severity-dot.medium { background: #f4c94e !important; }
+.domain-analysis-page .severity-dot.info { background: #36d6c0 !important; }
+
+.domain-analysis-page .domain-distribution-note {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  margin-top: auto !important;
+  padding: 10px !important;
+  border: 1px solid rgba(73, 178, 208, .18) !important;
+  border-radius: 10px !important;
+  background: rgba(9, 28, 46, .55) !important;
+}
+
+.domain-analysis-page .domain-distribution-note > span {
+  color: #49d8e7 !important;
+  font-size: 13px !important;
+}
+
+.domain-analysis-page .domain-distribution-note p {
+  margin: 0 !important;
+  color: #b6c8d8 !important;
+  font-size: 10px !important;
+  line-height: 1.45 !important;
+}
+
+.domain-analysis-page .domain-dashboard-findings-content {
+  min-width: 0 !important;
+}
+
+.domain-analysis-page .domain-dashboard-findings-content > * {
+  min-width: 0 !important;
+}
+
+.domain-analysis-page .domain-dashboard-findings-content .findings-workspace {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.domain-analysis-page .domain-dashboard-findings-content .finding-card,
+.domain-analysis-page .domain-dashboard-findings-content .domain-finding {
+  margin-bottom: 8px !important;
+  padding: 11px !important;
+  border-radius: 10px !important;
+}
+
+.domain-analysis-page .domain-dashboard-evidence-list {
+  display: grid !important;
+  gap: 9px !important;
+}
+
+.domain-analysis-page .domain-dashboard-evidence-list .domain-report-record {
+  padding: 10px !important;
+  border: 1px solid rgba(137, 177, 206, .14) !important;
+  border-radius: 9px !important;
+  background: rgba(7, 22, 38, .40) !important;
+}
+
+.domain-analysis-page .domain-dashboard-evidence-list .domain-report-record p {
+  margin: 6px 0 !important;
+  color: #b9c9d8 !important;
+  font-size: 10px !important;
+  line-height: 1.45 !important;
+}
+
+.domain-analysis-page .domain-dashboard-evidence-list .domain-report-record small {
+  color: #829bb1 !important;
+  font-size: 9px !important;
+}
+
+.domain-analysis-page .domain-evidence-more {
+  margin: auto 0 0 !important;
+  color: #62d8e5 !important;
+  font-size: 10px !important;
+}
+
+.domain-analysis-page .domain-dashboard-empty {
+  display: flex !important;
+  flex: 1 !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 190px !important;
+  padding: 16px !important;
+  border: 1px dashed rgba(119, 174, 204, .25) !important;
+  border-radius: 11px !important;
+  text-align: center !important;
+  background: rgba(7, 22, 38, .24) !important;
+}
+
+.domain-analysis-page .domain-dashboard-empty > span {
+  margin-bottom: 12px !important;
+  color: #64b8d1 !important;
+  font-size: 27px !important;
+}
+
+.domain-analysis-page .domain-dashboard-empty strong {
+  color: #e5f0fa !important;
+  font-size: 12px !important;
+}
+
+.domain-analysis-page .domain-dashboard-empty p {
+  max-width: 230px !important;
+  margin: 7px 0 0 !important;
+  color: #9db2c6 !important;
+  font-size: 10px !important;
+  line-height: 1.55 !important;
+}
+
+/* Existing technical details now sit below the dashboard as a full-width section. */
+.domain-analysis-page .domain-simple-details {
+  margin-top: 15px !important;
+}
+
+@media (max-width: 1150px) {
+  .domain-analysis-page .domain-report-dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .domain-analysis-page .domain-dashboard-panel {
+    min-height: 320px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .domain-analysis-page.domain-report-modern {
+    width: calc(100% - 24px) !important;
+  }
+
+  .domain-analysis-page .domain-report-score-grid.domain-security-score-grid,
+  .domain-analysis-page .domain-report-dashboard {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .domain-analysis-page .domain-dashboard-panel {
+    min-height: 0 !important;
+  }
+
+  .domain-analysis-page .domain-report-score-card {
+    min-height: 96px !important;
+  }
+}
+
+
+/* =========================================================
+   NATURAL HEIGHT PANELS + SCROLL ONLY WHEN CONTENT OVERFLOWS
+   ========================================================= */
+
+.domain-analysis-page .domain-report-dashboard {
+  align-items: start !important;
+  grid-auto-rows: max-content !important;
+}
+
+.domain-analysis-page .domain-dashboard-panel {
+  align-self: start !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* Keep long summaries readable without forcing every panel tall. */
+.domain-analysis-page .domain-executive-summary {
+  max-height: 150px !important;
+  overflow-y: auto !important;
+  padding-right: 5px !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(65, 205, 222, .42) transparent !important;
+}
+
+/* Long findings and evidence lists scroll inside their own panels. */
+.domain-analysis-page .domain-dashboard-findings-content,
+.domain-analysis-page .domain-dashboard-evidence-list {
+  min-height: 0 !important;
+  max-height: 330px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding-right: 5px !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(65, 205, 222, .42) transparent !important;
+}
+
+.domain-analysis-page .domain-dashboard-findings-content::-webkit-scrollbar,
+.domain-analysis-page .domain-dashboard-evidence-list::-webkit-scrollbar,
+.domain-analysis-page .domain-executive-summary::-webkit-scrollbar {
+  width: 5px !important;
+}
+
+.domain-analysis-page .domain-dashboard-findings-content::-webkit-scrollbar-track,
+.domain-analysis-page .domain-dashboard-evidence-list::-webkit-scrollbar-track,
+.domain-analysis-page .domain-executive-summary::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+.domain-analysis-page .domain-dashboard-findings-content::-webkit-scrollbar-thumb,
+.domain-analysis-page .domain-dashboard-evidence-list::-webkit-scrollbar-thumb,
+.domain-analysis-page .domain-executive-summary::-webkit-scrollbar-thumb {
+  border-radius: 8px !important;
+  background: rgba(65, 205, 222, .38) !important;
+}
+
+/* Allow short panels to remain compact; no equal-height stretching. */
+.domain-analysis-page .domain-dashboard-panel-heading {
+  flex: 0 0 auto !important;
+}
+
+.domain-analysis-page .domain-distribution-content {
+  margin-bottom: 12px !important;
+}
+
+.domain-analysis-page .domain-distribution-note {
+  margin-top: 8px !important;
+}
+
+/* Remove earlier responsive minimum heights as well. */
+@media (max-width: 1150px) {
+  .domain-analysis-page .domain-dashboard-panel {
+    min-height: 0 !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .domain-analysis-page .domain-dashboard-panel {
+    min-height: 0 !important;
+  }
+
+  .domain-analysis-page .domain-dashboard-findings-content,
+  .domain-analysis-page .domain-dashboard-evidence-list {
+    max-height: 300px !important;
+  }
+}
+/* =========================================================
+   CLEAN DOMAIN REPORT — final layout overrides
+   Keep this block at the very end of domain.css.
+   ========================================================= */
+
+.domain-report-clean {
+  width: min(1440px, calc(100% - 48px));
+  padding: 18px 0 42px;
+  gap: 0;
+}
+
+.domain-report-clean .domain-report-header {
+  margin-bottom: 14px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.domain-report-clean .domain-report-score-grid {
+  width: min(100%, 980px);
+  margin: 0 auto 16px;
+  gap: 14px;
+}
+
+.domain-report-clean .domain-report-score-card {
+  min-height: 0;
+  padding: 14px 18px;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+.domain-report-summary-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 0 18px;
+  padding: 14px 2px 16px;
+  border-bottom: 1px solid rgba(145, 181, 220, .14);
+}
+
+.domain-report-summary-line > div:first-child {
+  min-width: 0;
+  max-width: 760px;
+}
+
+.domain-report-summary-line p {
+  margin: 7px 0 0;
+  color: #b4c7d8;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.domain-report-summary-counts {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  color: #9db4c8;
+  font-size: 10px;
+}
+
+.domain-report-summary-counts span {
+  white-space: nowrap;
+}
+
+.domain-report-summary-counts b {
+  margin-right: 3px;
+  color: #edf6ff;
+  font-size: 13px;
+}
+
+.domain-report-clean .findings-workspace {
+  width: 100%;
+  margin: 0;
+  border: 1px solid rgba(125, 180, 220, .17);
+  border-radius: 12px;
+  background: #0a1d30;
+  box-shadow: none;
+}
+
+.domain-report-clean .findings-workspace-header {
+  min-height: 0;
+  padding: 16px 20px;
+  background: transparent;
+  border-bottom: 1px solid rgba(145, 181, 220, .12);
+}
+
+.domain-report-clean .findings-workspace-header > div {
+  display: block;
+}
+
+.domain-report-clean .findings-workspace-header h2 {
+  display: block;
+  margin: 5px 0 3px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.domain-report-clean .findings-workspace-header p {
+  font-size: 11px;
+}
+
+.domain-report-clean .findings-workspace-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(145, 181, 220, .1);
+  background: rgba(5, 20, 34, .38);
+}
+
+.domain-report-clean .findings-search-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.domain-report-clean .findings-search {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(145, 181, 220, .2);
+  border-radius: 8px;
+  background: #0b263d;
+  font-size: 11px;
+}
+
+.domain-report-clean .findings-filter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #91aabe;
+  font-size: 10px;
+}
+
+.domain-report-clean .findings-filter-wrap select {
+  min-width: 178px;
+  height: 38px;
+  padding: 0 10px;
+  color: #dceaf6;
+  border: 1px solid rgba(145, 181, 220, .2);
+  border-radius: 8px;
+  background: #0b263d;
+  font: inherit;
+}
+
+.domain-report-clean .findings-workspace-body {
+  grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.domain-report-clean .findings-browser {
+  padding: 12px;
+  background: rgba(6, 25, 42, .55);
+  border-right: 1px solid rgba(145, 181, 220, .12);
+}
+
+.domain-report-clean .findings-list {
+  gap: 4px;
+}
+
+.domain-report-clean .finding-list-item {
+  min-height: 58px;
+  padding: 10px;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.domain-report-clean .finding-list-item:hover,
+.domain-report-clean .finding-list-item.selected {
+  border-color: rgba(72, 177, 205, .28);
+  background: rgba(42, 139, 164, .11);
+  box-shadow: none;
+}
+
+.domain-report-clean .finding-list-content {
+  gap: 3px;
+}
+
+.domain-report-clean .finding-list-content strong {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.domain-report-clean .finding-list-content small {
+  font-size: 9px;
+}
+
+.domain-report-clean .finding-list-arrow {
+  font-size: 18px;
+}
+
+.domain-report-clean .findings-list-footer {
+  margin-top: 12px;
+  font-size: 10px;
+}
+
+.domain-report-clean .finding-detail-panel {
+  padding: 20px 22px;
+  background: transparent;
+}
+
+.domain-report-clean .finding-detail-header {
+  margin-bottom: 16px;
+}
+
+.domain-report-clean .finding-detail-header h2 {
+  margin: 8px 0 5px;
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.domain-report-clean .finding-detail-header p {
+  max-width: 760px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.domain-report-clean .finding-detail-header > div:first-child > small {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 9px;
+}
+
+.domain-report-clean .finding-severity-badge {
+  padding: 4px 9px;
+  font-size: 9px;
+}
+
+.domain-report-clean .finding-navigation {
+  gap: 7px;
+  font-size: 10px;
+}
+
+.domain-report-clean .finding-navigation button {
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+}
+
+.domain-report-clean .finding-detail-sections {
+  border: 0;
+  border-top: 1px solid rgba(145, 181, 220, .13);
+  border-radius: 0;
+}
+
+.domain-report-clean .finding-detail-sections article {
+  padding: 13px 2px;
+  border-bottom: 1px solid rgba(145, 181, 220, .13);
+}
+
+.domain-report-clean .finding-detail-sections strong {
+  font-size: 11px;
+}
+
+.domain-report-clean .finding-detail-sections p {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.domain-report-clean .finding-detail-sections .recommended-action {
+  padding-left: 12px;
+  border-left: 2px solid #35c7b4;
+  background: transparent;
+}
+
+.domain-report-clean .finding-related-entity {
+  margin-top: 10px;
+  font-size: 10px;
+}
+
+.domain-report-clean .domain-technical-section {
+  margin-top: 14px;
+  border: 1px solid rgba(145, 181, 220, .16);
+  border-radius: 10px;
+  background: rgba(10, 29, 48, .72);
+}
+
+.domain-report-clean .domain-technical-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 17px;
+  color: inherit;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.domain-report-clean .domain-technical-toggle > span:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.domain-report-clean .domain-technical-toggle strong {
+  color: #eaf4ff;
+  font-size: 13px;
+}
+
+.domain-report-clean .domain-technical-toggle small {
+  color: #8fa8bd;
+  font-size: 10px;
+}
+
+.domain-report-clean .domain-technical-chevron {
+  color: #62cfe0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.domain-report-clean .domain-technical-content {
+  display: grid;
+  gap: 16px;
+  padding: 0 16px 16px;
+  border-top: 1px solid rgba(145, 181, 220, .1);
+}
+
+.domain-report-clean .domain-technical-evidence {
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(145, 181, 220, .1);
+}
+
+.domain-report-clean .domain-technical-subheading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.domain-report-clean .domain-technical-subheading h3 {
+  margin: 0;
+  color: #eaf4ff;
+  font-size: 12px;
+}
+
+.domain-report-clean .domain-technical-subheading span,
+.domain-report-clean .domain-technical-empty {
+  color: #8fa8bd;
+  font-size: 10px;
+}
+
+.domain-report-clean .domain-report-record-list {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.domain-report-clean .domain-report-record {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(4, 18, 31, .42);
+}
+
+.domain-report-clean .domain-report-record p {
+  overflow-wrap: anywhere;
+}
+
+.domain-report-clean .domain-report-micro-summary,
+.domain-report-clean .domain-report-four-grid {
+  display: none;
+}
+
+.domain-report-clean .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 900px) {
+  .domain-report-clean .findings-workspace-body {
+    grid-template-columns: 1fr;
+  }
+  .domain-report-clean .findings-browser {
+    border-right: 0;
+    border-bottom: 1px solid rgba(145, 181, 220, .12);
+  }
+  .domain-report-clean .finding-detail-panel {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 700px) {
+  .domain-report-clean {
+    width: calc(100% - 28px);
+    padding-top: 12px;
+  }
+  .domain-report-clean .domain-report-header {
+    padding: 13px;
+  }
+  .domain-report-clean .domain-report-score-grid {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  .domain-report-summary-line {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .domain-report-summary-counts {
+    justify-content: flex-start;
+  }
+  .domain-report-clean .findings-workspace-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .domain-report-clean .findings-filter-wrap {
+    align-items: center;
+    justify-content: space-between;
+  }
+  .domain-report-clean .findings-filter-wrap select {
+    flex: 1;
+    min-width: 0;
+  }
+  .domain-report-clean .finding-detail-header {
+    flex-direction: column;
+  }
+  .domain-report-clean .domain-technical-content {
+    padding: 0 12px 12px;
+  }
+}
+
+/* Keep collected-data cards compact; scroll inside each card when records overflow. */
+.domain-report-clean .domain-collected-card {
+  max-height: 280px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(83, 190, 211, .5) rgba(8, 28, 48, .28);
+  overscroll-behavior: contain;
+}
+
+.domain-report-clean .domain-collected-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.domain-report-clean .domain-collected-card::-webkit-scrollbar-track {
+  background: rgba(8, 28, 48, .28);
+  border-radius: 99px;
+}
+
+.domain-report-clean .domain-collected-card::-webkit-scrollbar-thumb {
+  background: rgba(83, 190, 211, .5);
+  border-radius: 99px;
+}
+
+.domain-report-clean .domain-collected-card::-webkit-scrollbar-thumb:hover {
+  background: rgba(83, 190, 211, .75);
+}
+
+.domain-report-clean .domain-collected-card h3 {
+  position: sticky;
+  top: -16px;
+  z-index: 1;
+  background: #0b2035;
+}
+
+
+/* Refined findings layout: remove redundant search/filter controls. */
+.domain-report-clean .findings-workspace {
+  overflow: hidden;
+  border-color: rgba(100, 174, 205, .2);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(11, 31, 50, .98), rgba(7, 24, 40, .98));
+  box-shadow: 0 14px 36px rgba(0, 8, 18, .14);
+}
+.domain-report-clean .findings-workspace-header {
+  padding: 20px 24px 17px;
+  background: linear-gradient(110deg, rgba(20, 62, 82, .22), transparent 62%);
+}
+.domain-report-clean .findings-workspace-header h2 {
+  margin-top: 7px;
+  font-size: 20px;
+  letter-spacing: -.025em;
+}
+.domain-report-clean .findings-workspace-header p {
+  margin-top: 5px;
+  color: #a8bdcf;
+  font-size: 12px;
+}
+.domain-report-clean .domain-report-count {
+  padding: 7px 11px;
+  border: 1px solid rgba(77, 194, 207, .2);
+  border-radius: 8px;
+  background: rgba(43, 167, 180, .09);
+  color: #82dce2;
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+.domain-report-clean .findings-workspace-body {
+  grid-template-columns: minmax(230px, 29%) minmax(0, 1fr);
+  gap: 0;
+}
+.domain-report-clean .findings-browser {
+  padding: 17px 13px;
+  background: rgba(4, 18, 31, .32);
+}
+.domain-report-clean .finding-list-item {
+  min-height: 66px;
+  padding: 12px;
+  border: 1px solid rgba(118, 165, 194, .08);
+  border-radius: 10px;
+  background: rgba(18, 48, 70, .52);
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.domain-report-clean .finding-list-item:hover {
+  transform: translateY(-1px);
+  border-color: rgba(65, 194, 198, .3);
+  background: rgba(23, 66, 85, .58);
+}
+.domain-report-clean .finding-list-item.selected {
+  border-color: rgba(65, 194, 198, .42);
+  background: linear-gradient(110deg, rgba(24, 91, 101, .28), rgba(17, 49, 70, .72));
+}
+.domain-report-clean .finding-list-content strong {
+  color: #e8f4fb;
+  font-size: 12px;
+}
+.domain-report-clean .finding-list-content small {
+  color: #91aabd;
+  font-size: 10px;
+}
+.domain-report-clean .findings-list-footer {
+  padding: 9px 3px 0;
+  color: #819caf;
+  font-size: 10px;
+}
+.domain-report-clean .finding-detail-panel {
+  padding: 23px 25px;
+}
+.domain-report-clean .finding-detail-header {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+.domain-report-clean .finding-detail-header h2 {
+  margin-top: 9px;
+  color: #f0f7fc;
+  font-size: 21px;
+  letter-spacing: -.025em;
+}
+.domain-report-clean .finding-detail-header p {
+  margin-top: 7px;
+  color: #b4c7d6;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.domain-report-clean .finding-detail-sections {
+  border-top-color: rgba(139, 177, 201, .14);
+}
+.domain-report-clean .finding-detail-sections article {
+  padding: 15px 3px;
+  border-bottom-color: rgba(139, 177, 201, .13);
+}
+.domain-report-clean .finding-detail-sections strong {
+  color: #e4f1f8;
+  font-size: 12px;
+}
+.domain-report-clean .finding-detail-sections p {
+  max-width: 850px;
+  margin-top: 6px;
+  color: #afc2d1;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.domain-report-clean .finding-detail-sections .recommended-action {
+  margin-top: 0;
+  padding-left: 14px;
+  border-left: 2px solid #42c7b5;
+  background: linear-gradient(90deg, rgba(48, 186, 168, .07), transparent 75%);
+}
+.domain-report-clean .finding-navigation button {
+  border: 1px solid rgba(117, 174, 200, .18);
+  border-radius: 9px;
+  background: rgba(18, 51, 73, .62);
+}
+.domain-report-clean .finding-navigation button:disabled {
+  opacity: .42;
+}
+@media (max-width: 900px) {
+  .domain-report-clean .findings-workspace-body { grid-template-columns: 1fr; }
+  .domain-report-clean .findings-browser {
+    padding: 12px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(145, 181, 220, .12);
+  }
+  .domain-report-clean .finding-detail-panel { padding: 18px; }
+}
+
+/* Slightly reduce the domain name size in the report header. */
+.domain-report-clean .domain-report-domain {
+  font-size: clamp(34px, 3vw, 42px) !important;
+  line-height: 1.08;
+}
+
+@media (max-width: 700px) {
+  .domain-report-clean .domain-report-domain {
+    font-size: clamp(28px, 7vw, 36px) !important;
+  }
+}
+
+
+/* Compact Security Findings heading and clear severity labels. */
+.domain-report-clean .findings-workspace-header {
+  min-height: 0;
+  padding: 13px 19px 12px;
+  align-items: center;
+  background: linear-gradient(105deg, rgba(20, 62, 82, .16), transparent 58%);
+}
+.domain-report-clean .findings-workspace-header .domain-report-kicker {
+  font-size: 9px;
+  letter-spacing: .11em;
+}
+.domain-report-clean .findings-workspace-header h2 {
+  margin-top: 3px;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.domain-report-clean .findings-workspace-header p {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.domain-report-clean .domain-report-count {
+  padding: 5px 8px;
+  font-size: 9px;
+}
+.domain-report-clean .finding-severity-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.domain-report-clean .finding-severity-badge.high {
+  color: #ffb17f;
+  background: rgba(245, 145, 83, .12);
+  border: 1px solid rgba(245, 145, 83, .25);
+}
+.domain-report-clean .finding-severity-badge.info {
+  color: #75ded0;
+  background: rgba(65, 203, 184, .10);
+  border: 1px solid rgba(65, 203, 184, .23);
+}
+@media (max-width: 700px) {
+  .domain-report-clean .findings-workspace-header { padding: 12px 14px; }
+  .domain-report-clean .findings-workspace-header h2 { font-size: 16px; }
+}
+
+
+/* Compact finding title and severity filter chips. */
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 17px !important;
+  line-height: 1.3;
+  margin-top: 7px;
+}
+.domain-report-clean .finding-severity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 0 1px 12px;
+  border-bottom: 1px solid rgba(139, 177, 201, .12);
+}
+.domain-report-clean .finding-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 5px 9px;
+  border: 1px solid rgba(125, 169, 195, .16);
+  border-radius: 7px;
+  background: rgba(16, 43, 64, .62);
+  color: #a9bfce;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: .18s ease;
+}
+.domain-report-clean .finding-filter-chip span {
+  min-width: 15px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: rgba(145, 178, 198, .10);
+  color: #c4d5df;
+  text-align: center;
+  font-size: 9px;
+}
+.domain-report-clean .finding-filter-chip:hover,
+.domain-report-clean .finding-filter-chip.active {
+  border-color: rgba(71, 205, 197, .48);
+  background: rgba(34, 130, 133, .18);
+  color: #8ce5dc;
+}
+.domain-report-clean .finding-filter-chip.high.active { border-color: rgba(245,145,83,.5); color: #ffb17f; background: rgba(245,145,83,.10); }
+.domain-report-clean .finding-filter-chip.critical.active { border-color: rgba(244,91,105,.5); color: #ff929d; background: rgba(244,91,105,.10); }
+.domain-report-clean .finding-filter-chip.medium.active { border-color: rgba(236,190,91,.5); color: #f2cf83; background: rgba(236,190,91,.10); }
+.domain-report-clean .finding-filter-chip.info.active,
+.domain-report-clean .finding-filter-chip.low.active { border-color: rgba(65,203,184,.5); color: #75ded0; background: rgba(65,203,184,.10); }
+@media (max-width: 700px) {
+  .domain-report-clean .finding-severity-filters { gap: 5px; }
+  .domain-report-clean .finding-filter-chip { padding: 5px 7px; }
+}
+
+
+/* Final typography refinement: keep finding titles compact and consistent. */
+.domain-report-clean .finding-list-content strong {
+  display: block;
+  font-size: 13px !important;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 16px !important;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 6px 0 5px;
+}
+.domain-report-clean .finding-detail-header p {
+  font-size: 12px;
+  line-height: 1.55;
+  max-width: 780px;
+}
+.domain-report-clean .finding-detail-sections strong {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.domain-report-clean .finding-detail-sections p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Unified typography scale for the complete Domain Intelligence report. */
+.domain-report-clean {
+  --report-text-xs: 10px;
+  --report-text-sm: 12px;
+  --report-text-md: 13px;
+  --report-text-lg: 16px;
+  --report-heading: 20px;
+  --report-line: 1.55;
+}
+.domain-report-clean,
+.domain-report-clean button,
+.domain-report-clean input,
+.domain-report-clean select {
+  font-family: inherit;
+}
+.domain-report-clean .domain-report-eyebrow,
+.domain-report-clean .domain-report-kicker {
+  font-size: var(--report-text-xs) !important;
+  line-height: 1.4;
+  letter-spacing: .12em;
+}
+.domain-report-clean .domain-report-domain {
+  font-size: clamp(32px, 3vw, 40px) !important;
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.domain-report-clean .domain-report-subtitle,
+.domain-report-clean .domain-report-meta-label {
+  font-size: var(--report-text-sm) !important;
+  line-height: var(--report-line);
+}
+.domain-report-clean .domain-report-meta-value,
+.domain-report-clean .domain-report-status-pill {
+  font-size: var(--report-text-sm) !important;
+  line-height: 1.4;
+}
+.domain-report-clean .domain-report-score-label,
+.domain-report-clean .domain-report-score-tag {
+  font-size: var(--report-text-sm) !important;
+  line-height: 1.35;
+}
+.domain-report-clean .domain-report-score-value {
+  font-size: 27px !important;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+.domain-report-clean .domain-report-score-value span {
+  font-size: 11px !important;
+  letter-spacing: 0;
+}
+.domain-report-clean .domain-report-score-note {
+  font-size: var(--report-text-xs) !important;
+  line-height: 1.5;
+}
+.domain-report-clean .findings-workspace-header h2,
+.domain-report-clean .domain-technical-toggle strong {
+  font-size: 17px !important;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+.domain-report-clean .findings-workspace-header p,
+.domain-report-clean .domain-technical-toggle small {
+  font-size: var(--report-text-sm) !important;
+  line-height: var(--report-line);
+}
+.domain-report-clean .finding-list-content strong {
+  font-size: var(--report-text-md) !important;
+  line-height: 1.4;
+}
+.domain-report-clean .finding-list-content small,
+.domain-report-clean .findings-list-footer,
+.domain-report-clean .finding-detail-header small,
+.domain-report-clean .finding-navigation span {
+  font-size: var(--report-text-xs) !important;
+  line-height: 1.45;
+}
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 18px !important;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+}
+.domain-report-clean .finding-detail-header p,
+.domain-report-clean .finding-detail-sections p,
+.domain-report-clean .finding-related-entity {
+  font-size: var(--report-text-md) !important;
+  line-height: 1.65;
+}
+.domain-report-clean .finding-detail-sections strong,
+.domain-report-clean .domain-technical-subheading h3 {
+  font-size: var(--report-text-md) !important;
+  line-height: 1.4;
+}
+.domain-report-clean .domain-technical-subheading span,
+.domain-report-clean .domain-report-record small {
+  font-size: var(--report-text-xs) !important;
+  line-height: 1.5;
+}
+.domain-report-clean .domain-report-record strong,
+.domain-report-clean .domain-report-record p {
+  font-size: var(--report-text-sm) !important;
+  line-height: 1.6;
+}
+.domain-report-clean .finding-filter-chip {
+  font-size: var(--report-text-xs) !important;
+  line-height: 1.35;
+}
+.domain-report-clean .finding-severity-badge,
+.domain-report-clean .domain-report-count {
+  font-size: var(--report-text-xs) !important;
+  line-height: 1.35;
+}
+@media (max-width: 700px) {
+  .domain-report-clean .domain-report-domain { font-size: clamp(28px, 7vw, 34px) !important; }
+  .domain-report-clean .domain-report-score-value { font-size: 24px !important; }
+  .domain-report-clean .finding-detail-header h2 { font-size: 17px !important; }
+  .domain-report-clean .finding-detail-header p,
+  .domain-report-clean .finding-detail-sections p { font-size: 12px !important; }
+}
+
+/* Final layout correction: prevent page-level horizontal overflow. */
+.domain-report-clean {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+.domain-report-clean *,
+.domain-report-clean *::before,
+.domain-report-clean *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.domain-report-clean .domain-report-header,
+.domain-report-clean .domain-report-score-grid,
+.domain-report-clean .findings-workspace,
+.domain-report-clean .domain-technical-section,
+.domain-report-clean .domain-technical-content {
+  width: 100%;
+  max-width: 100%;
+}
+.domain-report-clean .findings-workspace-body {
+  display: grid;
+  grid-template-columns: minmax(245px, 27%) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+}
+.domain-report-clean .findings-browser,
+.domain-report-clean .finding-detail-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.domain-report-clean .finding-detail-header > div:first-child,
+.domain-report-clean .finding-detail-sections article,
+.domain-report-clean .finding-detail-sections article > div {
+  min-width: 0;
+}
+.domain-report-clean .finding-detail-header p,
+.domain-report-clean .finding-detail-sections p,
+.domain-report-clean .finding-related-entity {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Collected data: equal cards, contained scrolling, and safe value wrapping. */
+.domain-report-clean .domain-collected-data {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.domain-report-clean .domain-collected-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.domain-report-clean .domain-collected-card {
+  min-width: 0;
+  max-width: 100%;
+  height: 270px;
+  max-height: 270px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(65, 190, 196, .55) rgba(7, 24, 39, .35);
+}
+.domain-report-clean .domain-collected-card h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  overflow-wrap: anywhere;
+}
+.domain-report-clean .domain-collected-row {
+  display: grid;
+  grid-template-columns: minmax(48px, .72fr) minmax(0, 1.28fr);
+  gap: 8px;
+  align-items: start;
+  min-width: 0;
+}
+.domain-report-clean .domain-collected-label,
+.domain-report-clean .domain-collected-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.domain-report-clean .domain-collected-card--ct .domain-collected-list {
+  max-height: none;
+  overflow: visible;
+}
+.domain-report-clean .domain-report-record p,
+.domain-report-clean .domain-report-record small {
+  overflow-wrap: anywhere;
+}
+.domain-report-clean .domain-report-record {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 1100px) {
+  .domain-report-clean .domain-collected-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .domain-report-clean .findings-workspace-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .domain-report-clean .domain-collected-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .domain-report-clean .domain-collected-card {
+    height: 230px;
+    max-height: 230px;
+  }
+  .domain-report-clean .domain-report-header {
+    flex-wrap: wrap;
+  }
+}
+
+
+/* Technical Details readability pass: 2x2 desktop layout */
+.domain-report-clean .domain-collected-data {
+  padding: 18px;
+  border-radius: 16px;
+  background: rgba(5, 20, 34, 0.34);
+}
+.domain-report-clean .domain-collected-data > h2 {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: .055em;
+  font-weight: 800;
+}
+.domain-report-clean .domain-collected-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 14px;
+}
+.domain-report-clean .domain-collected-card {
+  height: 250px;
+  max-height: 250px;
+  min-height: 220px;
+  padding: 16px 18px;
+  border-radius: 13px;
+  background: rgba(12, 31, 49, .82);
+  border: 1px solid rgba(92, 143, 166, .18);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+.domain-report-clean .domain-collected-card h3 {
+  margin: 0 0 12px;
+  padding: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #e5eef7;
+  background: rgba(12, 31, 49, .96);
+  border-bottom: 1px solid rgba(92, 143, 166, .18);
+}
+.domain-report-clean .domain-collected-row {
+  grid-template-columns: minmax(82px, .72fr) minmax(0, 1.28fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(92, 143, 166, .12);
+}
+.domain-report-clean .domain-collected-label {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #91a7b9;
+}
+.domain-report-clean .domain-collected-value {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #dce8f2;
+  text-align: right;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.domain-report-clean .domain-collected-warning {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #b9c9d7;
+  overflow-wrap: anywhere;
+}
+.domain-report-clean .domain-collected-card--ct .domain-collected-row {
+  grid-template-columns: minmax(86px, .62fr) minmax(0, 1.38fr);
+  align-items: start;
+}
+.domain-report-clean .domain-collected-card--ct .domain-collected-value {
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .domain-report-clean .domain-collected-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .domain-report-clean .domain-collected-card {
+    height: 230px;
+    max-height: 230px;
+  }
+}
+
+
+/* Pair compact data panels together, then the longer data panels. */
+.domain-report-clean .domain-collected-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-areas:
+    "registration tls"
+    "dns transparency";
+}
+.domain-report-clean .domain-collected-card:nth-child(1) { grid-area: dns; }
+.domain-report-clean .domain-collected-card:nth-child(2) { grid-area: registration; }
+.domain-report-clean .domain-collected-card:nth-child(3) { grid-area: tls; }
+.domain-report-clean .domain-collected-card:nth-child(4) { grid-area: transparency; }
+
+/* Compact pair: shorter content, equal card height. */
+.domain-report-clean .domain-collected-card:nth-child(2),
+.domain-report-clean .domain-collected-card:nth-child(3) {
+  height: 220px;
+  max-height: 220px;
+}
+
+/* Long-content pair: same row and more room for scrolling. */
+.domain-report-clean .domain-collected-card:nth-child(1),
+.domain-report-clean .domain-collected-card:nth-child(4) {
+  height: 280px;
+  max-height: 280px;
+}
+
+@media (max-width: 900px) {
+  .domain-report-clean .domain-collected-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "registration"
+      "tls"
+      "dns"
+      "transparency";
+  }
+  .domain-report-clean .domain-collected-card:nth-child(2),
+  .domain-report-clean .domain-collected-card:nth-child(3),
+  .domain-report-clean .domain-collected-card:nth-child(1),
+  .domain-report-clean .domain-collected-card:nth-child(4) {
+    height: 230px;
+    max-height: 230px;
+  }
+}
+
+
+/* Technical Details: single-column, full-width readable cards */
+.domain-report-clean .domain-collected-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas:
+    "dns"
+    "registration"
+    "tls"
+    "transparency";
+  gap: 14px;
+}
+.domain-report-clean .domain-collected-card:nth-child(1) {
+  grid-area: dns;
+}
+.domain-report-clean .domain-collected-card:nth-child(2) {
+  grid-area: registration;
+}
+.domain-report-clean .domain-collected-card:nth-child(3) {
+  grid-area: tls;
+}
+.domain-report-clean .domain-collected-card:nth-child(4) {
+  grid-area: transparency;
+}
+.domain-report-clean .domain-collected-card {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: 300px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.domain-report-clean .domain-collected-row {
+  grid-template-columns: minmax(130px, 0.32fr) minmax(0, 0.68fr);
+  align-items: start;
+}
+.domain-report-clean .domain-collected-value {
+  text-align: left;
+}
+.domain-report-clean .domain-collected-card--ct .domain-collected-row {
+  grid-template-columns: minmax(130px, 0.32fr) minmax(0, 0.68fr);
+}
+@media (max-width: 700px) {
+  .domain-report-clean .domain-collected-card {
+    max-height: 260px;
+    padding: 14px;
+  }
+  .domain-report-clean .domain-collected-row,
+  .domain-report-clean .domain-collected-card--ct .domain-collected-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .domain-report-clean .domain-collected-value {
+    text-align: left;
+  }
+}
+
+
+/* Keep Technical Details card titles above scrolling content. */
+.domain-report-clean .domain-collected-card {
+  position: relative;
+  isolation: isolate;
+  scroll-padding-top: 54px;
+}
+.domain-report-clean .domain-collected-card > h3 {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: block;
+  margin-top: -1px;
+  padding-top: 10px;
+  padding-bottom: 12px;
+  background: #0c1f31;
+  box-shadow: 0 8px 12px rgba(3, 12, 22, .28);
+}
+.domain-report-clean .domain-collected-card > :not(h3) {
+  position: relative;
+  z-index: 1;
+}
+
+
+/* Sticky Technical Details headings: cover DNS and nested-list scrolling. */
+.domain-report-clean .domain-collected-card {
+  position: relative !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  isolation: isolate;
+  scroll-padding-top: 58px;
+}
+.domain-report-clean .domain-collected-card h3,
+.domain-report-clean .domain-collected-card > h3,
+.domain-report-clean .domain-collected-card .domain-collected-title {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+  display: block;
+  margin-top: -1px !important;
+  padding: 12px 0 12px !important;
+  background: #0c1f31 !important;
+  box-shadow: 0 8px 12px rgba(3, 12, 22, .34);
+}
+/* Avoid a second nested scroll area pushing the DNS title underneath content. */
+.domain-report-clean .domain-collected-card:not(.domain-collected-card--ct) .domain-collected-list {
+  max-height: none !important;
+  overflow: visible !important;
+}
+.domain-report-clean .domain-collected-card--ct .domain-collected-list {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+
+/* Robust fix: keep card headings outside the independently scrolling body. */
+.domain-report-clean .domain-collected-card {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0;
+  max-height: 300px;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+.domain-report-clean .domain-collected-card > .domain-collected-card-title {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2 !important;
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 14px 18px 12px !important;
+  background: #0c1f31 !important;
+  border-bottom: 1px solid rgba(92, 143, 166, .2);
+  box-shadow: none !important;
+}
+.domain-report-clean .domain-collected-card > .domain-collected-card-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 4px 18px 14px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.domain-report-clean .domain-collected-card-body .domain-collected-list {
+  max-height: none !important;
+  overflow: visible !important;
+}
+.domain-report-clean .domain-collected-card-body .domain-collected-row:first-child {
+  margin-top: 0;
+}
+.domain-report-clean .domain-collected-card-body .domain-collected-value {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .domain-report-clean .domain-collected-card {
+    max-height: 270px;
+  }
+  .domain-report-clean .domain-collected-card > .domain-collected-card-title {
+    padding: 12px 14px 10px !important;
+  }
+  .domain-report-clean .domain-collected-card > .domain-collected-card-body {
+    padding: 4px 14px 12px;
+  }
+}
+
+
+/* Evidence Records: match the Technical Details card language. */
+.domain-report-clean .domain-technical-evidence {
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.domain-report-clean .domain-technical-evidence .domain-technical-subheading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0 2px 12px;
+  border-bottom: 1px solid rgba(92, 143, 166, .18);
+}
+.domain-report-clean .domain-technical-evidence .domain-technical-subheading h3 {
+  margin: 0;
+  color: #e5eef7;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 750;
+}
+.domain-report-clean .domain-technical-evidence .domain-technical-subheading span {
+  color: #91a7b9;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.domain-report-clean .domain-report-record-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+.domain-report-clean .domain-evidence-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(92, 143, 166, .2);
+  border-radius: 13px;
+  background: rgba(12, 31, 49, .82);
+}
+.domain-report-clean .domain-evidence-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(92, 143, 166, .18);
+  background: rgba(15, 38, 57, .9);
+}
+.domain-report-clean .domain-evidence-card-header h4 {
+  min-width: 0;
+  margin: 0;
+  color: #e5eef7;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.domain-report-clean .domain-evidence-card-header .severity-critical,
+.domain-report-clean .domain-evidence-card-header .severity-high,
+.domain-report-clean .domain-evidence-card-header .severity-medium,
+.domain-report-clean .domain-evidence-card-header .severity-low,
+.domain-report-clean .domain-evidence-card-header .severity-info {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: .035em;
+  background: rgba(65, 194, 179, .1);
+}
+.domain-report-clean .domain-evidence-card-body {
+  padding: 14px 16px 15px;
+}
+.domain-report-clean .domain-evidence-description {
+  margin: 0;
+  color: #c5d3df;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.domain-report-clean .domain-evidence-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(92, 143, 166, .14);
+}
+.domain-report-clean .domain-evidence-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.domain-report-clean .domain-evidence-meta-row span {
+  color: #829db4;
+  font-size: 11px;
+}
+.domain-report-clean .domain-evidence-meta-row strong {
+  min-width: 0;
+  color: #b9c9d7;
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.domain-report-clean .domain-technical-empty {
+  padding: 16px;
+  margin: 0;
+  border: 1px solid rgba(92, 143, 166, .18);
+  border-radius: 12px;
+  color: #91a7b9;
+  background: rgba(12, 31, 49, .6);
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .domain-report-clean .domain-evidence-card-header {
+    padding: 11px 13px;
+  }
+  .domain-report-clean .domain-evidence-card-body {
+    padding: 12px 13px;
+  }
+  .domain-report-clean .domain-evidence-meta {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+
+/* Unified typography: Technical Details and Evidence Records */
+.domain-report-clean .domain-collected-data > h2,
+.domain-report-clean .domain-technical-evidence .domain-technical-subheading h3 {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  font-weight: 750 !important;
+  letter-spacing: .035em;
+  color: #e5eef7 !important;
+}
+
+.domain-report-clean .domain-collected-card h3,
+.domain-report-clean .domain-evidence-card-header h4 {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0;
+  color: #e5eef7 !important;
+}
+
+.domain-report-clean .domain-collected-label,
+.domain-report-clean .domain-evidence-meta-row span {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  font-weight: 500 !important;
+  color: #91a7b9 !important;
+}
+
+.domain-report-clean .domain-collected-value,
+.domain-report-clean .domain-evidence-description {
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  font-weight: 400 !important;
+  color: #c5d3df !important;
+}
+
+.domain-report-clean .domain-evidence-meta-row strong {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  font-weight: 600 !important;
+  color: #b9c9d7 !important;
+}
+
+.domain-report-clean .domain-evidence-card-header .severity-critical,
+.domain-report-clean .domain-evidence-card-header .severity-high,
+.domain-report-clean .domain-evidence-card-header .severity-medium,
+.domain-report-clean .domain-evidence-card-header .severity-low,
+.domain-report-clean .domain-evidence-card-header .severity-info {
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+  font-weight: 800 !important;
+  letter-spacing: .035em;
+}
+
+.domain-report-clean .domain-technical-evidence .domain-technical-subheading span {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  font-weight: 500 !important;
+}
+
+
+/* Remove the extra wrapper panel around Technical Details cards. */
+.domain-report-clean .domain-collected-data {
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.domain-report-clean .domain-collected-data > h2 {
+  margin: 0 0 14px !important;
+  padding: 0 2px 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.domain-report-clean .domain-collected-grid {
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Each data group is one card; remove nested row/card treatments. */
+.domain-report-clean .domain-collected-card-body,
+.domain-report-clean .domain-collected-card-body .domain-collected-list {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.domain-report-clean .domain-collected-card-body .domain-collected-row {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.domain-report-clean .domain-collected-card-body .domain-collected-row:last-child {
+  border-bottom: 0;
+}
+
+/* Evidence Records also stays as a single card per record. */
+.domain-report-clean .domain-evidence-card {
+  box-shadow: none !important;
+}
+.domain-report-clean .domain-evidence-card-body,
+.domain-report-clean .domain-evidence-meta {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* The Technical Details section title already provides context; hide the redundant inner heading. */
+.domain-report-clean .domain-collected-data > h2 {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 0 !important;
+}
+
+/* Prevent the collected-data area from adding space where its heading used to be. */
+.domain-report-clean .domain-collected-grid {
+  margin-top: 0 !important;
+}
+
+
+/* Security Findings refinement: calmer filters, clearer hierarchy, tighter spacing. */
+.domain-report-clean .findings-workspace {
+  border-color: rgba(112, 174, 202, .19);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #0a1c2d 0%, #091a2a 100%);
+  box-shadow: 0 10px 28px rgba(0, 8, 18, .12);
+}
+.domain-report-clean .findings-workspace-header {
+  padding: 17px 22px 15px;
+  background: linear-gradient(105deg, rgba(30, 116, 128, .10), transparent 56%);
+  border-bottom-color: rgba(137, 176, 199, .13);
+}
+.domain-report-clean .findings-workspace-header .domain-report-kicker {
+  color: #65d6d2;
+  font-size: 10px;
+  letter-spacing: .105em;
+}
+.domain-report-clean .findings-workspace-header h2 {
+  margin: 5px 0 3px;
+  font-size: 19px !important;
+  line-height: 1.3;
+}
+.domain-report-clean .findings-workspace-header p {
+  margin-top: 3px;
+  color: #a9bdcc;
+  font-size: 12px !important;
+}
+.domain-report-clean .domain-report-count {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(46, 160, 169, .085);
+  border-color: rgba(76, 184, 194, .2);
+  color: #8bdadd;
+  font-size: 10px !important;
+  letter-spacing: .025em;
+}
+.domain-report-clean .findings-workspace-body {
+  grid-template-columns: minmax(235px, 28%) minmax(0, 1fr);
+}
+.domain-report-clean .findings-browser {
+  padding: 16px 13px;
+  background: rgba(4, 17, 29, .25);
+  border-right-color: rgba(137, 176, 199, .13);
+}
+.domain-report-clean .finding-severity-filters {
+  gap: 7px;
+  margin-bottom: 13px;
+  padding: 0 0 13px;
+}
+.domain-report-clean .finding-filter-chip {
+  min-height: 30px;
+  padding: 5px 9px;
+  gap: 6px;
+  border-radius: 8px;
+  background: rgba(17, 43, 62, .56);
+  border-color: rgba(128, 170, 194, .14);
+  color: #b2c3d0;
+  font-size: 11px !important;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.domain-report-clean .finding-filter-chip span {
+  min-width: 17px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: rgba(153, 183, 200, .11);
+  color: #d0dce4;
+  font-size: 9px;
+}
+.domain-report-clean .finding-filter-chip:hover {
+  transform: none;
+  border-color: rgba(75, 190, 190, .28);
+  background: rgba(28, 91, 98, .16);
+}
+.domain-report-clean .finding-filter-chip.active {
+  border-color: rgba(70, 190, 187, .42);
+  background: rgba(35, 132, 132, .14);
+  color: #8be0d9;
+}
+.domain-report-clean .finding-list-item {
+  min-height: 62px;
+  padding: 11px 12px;
+  gap: 10px;
+  border-radius: 10px;
+  background: rgba(16, 43, 62, .42);
+  border-color: rgba(128, 170, 194, .10);
+  box-shadow: none;
+}
+.domain-report-clean .finding-list-item:hover {
+  transform: none;
+  border-color: rgba(65, 181, 185, .26);
+  background: rgba(24, 73, 86, .36);
+}
+.domain-report-clean .finding-list-item.selected {
+  border-color: rgba(65, 190, 187, .38);
+  background: linear-gradient(105deg, rgba(28, 112, 116, .20), rgba(17, 48, 67, .55));
+  box-shadow: inset 2px 0 0 rgba(75, 205, 194, .8);
+}
+.domain-report-clean .finding-list-content strong {
+  font-size: 12px !important;
+  letter-spacing: -.01em;
+}
+.domain-report-clean .finding-list-content small {
+  color: #91a8b9;
+  font-size: 10px !important;
+}
+.domain-report-clean .finding-list-footer {
+  margin-top: 10px;
+  padding: 7px 3px 0;
+  color: #8299aa;
+  font-size: 10px !important;
+}
+.domain-report-clean .finding-detail-panel {
+  padding: 21px 24px 20px;
+  background: rgba(8, 26, 42, .25);
+}
+.domain-report-clean .finding-detail-header {
+  margin-bottom: 15px;
+  gap: 16px;
+}
+.domain-report-clean .finding-severity-badge {
+  min-height: 23px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 10px !important;
+}
+.domain-report-clean .finding-detail-header > div:first-child > small {
+  margin-top: 7px;
+  color: #8ea7b9;
+  font-size: 10px !important;
+  letter-spacing: .015em;
+}
+.domain-report-clean .finding-detail-header h2 {
+  margin: 6px 0 5px;
+  font-size: 20px !important;
+  line-height: 1.3;
+  letter-spacing: -.025em;
+}
+.domain-report-clean .finding-detail-header p {
+  max-width: 780px;
+  margin: 0;
+  color: #b4c6d4;
+  font-size: 13px !important;
+  line-height: 1.55;
+}
+.domain-report-clean .finding-navigation {
+  gap: 8px;
+  padding-top: 1px;
+}
+.domain-report-clean .finding-navigation button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #69c9c9;
+  background: rgba(17, 48, 68, .5);
+  border-color: rgba(117, 174, 200, .15);
+}
+.domain-report-clean .finding-navigation button:not(:disabled):hover {
+  border-color: rgba(75, 190, 190, .36);
+  background: rgba(34, 112, 119, .18);
+}
+.domain-report-clean .finding-navigation span {
+  min-width: 28px;
+  color: #c3d1db;
+  font-size: 11px !important;
+  text-align: center;
+}
+.domain-report-clean .finding-detail-sections {
+  border-top-color: rgba(137, 176, 199, .15);
+}
+.domain-report-clean .finding-detail-sections article {
+  padding: 14px 3px;
+  border-bottom-color: rgba(137, 176, 199, .13);
+}
+.domain-report-clean .finding-detail-sections strong {
+  color: #e1edf4;
+  font-size: 13px !important;
+  font-weight: 700;
+}
+.domain-report-clean .finding-detail-sections p {
+  max-width: 850px;
+  margin-top: 5px;
+  color: #b3c5d2;
+  font-size: 13px !important;
+  line-height: 1.6;
+}
+.domain-report-clean .finding-detail-sections .recommended-action {
+  margin-top: 0;
+  padding: 13px 14px 13px 15px;
+  border-left: 2px solid #43c4b4;
+  border-bottom-color: rgba(137, 176, 199, .13);
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(90deg, rgba(48, 186, 168, .075), rgba(48, 186, 168, .018) 72%, transparent);
+}
+.domain-report-clean .finding-related-entity {
+  margin-top: 12px;
+  color: #9fb3c2;
+  font-size: 11px !important;
+}
+@media (max-width: 760px) {
+  .domain-report-clean .findings-workspace-header { padding: 14px 15px; }
+  .domain-report-clean .findings-workspace-body { grid-template-columns: minmax(0, 1fr); }
+  .domain-report-clean .findings-browser {
+    padding: 12px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(137, 176, 199, .13);
+  }
+  .domain-report-clean .finding-detail-panel { padding: 16px; }
+  .domain-report-clean .finding-detail-header { flex-direction: column; }
+  .domain-report-clean .finding-navigation { align-self: flex-end; }
+  .domain-report-clean .finding-detail-header h2 { font-size: 18px !important; }
+  .domain-report-clean .finding-detail-header p,
+  .domain-report-clean .finding-detail-sections p { font-size: 12px !important; }
+}
+
+/* Typography refinement: calmer weights, clearer scale, and more readable body copy. */
+.domain-report-clean .findings-workspace,
+.domain-report-clean .findings-workspace button {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.domain-report-clean .findings-workspace-header .domain-report-kicker {
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.domain-report-clean .findings-workspace-header h2 {
+  font-size: 21px !important;
+  line-height: 1.28;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.domain-report-clean .findings-workspace-header p {
+  font-size: 13px !important;
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.domain-report-clean .domain-report-count {
+  font-size: 10px !important;
+  font-weight: 650;
+  letter-spacing: .045em;
+}
+.domain-report-clean .finding-filter-chip {
+  font-size: 12px !important;
+  font-weight: 550;
+  letter-spacing: -.01em;
+}
+.domain-report-clean .finding-filter-chip span {
+  font-size: 10px !important;
+  font-weight: 600;
+}
+.domain-report-clean .finding-list-content strong {
+  font-size: 13px !important;
+  line-height: 1.4;
+  font-weight: 620;
+  letter-spacing: -.015em;
+}
+.domain-report-clean .finding-list-content small {
+  font-size: 11px !important;
+  line-height: 1.45;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.domain-report-clean .finding-list-footer {
+  font-size: 11px !important;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.domain-report-clean .finding-severity-badge {
+  font-size: 11px !important;
+  font-weight: 650;
+  letter-spacing: .01em;
+}
+.domain-report-clean .finding-detail-header > div:first-child > small {
+  font-size: 11px !important;
+  line-height: 1.45;
+  font-weight: 450;
+  letter-spacing: .015em;
+}
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 23px !important;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.domain-report-clean .finding-detail-header p {
+  font-size: 14px !important;
+  line-height: 1.7;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #bdcbd6;
+}
+.domain-report-clean .finding-detail-sections strong {
+  font-size: 14px !important;
+  line-height: 1.4;
+  font-weight: 620;
+  letter-spacing: -.012em;
+}
+.domain-report-clean .finding-detail-sections p {
+  margin-top: 6px;
+  font-size: 14px !important;
+  line-height: 1.7;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #bdcbd6;
+}
+.domain-report-clean .finding-navigation span {
+  font-size: 12px !important;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.domain-report-clean .finding-related-entity {
+  font-size: 12px !important;
+  line-height: 1.55;
+  font-weight: 450;
+}
+@media (max-width: 760px) {
+  .domain-report-clean .findings-workspace-header h2 { font-size: 19px !important; }
+  .domain-report-clean .findings-workspace-header p { font-size: 12.5px !important; }
+  .domain-report-clean .finding-detail-header h2 { font-size: 21px !important; }
+  .domain-report-clean .finding-detail-header p,
+  .domain-report-clean .finding-detail-sections p { font-size: 13px !important; }
+}
+
+
+/* Final Security Findings refinements */
+.domain-report-clean .findings-workspace-header h2 {
+  letter-spacing: -0.025em;
+  font-weight: 680 !important;
+}
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 22px !important;
+  line-height: 1.24 !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.025em !important;
+}
+.domain-report-clean .findings-workspace + .domain-technical-section,
+.domain-report-clean .findings-workspace + .domain-collected-data {
+  margin-top: 14px !important;
+}
+@media (max-width: 760px) {
+  .domain-report-clean .finding-detail-header h2 {
+    font-size: 20px !important;
+  }
+}
+/* Security Finding detail title */
+.domain-finding-detail h2,
+.domain-finding-detail-title {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.3px !important;
+}
+
+/* Final override: keep the finding title compact and secondary to the section heading. */
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.3px !important;
+  margin: 6px 0 5px !important;
+}
+
+@media (max-width: 760px) {
+  .domain-report-clean .finding-detail-header h2 {
+    font-size: 17px !important;
+  }
+}
+
+/* Final unified typography hierarchy */
+.domain-report-clean .domain-report-domain {
+  font-size: 28px !important;
+  line-height: 1.2 !important;
+}
+
+.domain-report-clean .findings-workspace-header h2 {
+  font-size: 20px !important;
+  line-height: 1.3 !important;
+  font-weight: 650 !important;
+}
+
+.domain-report-clean .domain-technical-toggle strong {
+  font-size: 16px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+}
+
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 16px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.domain-report-clean .finding-detail-sections strong {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+}
+
+@media (max-width: 760px) {
+  .domain-report-clean .domain-report-domain {
+    font-size: 28px !important;
+  }
+  .domain-report-clean .findings-workspace-header h2 {
+    font-size: 19px !important;
+  }
+  .domain-report-clean .domain-technical-toggle strong {
+    font-size: 16px !important;
+  }
+  .domain-report-clean .finding-detail-header h2 {
+    font-size: 16px !important;
+  }
+}
+
+/* Security Findings — balanced typography hierarchy */
+.domain-report-clean .findings-workspace-header .domain-report-kicker {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  letter-spacing: .09em !important;
+  font-weight: 700 !important;
+}
+.domain-report-clean .findings-workspace-header h2 {
+  font-size: 22px !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.025em !important;
+}
+.domain-report-clean .findings-workspace-header p {
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  font-weight: 400 !important;
+}
+.domain-report-clean .finding-filter,
+.domain-report-clean .finding-filters button,
+.domain-report-clean .findings-filter button {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+}
+.domain-report-clean .finding-card h3,
+.domain-report-clean .finding-item h3,
+.domain-report-clean .finding-list-item h3 {
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 650 !important;
+}
+.domain-report-clean .finding-card p,
+.domain-report-clean .finding-item p,
+.domain-report-clean .finding-list-item p {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+}
+.domain-report-clean .finding-detail-header > div:first-child > small {
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+  font-weight: 500 !important;
+}
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 18px !important;
+  line-height: 1.3 !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em !important;
+  margin: 5px 0 4px !important;
+}
+.domain-report-clean .finding-detail-header p {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  font-weight: 400 !important;
+  color: #b8c7d3 !important;
+  margin-top: 5px !important;
+}
+.domain-report-clean .finding-detail-sections strong {
+  display: inline-block;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  font-weight: 650 !important;
+  letter-spacing: -.005em !important;
+}
+.domain-report-clean .finding-detail-sections p {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  font-weight: 400 !important;
+  color: #b8c7d3 !important;
+  margin-top: 5px !important;
+}
+.domain-report-clean .finding-navigation span {
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+@media (max-width: 760px) {
+  .domain-report-clean .findings-workspace-header h2 { font-size: 20px !important; }
+  .domain-report-clean .findings-workspace-header p { font-size: 12px !important; }
+  .domain-report-clean .finding-detail-header h2 { font-size: 17px !important; }
+  .domain-report-clean .finding-detail-header p,
+  .domain-report-clean .finding-detail-sections p { font-size: 12.5px !important; }
+  .domain-report-clean .finding-detail-sections strong { font-size: 11.5px !important; }
+}
+
+/* =========================================================
+   FINAL TYPOGRAPHY NORMALIZATION — SECURITY FINDINGS
+   Keep this block last to override legacy duplicate rules.
+   ========================================================= */
+.domain-report-clean .findings-workspace-header h2 {
+  font-size: 22px !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.domain-report-clean .findings-workspace-header p {
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  font-weight: 400 !important;
+}
+
+.domain-report-clean .finding-detail-header h2 {
+  font-size: 18px !important;
+  line-height: 1.3 !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.domain-report-clean .finding-detail-header p {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  font-weight: 400 !important;
+}
+
+.domain-report-clean .finding-detail-sections strong {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  font-weight: 650 !important;
+}
+
+.domain-report-clean .finding-detail-sections p {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  font-weight: 400 !important;
+}
+
+.domain-report-clean .domain-technical-toggle strong {
+  font-size: 16px !important;
+  line-height: 1.35 !important;
+  font-weight: 650 !important;
+}
+
+.domain-report-clean .domain-report-domain {
+  font-size: 28px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+}
+
+.domain-report-clean .finding-card-title,
+.domain-report-clean .finding-item-title {
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+  font-weight: 650 !important;
+}
+
+@media (max-width: 760px) {
+  .domain-report-clean .findings-workspace-header h2 {
+    font-size: 20px !important;
+  }
+  .domain-report-clean .finding-detail-header h2 {
+    font-size: 17px !important;
+  }
+  .domain-report-clean .findings-workspace-header p,
+  .domain-report-clean .finding-detail-header p,
+  .domain-report-clean .finding-detail-sections p {
+    font-size: 12.5px !important;
+  }
+  .domain-report-clean .finding-detail-sections strong {
+    font-size: 12.5px !important;
+  }
+}

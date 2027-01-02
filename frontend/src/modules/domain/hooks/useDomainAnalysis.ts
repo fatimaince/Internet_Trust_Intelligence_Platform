@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { domainApi } from "../services/api";
+import { getErrorMessage } from "../lib/errors";
 import type { DomainAnalyzeAccepted } from "../types/api";
 
 interface UseDomainAnalysisResult {
@@ -20,10 +21,7 @@ export function useDomainAnalysis(): UseDomainAnalysisResult {
     try {
       return await domainApi.analyze(domain);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Domain analizi başlatılamadı.";
+      const message = getErrorMessage(err);
 
       setError(message);
       throw err;

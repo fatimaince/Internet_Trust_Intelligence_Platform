@@ -4,18 +4,18 @@ export type ModuleName = AssessmentModuleRun["module"];
 export interface Contribution { module: ModuleName; risk: number; points: number }
 export interface Blocker { module: ModuleName; reason: string }
 export interface TrustExplanationData {
-  /** null: katkılar doğrulanamadı veya ortak puan yok. */
+  /** null: contributions could not be verified or no unified score is available. */
   contributions: Contribution[] | null;
-  /** Ortak puanı engelleyen veya geçici kılan modüller. */
+  /** Modules that block or make the unified score provisional. */
   blockers: Blocker[];
   provisional: boolean;
-  /** Ciddi Reputation riski ortalamanın yerine geçtiyse o ortalama; aksi halde null. */
+  /** The average that a serious Reputation risk replaced; otherwise null. */
   floorAverage: number | null;
 }
 
 const MODULES: ModuleName[] = ["domain", "infrastructure", "behavior", "reputation"];
 
-// backend/app/services/trust_engine.py ile aynı politika. Bilinmeyen sürüm için tahmin yapılmaz.
+// Mirrors backend/app/services/trust_engine.py. Unknown versions are not inferred.
 const EQUAL: Record<ModuleName, number> = { domain: 0.25, infrastructure: 0.25, behavior: 0.25, reputation: 0.25 };
 const PROVISIONAL = new Set(["1.1.0-provisional", "1.2.0-provisional"]);
 const FLOOR = new Set(["1.2.0", "1.2.0-provisional"]);
@@ -41,11 +41,11 @@ function shares({ trust, modules }: AssessmentDetail): Shares {
     if (risk !== null) used.push({ module, risk });
     else if (!isProvisional(trust)) return unknown;
   }
-  // Geçici skorda ağırlıklar yalnızca riski olan modüllere dağıtılır.
+  // For provisional scores, weights are distributed only across modules with a risk value.
   const totalWeight = used.reduce((sum, row) => sum + weights[row.module], 0);
   if (!totalWeight) return unknown;
   const rows = used.map(row => ({ ...row, points: round(row.risk * weights[row.module] / totalWeight) }));
-  // Toplam tutmuyorsa yanlış bir açıklama göstermek yerine payları gizle.
+  // Hide contributions rather than showing an incorrect explanation if totals do not match.
   const total = used.reduce((sum, row) => sum + row.risk * weights[row.module], 0) / totalWeight;
   if (Math.abs(total - trust.risk_score) <= 0.01) {
     return { contributions: rows.sort((a, b) => b.points - a.points), floorAverage: null };
@@ -58,20 +58,20 @@ function shares({ trust, modules }: AssessmentDetail): Shares {
 
 function blockReason(run: AssessmentModuleRun): string | null {
   const status = run.execution_status;
-  if (status === "pending" || status === "running") return "Analiz henüz tamamlanmadı.";
-  if (status === "timed_out" || run.error_code === "timeout") return "Analiz zamanında tamamlanmadı.";
-  if (status === "skipped") return "Modül şu anda çalıştırılamadı.";
+  if (status === "pending" || status === "running") return "Analysis has not completed yet.";
+  if (status === "timed_out" || run.error_code === "timeout") return "Analysis did not complete in time.";
+  if (status === "skipped") return "The module could not be run right now.";
   if (run.error_code === "invalid_target" || run.error_code === "unsupported_target") {
-    return "Bu hedef modül tarafından desteklenmiyor.";
+    return "This target is not supported by the module.";
   }
-  if (run.collection_status === "failed") return "Gerekli veri toplanamadı.";
-  if (status === "failed") return "Analiz sırasında bir hata oluştu.";
+  if (run.collection_status === "failed") return "Required data could not be collected.";
+  if (status === "failed") return "An error occurred during analysis.";
   if (status === "partial" || run.collection_status === "partial" || run.data_quality === "partial") {
-    return "Verinin bir kısmı toplanamadı.";
+    return "Some of the data could not be collected.";
   }
-  if (run.risk_score === null) return "Risk puanı için yeterli kanıt bulunamadı.";
+  if (run.risk_score === null) return "There is not enough evidence to calculate a risk score.";
   if (run.collection_status !== "success" || run.data_quality !== "sufficient") {
-    return "Verinin yeterli olduğu doğrulanamadı.";
+    return "Data sufficiency could not be verified.";
   }
   return null;
 }
@@ -84,7 +84,7 @@ export function explainTrust(detail: AssessmentDetail): TrustExplanationData {
   const blockers: Blocker[] = [];
   for (const module of MODULES) {
     const run = detail.modules.find(item => item.module === module);
-    const reason = run ? blockReason(run) : "Bu değerlendirmede modülün sonucu yok.";
+    const reason = run ? blockReason(run) : "No result was recorded for this module in this assessment.";
     if (reason) blockers.push({ module, reason });
   }
   return { ...shares(detail), blockers, provisional };

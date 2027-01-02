@@ -40,7 +40,7 @@ class DomainCollector:
             "certificate_transparency": (
                 ct_provider
                 if ct_provider is not None
-                else CertificateTransparencyProvider()
+                else CertificateTransparencyProvider(timeout=30)
             ),
         }
 

@@ -299,11 +299,7 @@ def _detect_ct(features: dict, anomalies: list[Anomaly]) -> None:
 
     total = features.get("ct_certificate_count")
     recent30 = features.get("ct_recent_30_days_count")
-    wildcard = features.get("ct_wildcard_name_count")
-    issuers = features.get("ct_unique_issuer_count")
 
-    if _is_number(total) and total > thresholds["ct_certificate_count"]:
-        _emit(anomalies, "CT_CERTIFICATE_VOLUME_HIGH", total)
 
     if (
         _is_number(recent30)
@@ -331,17 +327,7 @@ def _detect_ct(features: dict, anomalies: list[Anomaly]) -> None:
                 },
             )
 
-    if (
-        _is_number(wildcard)
-        and wildcard > thresholds["ct_wildcard_name_count"]
-    ):
-        _emit(anomalies, "CT_WILDCARD_VOLUME_HIGH", wildcard)
 
-    if (
-        _is_number(issuers)
-        and issuers > thresholds["ct_issuer_count"]
-    ):
-        _emit(anomalies, "CT_ISSUER_DIVERSITY_HIGH", issuers)
 
     # Yeni domainlerdeki yoğun sertifika aktivitesi birleşik bir bulgu olarak değerlendirilir.
     age = features.get("domain_age_days")

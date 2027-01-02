@@ -65,7 +65,7 @@ SOURCE_DEFINITIONS: Final[tuple[EvidenceSource, ...]] = (
         code=DNS,
         name="Domain Name System",
         description=(
-            "Domain için A, AAAA, NS, MX ve TXT kayıtlarını sağlar."
+            "Domain için A, AAAA, NS, MX, TXT ve DS kayıtlarını sağlar."
         ),
         provider_module="modules.domain.providers.dns",
         raw_data_section="dns",
@@ -129,6 +129,8 @@ FEATURE_SOURCE_MAP: Final[dict[str, str]] = {
     "dns_ns_record_count": DNS,
     "dns_mx_record_count": DNS,
     "dns_txt_record_count": DNS,
+    "dns_ds_record_count": DNS,
+    "dnssec_enabled": DNS,
     "has_mx_record": DNS,
     "has_ns_record": DNS,
     "has_spf": DNS,
@@ -172,6 +174,7 @@ FINDING_SOURCE_MAP: Final[dict[str, tuple[str, ...]]] = {
     # DNS
     "DNS_NO_NAMESERVERS": (DNS,),
     "DNS_SINGLE_NAMESERVER": (DNS,),
+    "DNSSEC_DISABLED": (DNS,),
 
     # SSL/TLS
     "SSL_CERTIFICATE_EXPIRED": (TLS,),
@@ -201,6 +204,7 @@ SOURCE_FIELD_MAP: Final[dict[str, dict[str, str]]] = {
         "NS": "dns.NS",
         "MX": "dns.MX",
         "TXT": "dns.TXT",
+        "DS": "dns.DS",
     },
 
     TLS: {

@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { domainApi } from "../services/api";
+import { getErrorMessage } from "../lib/errors";
 import type { DomainAnalysisView } from "../types/api";
 
 interface UseAnalysisPollingResult {
@@ -38,9 +39,7 @@ export function useAnalysisPolling(
         if (!active) return;
 
         setError(
-          err instanceof Error
-            ? err.message
-            : "Analiz bilgisi alınamadı.",
+          getErrorMessage(err),
         );
         setLoading(false);
       }
@@ -50,7 +49,7 @@ export function useAnalysisPolling(
       fetchAnalysis();
     } else {
       setLoading(false);
-      setError("Analiz kimliği bulunamadı.");
+      setError("Analysis ID is missing.");
     }
 
     return () => {

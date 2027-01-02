@@ -10,7 +10,7 @@ import dns.resolver
 from modules.domain.providers.base import BaseDomainProvider, ProviderResult
 
 
-DNS_RECORD_TYPES = ("A", "AAAA", "NS", "MX", "TXT")
+DNS_RECORD_TYPES = ("A", "AAAA", "NS", "MX", "TXT", "DS")
 
 
 class DNSProvider(BaseDomainProvider):
@@ -54,9 +54,12 @@ class DNSProvider(BaseDomainProvider):
                 ]
 
             except dns.resolver.NoAnswer:
-                warnings.append(
-                    f"{record_type} kaydı bulunamadı."
-                )
+                # DS sorgusunda NoAnswer, DNSSEC DS kaydının bulunmadığını
+                # gösterir; bu normal bir sonuçtur, sağlayıcı uyarısı değildir.
+                if record_type != "DS":
+                    warnings.append(
+                        f"{record_type} kaydı bulunamadı."
+                    )
 
             except dns.resolver.NXDOMAIN:
                 return self._failure(
@@ -64,16 +67,22 @@ class DNSProvider(BaseDomainProvider):
                 )
 
             except dns.resolver.NoNameservers:
+                if record_type == "DS":
+                    data.pop("DS", None)
                 warnings.append(
                     f"{record_type} sorgusu için DNS sunucusu yanıt vermedi."
                 )
 
             except dns.exception.Timeout:
+                if record_type == "DS":
+                    data.pop("DS", None)
                 warnings.append(
                     f"{record_type} sorgusu zaman aşımına uğradı."
                 )
 
             except dns.exception.DNSException as exc:
+                if record_type == "DS":
+                    data.pop("DS", None)
                 warnings.append(
                     f"{record_type} sorgusu başarısız: {type(exc).__name__}"
                 )
