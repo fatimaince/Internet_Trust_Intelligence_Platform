@@ -4,34 +4,34 @@ export interface ErrorDescription { title: string; message: string; hint: string
 
 export function describeError(e: unknown): ErrorDescription {
   if ((e as { name?: string } | null)?.name === "PollTimeoutError") {
-    return { title: "Analiz beklenenden uzun sürdü", message: "Sonuç hâlâ hazırlanıyor olabilir.", hint: "Sayfayı yenileyerek durumu tekrar kontrol edin." };
+    return { title: "Analysis is taking longer than expected", message: "The result may still be processing.", hint: "Refresh the page to check the status again." };
   }
   if (!(e instanceof ApiError)) {
-    return { title: "Beklenmeyen hata", message: e instanceof Error ? e.message : "Bilinmeyen bir hata oluştu.", hint: null };
+    return { title: "Unexpected error", message: e instanceof Error ? e.message : "An unknown error occurred.", hint: null };
   }
   switch (e.code) {
     case "network_error":
-      return { title: "Sunucuya ulaşılamıyor", message: e.message, hint: "Backend'in çalıştığından emin olun (uvicorn app.main:app --port 8000)." };
+      return { title: "Server is unreachable", message: "The frontend could not reach the backend API.", hint: "Make sure the backend is running (uvicorn app.main:app --port 8000)." };
     case "missing_api_key":
     case "invalid_api_key":
-      return { title: "Kimlik doğrulama hatası", message: e.message,
-        hint: "frontend/.env içindeki API_KEY değerinin backend/.env ile aynı olduğundan emin olun ve Vite'ı yeniden başlatın." };
+      return { title: "Authentication error", message: "The API key was not accepted. Check the frontend and backend environment settings.",
+        hint: "Set API_KEY in frontend/.env to match the value in backend/.env, then restart Vite." };
     case "authentication_not_configured":
-      return { title: "Sunucuda API anahtarı tanımlı değil", message: e.message, hint: "backend/.env içine API_KEY ekleyip backend'i yeniden başlatın." };
+      return { title: "API key is not configured on the server", message: "The backend does not have an API key configured.", hint: "Add API_KEY to backend/.env and restart the backend." };
     case "database_not_configured":
     case "database_unhealthy":
-      return { title: "Veritabanı hazır değil", message: e.message, hint: "python -m scripts.verify_setup komutuyla kurulumu doğrulayın." };
+      return { title: "Database is not ready", message: "The database is not configured or is currently unavailable.", hint: "Run python -m scripts.verify_setup to verify the setup." };
     case "invalid_domain":
     case "validation_error":
-      return { title: "Geçersiz giriş", message: e.message, hint: null };
+      return { title: "Invalid input", message: "The target could not be validated. Enter a supported public domain or web address.", hint: null };
     case "too_many_active_analyses":
-      return { title: "Sistem şu anda yoğun", message: e.message,
-        hint: e.retryAfterSeconds ? `${e.retryAfterSeconds} saniye sonra tekrar deneyin.` : "Biraz sonra tekrar deneyin." };
+      return { title: "System is currently busy", message: "The analysis service has reached its current capacity.",
+        hint: e.retryAfterSeconds ? `Try again in ${e.retryAfterSeconds} seconds.` : "Please try again shortly." };
     case "analysis_not_found":
-      return { title: "Analiz bulunamadı", message: e.message, hint: "Bağlantı hatalı veya analiz silinmiş olabilir." };
+      return { title: "Analysis not found", message: "The requested analysis could not be found.", hint: "The link may be incorrect, or the analysis may have been deleted." };
     case "analysis_not_ready":
-      return { title: "Analiz henüz tamamlanmadı", message: e.message, hint: null };
+      return { title: "Analysis is not complete yet", message: "The requested analysis is still running.", hint: null };
     default:
-      return { title: e.status >= 500 ? "Sunucu hatası" : "İstek başarısız", message: e.message, hint: null };
+      return { title: e.status >= 500 ? "Server error" : "Request failed", message: e.status >= 500 ? "The server could not complete the request." : "The request could not be completed.", hint: null };
   }
 }

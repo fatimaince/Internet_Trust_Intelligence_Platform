@@ -36,7 +36,7 @@ const savedAnalysis = {
   risk: { score: 0, level: "low", assessment_status: "assessed" },
   confidence: { score: 100, level: "high" },
   score_model_version: "1.0",
-  summary: "Gerçek analiz tamamlandı.",
+  summary: "Real analysis completed.",
   links: {},
 };
 
@@ -53,7 +53,7 @@ describe("Infrastructure Analysis UI", () => {
     render(<App />);
     expect(screen.getByRole("heading", { name: "Internet Trust Intelligence" })).toBeTruthy();
     expect(screen.getByPlaceholderText("example.com")).toBeTruthy();
-    expect(await screen.findByText("Her domain bir hikâye anlatır.")).toBeTruthy();
+    expect(await screen.findByText("Every domain tells a story.")).toBeTruthy();
   });
 
   it("automatically opens the latest saved analysis", async () => {
@@ -63,22 +63,22 @@ describe("Infrastructure Analysis UI", () => {
     render(<App />);
 
     expect((await screen.findAllByText("github.com")).length).toBeGreaterThan(0);
-    expect(await screen.findByRole("img", { name: "Risk puanı 0 / 100" })).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Risk score 0 / 100" })).toBeTruthy();
     expect(screen.getByText("100/100")).toBeTruthy();
   });
 
-  it("explains risk scores and findings in plain Turkish", async () => {
+  it("explains risk scores and findings in plain English", async () => {
     vi.mocked(getAnalyses).mockResolvedValue([savedAnalysis]);
     vi.mocked(getAnalysis).mockResolvedValue(savedAnalysis);
     vi.mocked(getFindings).mockResolvedValue([
       {
         id: "finding-profile",
         code: "INFRA_PROFILE",
-        title: "Altyapı özeti",
+        title: "Infrastructure summary",
         category: "characteristic",
         severity: "info",
         is_anomaly: false,
-        rationale: "2 IP, 1 ASN ve 1 BGP prefix görüldü.",
+        rationale: "2 IP addresses, 1 ASN, and 1 BGP prefix were detected.",
         entity: "trendyol.com",
         affected: ["AS13335"],
         basis: [],
@@ -87,11 +87,11 @@ describe("Infrastructure Analysis UI", () => {
       {
         id: "finding-baseline",
         code: "NO_BASELINE",
-        title: "Karşılaştırma için baseline yok",
+        title: "No baseline available for comparison",
         category: "data_quality",
         severity: "info",
         is_anomaly: false,
-        rationale: "Bu alan adı için önceki analiz bulunamadı.",
+        rationale: "No previous analysis was found for this domain.",
         entity: "trendyol.com",
         affected: [],
         basis: [],
@@ -100,11 +100,11 @@ describe("Infrastructure Analysis UI", () => {
       {
         id: "finding-ipv6",
         code: "NO_IPV6",
-        title: "IPv6 kaydı yok",
+        title: "No IPv6 record found",
         category: "characteristic",
         severity: "info",
         is_anomaly: false,
-        rationale: "Yalnızca IPv4 kaydı var.",
+        rationale: "Only an IPv4 record is available.",
         entity: "trendyol.com",
         affected: [],
         basis: [],
@@ -114,14 +114,14 @@ describe("Infrastructure Analysis UI", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("Bu taramada risk puanı oluşturan bir işaret bulunmadı")).toBeTruthy();
-    expect(screen.getByText(/kesinlikle güvenli olduğunu garanti etmez/i)).toBeTruthy();
-    expect(screen.getByText(/doğruluk yüzdesi değildir/i)).toBeTruthy();
+    expect(await screen.findByText("No risk-scoring indicators were found in this scan")).toBeTruthy();
+    expect(screen.getByText(/cannot guarantee that the site is completely safe/i)).toBeTruthy();
+    expect(screen.getByText(/not the probability that the site is safe/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: /Indicators/ }));
-    expect(await screen.findByText("Karşılaştırma yapacak eski kayıt yok")).toBeTruthy();
-    expect(screen.getByText(/Bu alan adı için karşılaştırmaya uygun/i)).toBeTruthy();
-    expect(screen.getAllByText("Ne yapmalıyım?").length).toBe(3);
+    expect(await screen.findByText("No historical baseline available")).toBeTruthy();
+    expect(screen.getByText(/No completed scan is available for comparison/i)).toBeTruthy();
+    expect(screen.getAllByText("What should I do?").length).toBe(3);
   });
 
   it("shows the implemented infrastructure navigation without inventing unavailable modules", async () => {
@@ -131,11 +131,11 @@ describe("Infrastructure Analysis UI", () => {
     expect(screen.getByRole("button", { name: /Infrastructure Analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Evidence/ })).toBeTruthy();
     const reputation = screen.getByRole("button", { name: /Reputation Analysis/ });
-    fireEvent.change(screen.getByLabelText("Analiz edilecek alan adı"), { target: { value: "example.test" } });
+    fireEvent.change(screen.getByLabelText("Domain to analyze"), { target: { value: "example.test" } });
     fireEvent.click(reputation);
     expect(reputation.getAttribute("aria-current")).toBe("page");
     expect(await screen.findByRole("heading", { name: "Reputation Analysis" })).toBeTruthy();
-    expect((screen.getByLabelText("Analiz edilecek domain, URL veya IP") as HTMLInputElement).value).toBe("example.test");
+    expect((screen.getByLabelText("Domain, URL, or IP to analyze") as HTMLInputElement).value).toBe("example.test");
     expect(screen.queryByRole("button", { name: /Reports/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Settings/ })).toBeNull();
   });
@@ -143,15 +143,15 @@ describe("Infrastructure Analysis UI", () => {
   it("opens the unified Infrastructure workspace and can return to the multi-module dashboard", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Infrastructure Analysis/ }));
-    expect(await screen.findByRole("heading", { name: "Hangi alan adını inceleyelim?" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Altyapı analiz geçmişi" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Ana çalışma alanına dön/ }));
+    expect(await screen.findByRole("heading", { name: "Which domain should we inspect?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Infrastructure analysis history" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Back to workspace/ }));
     expect(await screen.findByRole("heading", { name: "Internet Trust Intelligence" })).toBeTruthy();
   });
 
   it("closes the shared menu on escape, outside press and module selection", async () => {
     render(<App />);
-    const toggle = screen.getByRole("button", { name: "Menüyü aç" });
+    const toggle = screen.getByRole("button", { name: "Open menu" });
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     fireEvent.keyDown(document, { key: "Escape" });
@@ -170,9 +170,9 @@ describe("Infrastructure Analysis UI", () => {
 
   it("opens Behavior Analysis inside the shared dashboard shell", async () => {
     render(<App />);
-    fireEvent.change(screen.getByLabelText("Analiz edilecek alan adı"), { target: { value: "example.test" } });
+    fireEvent.change(screen.getByLabelText("Domain to analyze"), { target: { value: "example.test" } });
     fireEvent.click(screen.getByRole("button", { name: /Behavior Analysis/ }));
     expect(await screen.findByRole("heading", { name: "Behavior Analysis" })).toBeTruthy();
-    expect((screen.getByLabelText("Analiz edilecek URL veya domain") as HTMLInputElement).value).toBe("example.test");
+    expect((screen.getByLabelText("URL or domain to analyze") as HTMLInputElement).value).toBe("example.test");
   });
 });

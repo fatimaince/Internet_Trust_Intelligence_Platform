@@ -36,7 +36,7 @@ function scored(risks: Record<Name, number>, trust: Partial<TrustSummary> = {}) 
 
 const RISKS = { domain: 10, infrastructure: 0, behavior: 40, reputation: 80 };
 
-/** `missing` modülünün riski yok; kalan üç modülün ortalaması alınır. */
+/** The missing module has no risk value; the remaining three modules are averaged. */
 function provisional(missing: Name) {
   const risk = Math.round(MODULES.filter(name => name !== missing)
     .reduce((sum, name) => sum + RISKS[name] / 3, 0) * 100) / 100;
@@ -63,12 +63,12 @@ describe("explainTrust", () => {
   });
 
   it.each<[string, Partial<AssessmentModuleRun>, RegExp]>([
-    ["partial collection", { execution_status: "partial", collection_status: "partial", data_quality: "partial", error_code: "collection_partial" }, /bir kısmı toplanamadı/],
-    ["failed collection", { execution_status: "failed", collection_status: "failed", data_quality: "insufficient", risk_score: null, error_code: "collection_failed" }, /veri toplanamadı/i],
-    ["timeout", { execution_status: "timed_out", collection_status: null, data_quality: "insufficient", risk_score: null, error_code: "timeout" }, /zamanında tamamlanmadı/],
-    ["unavailable service", { execution_status: "skipped", collection_status: null, data_quality: "insufficient", risk_score: null, error_code: "unavailable" }, /çalıştırılamadı/],
-    ["running module", { execution_status: "running", collection_status: null, data_quality: "unknown", risk_score: null }, /henüz tamamlanmadı/],
-    ["successful run without a score", { risk_score: null }, /yeterli kanıt bulunamadı/],
+    ["partial collection", { execution_status: "partial", collection_status: "partial", data_quality: "partial", error_code: "collection_partial" }, /some of the data could not be collected/i],
+    ["failed collection", { execution_status: "failed", collection_status: "failed", data_quality: "insufficient", risk_score: null, error_code: "collection_failed" }, /data could not be collected/i],
+    ["timeout", { execution_status: "timed_out", collection_status: null, data_quality: "insufficient", risk_score: null, error_code: "timeout" }, /did not complete in time/],
+    ["unavailable service", { execution_status: "skipped", collection_status: null, data_quality: "insufficient", risk_score: null, error_code: "unavailable" }, /could not be run/],
+    ["running module", { execution_status: "running", collection_status: null, data_quality: "unknown", risk_score: null }, /has not completed yet/],
+    ["successful run without a score", { risk_score: null }, /not enough evidence to calculate a risk score/],
   ])("names the module that blocks the score: %s", (_, changes, reason) => {
     const modules = MODULES.map(name => run(name, name === "behavior" ? changes : {}));
     const result = explainTrust(detail(modules));
@@ -80,7 +80,7 @@ describe("explainTrust", () => {
   it("reports a module that is missing from the assessment", () => {
     const modules = MODULES.filter(name => name !== "domain").map(name => run(name));
     expect(explainTrust(detail(modules)).blockers).toEqual([
-      { module: "domain", reason: expect.stringMatching(/sonucu yok/) },
+      { module: "domain", reason: expect.stringMatching(/no result was recorded/i) },
     ]);
   });
 
@@ -92,7 +92,7 @@ describe("explainTrust", () => {
 
   it("shares a provisional score among the modules that have a risk", () => {
     const result = explainTrust(provisional("infrastructure"));
-    // Kalan üç modül toplam riske üçte bir oranında katkı verir.
+    // The remaining three modules each contribute one third of the total risk.
     expect(result.contributions?.map(c => [c.module, c.points])).toEqual([
       ["reputation", 26.67], ["behavior", 13.33], ["domain", 3.33],
     ]);
@@ -109,28 +109,28 @@ describe("explainTrust", () => {
 });
 
 describe("TrustExplanation", () => {
-  it("explains a calculated score in plain Turkish", () => {
+  it("explains a calculated score in plain English", () => {
     render(<TrustExplanation detail={scored(RISKS)} />);
-    expect(screen.getByRole("heading", { name: "Bu puan nasıl oluştu?" })).toBeTruthy();
-    expect(screen.getByText(/En büyük pay Reputation modülünden geldi/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "How was this score calculated?" })).toBeTruthy();
+    expect(screen.getByText(/The largest contribution came from the Reputation module/)).toBeTruthy();
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(4);
     expect(within(items[0]).getByText("Reputation")).toBeTruthy();
-    expect(items[0].textContent).toContain("+20 puan");
-    expect(items[2].textContent).toContain("+2,5 puan");
-    expect(screen.getByText(/100 − 32,5 = 67,5/)).toBeTruthy();
-    expect(screen.getByText(/güvenlik garantisi değildir/)).toBeTruthy();
+    expect(items[0].textContent).toContain("+20 points");
+    expect(items[2].textContent).toContain("+2.5 points");
+    expect(screen.getByText(/100 − 32.5 = 67.5/)).toBeTruthy();
+    expect(screen.getByText(/not a security guarantee/)).toBeTruthy();
   });
 
   it("does not name a largest contributor when every risk is zero", () => {
     render(<TrustExplanation detail={scored({ domain: 0, infrastructure: 0, behavior: 0, reputation: 0 })} />);
-    expect(screen.getByText(/Hiçbir modül risk puanı eklemedi/)).toBeTruthy();
-    expect(screen.queryByText(/En büyük pay/)).toBeNull();
+    expect(screen.getByText(/No module contributed to the risk score/)).toBeTruthy();
+    expect(screen.queryByText(/The largest contribution/)).toBeNull();
   });
 
   it("still shows module risks when contributions cannot be verified", () => {
     render(<TrustExplanation detail={scored(RISKS, { score_model_version: "2.0.0" })} />);
-    expect(screen.getByText(/katkı payları gösterilemiyor/)).toBeTruthy();
+    expect(screen.getByText(/Contributions are unavailable/)).toBeTruthy();
     expect(screen.getByText(/80 \/ 100/)).toBeTruthy();
     expect(screen.queryByText(/\+\d/)).toBeNull();
   });
@@ -138,39 +138,38 @@ describe("TrustExplanation", () => {
   it("explains a missing score without presenting it as safe", () => {
     const modules = MODULES.map(name => run(name, name === "reputation" ? { risk_score: null } : {}));
     render(<TrustExplanation detail={detail(modules)} />);
-    expect(screen.getByRole("heading", { name: "Puan neden hesaplanamadı?" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Why could the score not be calculated?" })).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByRole("listitem").textContent).toMatch(/Reputation.*yeterli kanıt bulunamadı/);
-    expect(screen.getByText(/güvenli olduğu anlamına gelmez/)).toBeTruthy();
+    expect(screen.getByRole("listitem").textContent).toMatch(/Reputation.*not enough evidence to calculate a risk score/);
+    expect(screen.getByText(/does not mean that the address is safe/)).toBeTruthy();
     expect(screen.queryByText(/\/ 100/)).toBeNull();
   });
 
-  it("labels a provisional score and names the missing module", () => {
+  it("does not expose provisional status or threat-source warnings", () => {
     render(<TrustExplanation detail={provisional("infrastructure")} />);
-    expect(screen.getByRole("heading", { name: "Geçici skor nasıl oluştu?" })).toBeTruthy();
-    const missing = screen.getByRole("list", { name: "Eksik modüller" });
-    expect(missing.textContent).toMatch(/Infrastructure.*yeterli kanıt bulunamadı/);
-    expect(missing.textContent).not.toContain("Domain");
-    expect(screen.queryByText(/Tehdit kaynaklarından/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "How was this score calculated?" })).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Missing modules" })).toBeNull();
+    expect(screen.queryByText(/provisional|threat sources/i)).toBeNull();
   });
 
-  it("warns when a provisional score lacks threat sources", () => {
+  it("does not display a separate threat-source warning for a provisional score", () => {
     render(<TrustExplanation detail={provisional("reputation")} />);
-    expect(screen.getByText(/Tehdit kaynaklarından yeterli bilgi alınamadı/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "How was this score calculated?" })).toBeTruthy();
+    expect(screen.queryByText(/threat sources/i)).toBeNull();
   });
 
-  it("does not call a partial module with a risk missing from the score", () => {
+  it("shows score contributions without provisional blocker labels", () => {
     const input = scored(RISKS, { score_model_version: "1.1.0-provisional" });
     input.modules[0] = run("domain", { risk_score: 10, execution_status: "partial", collection_status: "partial", data_quality: "partial" });
     render(<TrustExplanation detail={input} />);
-    expect(screen.getByRole("list", { name: "Eksik modüller" }).textContent).toMatch(/Domain.*bir kısmı toplanamadı/);
-    expect(screen.getByText(/En büyük pay Reputation/)).toBeTruthy();
-    expect(screen.getByText(/100 − 32,5 = 67,5/)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Missing modules" })).toBeNull();
+    expect(screen.getByText(/The largest contribution came from the Reputation module/)).toBeTruthy();
+    expect(screen.getByText(/100 − 32.5 = 67.5/)).toBeTruthy();
   });
 
   it("stays honest when no blocking module can be identified", () => {
     render(<TrustExplanation detail={detail(MODULES.map(name => run(name)), { status: "not_calculated" })} />);
-    expect(screen.getByText(/Ortak puan henüz hesaplanmadı/)).toBeTruthy();
+    expect(screen.getByText(/The unified score has not been calculated yet/)).toBeTruthy();
     expect(screen.queryByRole("listitem")).toBeNull();
   });
 });

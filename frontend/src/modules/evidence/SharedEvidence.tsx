@@ -11,21 +11,21 @@ const labels: Record<ModuleName, string> = {
 };
 const severities: Severity[] = ["critical", "high", "medium", "low", "info"];
 const severityLabels: Record<Severity, string> = {
-  critical: "Kritik", high: "Yüksek", medium: "Orta", low: "Düşük", info: "Bilgi",
+  critical: "Critical", high: "High", medium: "Medium", low: "Low", info: "Info",
 };
 const sourceNames = new Map([
-  ["dns", "DNS kayıtları"], ["team_cymru_dns", "İnternet ağı kayıtları"], ["analysis_history", "Önceki analizler"],
+  ["dns", "DNS records"], ["team_cymru_dns", "Internet routing records"], ["analysis_history", "Previous scans"],
   ["virustotal", "VirusTotal"], ["urlhaus", "URLhaus"], ["abuseipdb", "AbuseIPDB"],
   ["openphish", "OpenPhish"], ["alienvault_otx", "AlienVault OTX"],
 ]);
-const sourceName = (value: string | null) => value ? sourceNames.get(value) ?? value.replace(/_/g, " ").toUpperCase() : "Kaynak belirtilmedi";
+const sourceName = (value: string | null) => value ? sourceNames.get(value) ?? value.replace(/_/g, " ").toUpperCase() : "Source not specified";
 const rank = (value: Severity) => {
   const index = severities.indexOf(value);
   return index < 0 ? severities.length : index;
 };
 const date = (value: string) => {
   const when = new Date(value);
-  return Number.isFinite(when.getTime()) ? when.toLocaleString("tr-TR") : "—";
+  return Number.isFinite(when.getTime()) ? when.toLocaleString("en-US") : "—";
 };
 
 export default function SharedEvidence({ detail }: { detail: AssessmentDetail }) {
@@ -33,7 +33,7 @@ export default function SharedEvidence({ detail }: { detail: AssessmentDetail })
   const [attempt, setAttempt] = useState(0);
   const [module, setModule] = useState("");
   const [level, setLevel] = useState("");
-  // Aynı rapor yeniden render edildiğinde istekleri tekrarlama.
+  // Avoid repeating requests when the same report is re-rendered.
   const key = JSON.stringify(detail.modules.map(run => [run.module, run.persistence_status === "saved" ? run.analysis_id : null]));
 
   useEffect(() => {
@@ -67,30 +67,30 @@ export default function SharedEvidence({ detail }: { detail: AssessmentDetail })
   const shown = findings.filter(item => (!module || item.module === module) && (!level || item.severity === level));
 
   return (
-    <section className="shared-evidence" aria-label="Bulgular ve kanıtlar">
+    <section className="shared-evidence" aria-label="Findings and evidence">
       <header>
-        <h3>Bulgular ve kanıtlar ({shown.length})</h3>
+        <h3>Findings and evidence ({shown.length})</h3>
         <div className="evidence-filters">
-          <label>Modül
+          <label>Module
             <select value={module} onChange={event => setModule(event.target.value)}>
-              <option value="">Tümü</option>
+              <option value="">All</option>
               {MODULES.map(name => <option key={name} value={name}>{labels[name]}</option>)}
             </select>
           </label>
-          <label>Önem düzeyi
+          <label>Severity
             <select value={level} onChange={event => setLevel(event.target.value)}>
-              <option value="">Tümü</option>
+              <option value="">All</option>
               {severities.map(name => <option key={name} value={name}>{severityLabels[name]}</option>)}
             </select>
           </label>
         </div>
       </header>
 
-      {loading && <p role="status">Kanıtlar yükleniyor…</p>}
+      {loading && <p role="status">Loading evidence…</p>}
       {failed.length > 0 && !loading && (
         <div className="evidence-error" role="alert">
-          <p>{failed.map(name => labels[name]).join(", ")} bulguları yüklenemedi. Liste eksik olabilir.</p>
-          <button type="button" onClick={() => setAttempt(value => value + 1)}>Yeniden dene</button>
+          <p>{failed.map(name => labels[name]).join(", ")} findings could not be loaded. The list may be incomplete.</p>
+          <button type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button>
         </div>
       )}
 
@@ -100,13 +100,13 @@ export default function SharedEvidence({ detail }: { detail: AssessmentDetail })
             <li key={item.key} data-testid="shared-finding">
               <div className="evidence-meta">
                 <span className={`evidence-level level-${item.severity}`}>{severityLabels[item.severity] ?? item.severity}</span>
-                <span>{labels[item.module]}{item.anomaly && " · Anomali"}</span>
+                <span>{labels[item.module]}{item.anomaly && " · Anomaly"}</span>
               </div>
               <h4>{item.title}</h4>
               {item.rationale && <p>{item.rationale}</p>}
               {item.evidence.length > 0 && (
                 <details>
-                  <summary>{item.evidence.length} kanıt</summary>
+                  <summary>{item.evidence.length} evidence</summary>
                   <ul>
                     {item.evidence.map(row => (
                       <li key={row.id}>
@@ -122,20 +122,20 @@ export default function SharedEvidence({ detail }: { detail: AssessmentDetail })
           ))}
         </ul>
       ) : !loading && (
-        <p>{findings.length ? "Bu filtrelere uyan bulgu yok."
-          : failed.length || missing.length ? "Yüklenebilen raporlarda bulgu yok. Bu, adresin güvenli olduğunu kanıtlamaz."
-          : "Kayıtlı bulgu yok. Bu, adresin güvenli olduğunu kanıtlamaz."}</p>
+        <p>{findings.length ? "No findings match these filters."
+          : failed.length || missing.length ? "No findings are available in the reports that loaded. This does not prove that the address is safe."
+          : "No saved findings. This does not prove that the address is safe."}</p>
       )}
 
       {!loading && (
         <ul className="evidence-notes">
-          {missing.map(name => <li key={name}>{labels[name]}: Kayıtlı rapor yok.</li>)}
+          {missing.map(name => <li key={name}>{labels[name]}: No saved report.</li>)}
           {ready.filter(({ state }) => !state.detailed).map(({ name, state }) => (
-            <li key={name}>{labels[name]}: Bulgu özeti gösteriliyor, bu modül ayrıntılı kanıt kaydetmiyor.
-              {state.sources.length > 0 && ` Yanıt veren kaynaklar: ${state.sources.map(sourceName).join(", ")}.`}</li>
+            <li key={name}>{labels[name]}: A finding summary is shown; this module does not save detailed evidence.
+              {state.sources.length > 0 && ` Responding sources: ${state.sources.map(sourceName).join(", ")}.`}</li>
           ))}
           {ready.filter(({ state }) => state.unlinked > 0).map(({ name, state }) => (
-            <li key={name + "-unlinked"}>{labels[name]}: {state.unlinked} kanıt listelenen bir bulguyla eşleşmedi.</li>
+            <li key={name + "-unlinked"}>{labels[name]}: {state.unlinked} evidence items did not match a listed finding.</li>
           ))}
         </ul>
       )}

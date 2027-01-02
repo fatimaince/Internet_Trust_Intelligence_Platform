@@ -7,7 +7,7 @@ export interface AsyncState<T> {
   reload: () => void;
 }
 
-/** `fn`'i deps değişince (veya reload ile) çalıştırır; bileşen kalkarsa/deps değişirse isteği iptal eder. */
+/** Runs `fn` when dependencies change or reload is called; cancels the request if the component unmounts or dependencies change. */
 export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: readonly unknown[]): AsyncState<T> {
   const [state, setState] = useState<{ data: T | null; error: unknown; loading: boolean }>({ data: null, error: null, loading: true });
   const [tick, setTick] = useState(0);

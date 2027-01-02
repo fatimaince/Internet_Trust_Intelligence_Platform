@@ -1,18 +1,18 @@
 import { QUALITY_KEYS, qualityLabel } from "../lib/format.ts";
 
 const QUALITY_HELP: Record<string, string> = {
-  ips_received: "DNS yanıtından alınan toplam IP adresi sayısı.",
-  ips_valid: "Biçimi ve türü kontrol edilerek analize alınan adresler.",
-  ips_invalid: "Geçersiz biçimde olduğu için analiz dışında bırakılan adresler.",
-  duplicates_removed: "Birden fazla kez gelen aynı adreslerden çıkarılan tekrarlar.",
-  ips_non_global: "Genel internette doğrudan yönlendirilemeyen özel veya ayrılmış adresler.",
-  asn_ok: "Ağ sağlayıcısı bilgisi başarıyla bulunan IP adresleri.",
-  asn_not_found: "Kullanılan kaynakta ağ kaydı bulunamayan adresler.",
-  asn_error: "Ağ sağlayıcısı sorgusu hata veren adresler.",
-  asn_with_missing_fields: "Ağ kaydı bulunan ancak bazı açıklama alanları eksik adresler.",
-  unique_asns: "Bulunan farklı ağ kuruluşu sayısı.",
-  unique_prefixes: "Bulunan farklı IP ağ aralığı sayısı.",
-  cleaning_issues: "Veri temizleme sırasında not edilen sorunların sayısı.",
+  ips_received: "Total number of IP addresses returned by DNS.",
+  ips_valid: "Addresses validated for format and type and included in the analysis.",
+  ips_invalid: "Addresses excluded because they had an invalid format.",
+  duplicates_removed: "Duplicate occurrences removed from repeated addresses.",
+  ips_non_global: "Private or reserved addresses that are not directly routable on the public internet.",
+  asn_ok: "IP addresses for which network provider information was successfully found.",
+  asn_not_found: "Addresses with no network registry record in the selected source.",
+  asn_error: "Addresses for which the network provider lookup failed.",
+  asn_with_missing_fields: "Addresses with a network record but missing descriptive fields.",
+  unique_asns: "Number of distinct network organizations found.",
+  unique_prefixes: "Number of distinct IP network prefixes found.",
+  cleaning_issues: "Number of issues noted during data cleaning.",
 };
 
 export function DataQualityView({ data }: { data: Record<string, number> | null | undefined }) {
@@ -21,15 +21,15 @@ export function DataQualityView({ data }: { data: Record<string, number> | null 
   if (keys.length === 0) return null;
 
   return (
-    <section className="data-quality-view" aria-label="Toplanan verinin kapsamı">
-      <h3>Toplanan verinin kapsamı</h3>
-      <p className="plain-intro">Bu sayılar sitenin risk düzeyini değil, analiz sırasında kaç ve ne tür kayıt elde edildiğini gösterir.</p>
+    <section className="data-quality-view" aria-label="Collected data coverage">
+      <h3>Collected data coverage</h3>
+      <p className="plain-intro">These figures describe how many records and what kinds of data were collected. They do not represent the site's risk level.</p>
       <dl className="facts friendly-quality-facts">
         {keys.map((key) => (
           <div key={key}>
             <dt>{qualityLabel(key)}</dt>
             <dd>{data[key]}</dd>
-            <p>{QUALITY_HELP[key] ?? "Analiz sırasında kaydedilen veri kalitesi bilgisi."}</p>
+            <p>{QUALITY_HELP[key] ?? "Data quality information recorded during the analysis."}</p>
           </div>
         ))}
       </dl>

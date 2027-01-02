@@ -1,23 +1,23 @@
 import type { BehaviorReport, CoverageKey } from "../types/api";
 
 const checkLabels: Record<CoverageKey, string> = {
-  complete: "Toplama tamamlandı", response: "HTTP yanıtı", timing: "Yanıt süresi",
-  protocol: "Bağlantı protokolü", redirects: "Yönlendirme zinciri", content_type: "İçerik türü kontrolü",
-  hsts: "HSTS kontrolü", csp: "CSP kontrolü",
+  complete: "Collection completed", response: "HTTP response", timing: "Response time",
+  protocol: "Connection protocol", redirects: "Redirect chain", content_type: "Content type check",
+  hsts: "HSTS check", csp: "CSP check",
 };
 
 const storageLabels = {
-  saved: "Veritabanına kaydedildi",
-  failed: "Kayıt doğrulanamadı",
-  conflict: "Kimlik çakışması nedeniyle kaydedilmedi",
-  not_attempted: "Kayıt denenmedi",
+  saved: "Saved to database",
+  failed: "Persistence could not be verified",
+  conflict: "Not saved due to an ID conflict",
+  not_attempted: "Persistence not attempted",
 };
 
 const riskReasons: Record<string, string> = {
-  HTTPS_REDIRECT_DOWNGRADE: "Yönlendirme sırasında şifreli bağlantıdan HTTP’ye geçildi.",
-  HTTPS_NOT_USED: "Son yanıt şifrelenmeden iletildi.",
-  HSTS_NOT_EFFECTIVE: "Tarayıcı sonraki ziyaretlerde HTTPS kullanmaya zorlanmıyor.",
-  CSP_MISSING: "HTML yanıtında CSP HTTP başlığı bulunamadı.",
+  HTTPS_REDIRECT_DOWNGRADE: "The redirect downgraded the connection from HTTPS to HTTP.",
+  HTTPS_NOT_USED: "The final response was delivered without encryption.",
+  HSTS_NOT_EFFECTIVE: "The browser is not instructed to use HTTPS on subsequent visits.",
+  CSP_MISSING: "No CSP HTTP header was found in the HTML response.",
 };
 
 export function RiskSummary({ result }: { result: BehaviorReport }) {
@@ -26,19 +26,19 @@ export function RiskSummary({ result }: { result: BehaviorReport }) {
   const checks = result.confidence_checks;
   const keys = Object.keys(checkLabels) as CoverageKey[];
   return (
-    <section className="behavior-panel behavior-summary" aria-label="Analiz özeti">
+    <section className="behavior-panel behavior-summary" aria-label="ANALYSIS SUMMARY">
       <div>
-        <div className="behavior-overline">HTTP RİSKİ</div>
+        <div className="behavior-overline">HTTP RISK</div>
         {result.risk_score == null ? (
-          <><strong>Değerlendirilemedi</strong><p>Puan hesaplamak için yeterli veri yok.</p></>
+          <><strong>Not assessed</strong><p>There is not enough data to calculate a score.</p></>
         ) : (
           <>
             <strong className="behavior-score">{result.risk_score} <small>/ 100</small></strong>
-            <p>Puan yükseldikçe gözlenen HTTP riski artar. Bu puan bir güvenlik yüzdesi değildir.</p>
+            <p>A higher score indicates greater observed HTTP risk. This score is not a security percentage.</p>
             {contributions.length > 0 && (
-              <ul className="behavior-contributions" aria-label="Risk puanına katkılar">
+              <ul className="behavior-contributions" aria-label="Risk score contributions">
                 {contributions.map(([code, points]) => (
-                  <li key={code}><b>+{points} puan</b>
+                  <li key={code}><b>+{points} points</b>
                     <span>{riskReasons[code] ?? findings.find(item => item.code === code)?.title ?? code}</span>
                   </li>
                 ))}
@@ -48,27 +48,27 @@ export function RiskSummary({ result }: { result: BehaviorReport }) {
         )}
       </div>
       <div>
-        <div className="behavior-overline">ÖLÇÜM GÜVENİ</div>
+        <div className="behavior-overline">MEASUREMENT CONFIDENCE</div>
         {result.confidence_score == null ? (
-          <p>{result.snapshot && !checks ? "Bu kayıtta güven puanı yok." : "Puan için yeterli HTTP gözlemi yok."}</p>
+          <p>{result.snapshot && !checks ? "No confidence score is available for this record." : "There are not enough HTTP observations to calculate a score."}</p>
         ) : (
           <>
             <strong className="behavior-score">{result.confidence_score} <small>/ 100</small></strong>
-            <p>Veri kapsamını gösterir. Kontrol edilen bir başlığın bulunmaması bu puanı düşürmez.</p>
+            <p>This reflects data coverage. The absence of a checked header does not lower this score.</p>
             {checks && <details className="behavior-technical">
-              <summary>{keys.filter(key => checks[key]).length} / {keys.length} kontrol tamamlandı</summary>
-              {keys.map(key => <p key={key}>{checkLabels[key]} · {checks[key] ? "Tamam" : "Eksik"}</p>)}
+              <summary>{keys.filter(key => checks[key]).length} / {keys.length} checks completed</summary>
+              {keys.map(key => <p key={key}>{checkLabels[key]} · {checks[key] ? "Complete" : "Missing"}</p>)}
             </details>}
           </>
         )}
       </div>
       <div>
-        <div className="behavior-overline">VERİTABANI</div>
+        <div className="behavior-overline">DATABASE</div>
         <strong className={result.persistence_status === "saved" ? "saved" : ""}>
-          {result.persistence_status ? storageLabels[result.persistence_status] : "Kayıt durumu bilinmiyor"}
+          {result.persistence_status ? storageLabels[result.persistence_status] : "Persistence status unknown"}
         </strong>
-        {result.persistence_status === "failed" && <p>Sonucu bu ekranda inceleyebilirsiniz. Geçmişte görünmeyebilir.</p>}
-        {result.persistence_status === "conflict" && <p>Mevcut kayıt korundu.</p>}
+        {result.persistence_status === "failed" && <p>You can review the result on this screen. It may not appear in history.</p>}
+        {result.persistence_status === "conflict" && <p>The existing record was preserved.</p>}
       </div>
     </section>
   );

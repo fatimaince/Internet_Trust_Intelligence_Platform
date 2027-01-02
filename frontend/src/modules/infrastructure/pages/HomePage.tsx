@@ -29,11 +29,11 @@ export function HomePage() {
         <div className="infra-hero-layout">
           <div className="infra-hero-copy">
             <div className="infra-live-label"><span /> INFRASTRUCTURE INTELLIGENCE</div>
-            <h1 id="welcome-title">İnternet altyapısını <span>tek ekranda</span> keşfedin.</h1>
+            <h1 id="welcome-title">Explore internet infrastructure <span>in one place</span> in one view.</h1>
             <p className="welcome-copy">
-              Bir alan adının DNS kayıtlarını, IP adreslerini ve bu adresleri internete duyuran ağ kuruluşlarını birlikte inceleyin.
+              Inspect a domain's DNS records, IP addresses, and the network organizations announcing those addresses.
             </p>
-            <div className="infra-signal-chips" aria-label="İncelenen altyapı sinyalleri">
+            <div className="infra-signal-chips" aria-label="Infrastructure signals examined">
               <span><i className="signal-dot signal-cyan" /> DNS</span>
               <span><i className="signal-dot signal-blue" /> IPv4 / IPv6</span>
               <span><i className="signal-dot signal-violet" /> ASN / BGP</span>
@@ -92,24 +92,24 @@ export function HomePage() {
         <div className="infra-capability-grid">
           <article>
             <span className="infra-capability-number">01</span>
-            <div><strong>DNS ve IP adresleri</strong><p>Alan adının IPv4 ve IPv6 kayıtlarını görün.</p></div>
+            <div><strong>DNS and IP addresses</strong><p>View the domain's IPv4 and IPv6 records.</p></div>
             <span className="infra-capability-mark">↗</span>
           </article>
           <article>
             <span className="infra-capability-number">02</span>
-            <div><strong>ASN ve ağ sağlayıcısı</strong><p>IP adreslerini duyuran ağ kuruluşlarını inceleyin.</p></div>
+            <div><strong>ASN and network provider</strong><p>Inspect the network organizations announcing the IP addresses.</p></div>
             <span className="infra-capability-mark">↗</span>
           </article>
           <article>
             <span className="infra-capability-number">03</span>
-            <div><strong>Prefix ve değişimler</strong><p>Ağ aralıklarını ve geçmişe göre farklılıkları değerlendirin.</p></div>
+            <div><strong>Prefixes and changes</strong><p>Review network prefixes and changes over time.</p></div>
             <span className="infra-capability-mark">↗</span>
           </article>
         </div>
 
         <div className="scope-note">
           <strong>Bu kontrol neyi kapsamaz?</strong>
-          <p>Web sayfasının içeriğini, dosyalarını, zararlı yazılımını veya uygulama açıklarını taramaz. Sonuç, sitenin tamamen güvenli ya da zararlı olduğuna dair kesin hüküm değildir.</p>
+          <p>This module does not scan webpage content, files, malware, or application vulnerabilities. The result is not a definitive statement that the site is completely safe or malicious.</p>
         </div>
       </section>
 
@@ -117,9 +117,9 @@ export function HomePage() {
         <div className="infra-start-heading">
           <span className="infra-start-icon" aria-hidden="true">01</span>
           <div className="panel-intro">
-            <p className="eyebrow">YENİ ALTYAPI ANALİZİ</p>
-            <h2 id="start-h">Hangi alan adını inceleyelim?</h2>
-            <p>Yalnızca alan adını girin. DNS, IP ve ASN bilgileri gerçek kaynaklardan toplansın.</p>
+            <p className="eyebrow">NEW INFRASTRUCTURE ANALYSIS</p>
+            <h2 id="start-h">Which domain should we inspect?</h2>
+            <p>Enter a domain name only. DNS, IP, and ASN information will be collected from real sources.</p>
           </div>
         </div>
         <DomainForm onSubmit={start} busy={busy} />
@@ -128,10 +128,10 @@ export function HomePage() {
 
       <section className="panel history-panel infra-history-panel" aria-labelledby="history-h">
         <div className="panel-head">
-          <div><p className="eyebrow">KAYITLI ANALİZLER</p><h2 id="history-h">Altyapı analiz geçmişi</h2></div>
-          <button type="button" className="secondary" onClick={history.reload} disabled={history.loading}>Yenile</button>
+          <div><p className="eyebrow">SAVED ANALYSES</p><h2 id="history-h">Infrastructure analysis history</h2></div>
+          <button type="button" className="secondary" onClick={history.reload} disabled={history.loading}>Refresh</button>
         </div>
-        {history.loading && history.data === null && <p className="muted" role="status">Geçmiş yükleniyor…</p>}
+        {history.loading && history.data === null && <p className="muted" role="status">Loading history…</p>}
         {history.error !== null && <ErrorNotice error={history.error} onRetry={history.reload} />}
         {history.data !== null && <HistoryTable items={history.data} />}
       </section>

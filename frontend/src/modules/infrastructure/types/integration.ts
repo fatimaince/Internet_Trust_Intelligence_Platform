@@ -1,4 +1,4 @@
-// backend/app/schemas/integration.py ile birebir uyumlu tutulmalıdır (taslak).
+// Keep this aligned with backend/app/schemas/integration.py (draft).
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
 
 export interface EvidenceItem {

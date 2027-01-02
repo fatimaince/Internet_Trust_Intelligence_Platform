@@ -35,8 +35,8 @@ const result: BehaviorAnalyzeResponse = {
     rules_version: "1.1",
     rules_evaluated: ["HTTPS_ENABLED"],
     findings: [{
-      code: "HTTPS_ENABLED", title: "HTTPS kullanılıyor", category: "characteristic", severity: "info",
-      rationale: "Yanıt HTTPS üzerinden alındı.", entity: "https://example.com/", affected: [], basis: [], details: {}, is_anomaly: false,
+      code: "HTTPS_ENABLED", title: "HTTPS is enabled", category: "characteristic", severity: "info",
+      rationale: "The response was received over HTTPS.", entity: "https://example.com/", affected: [], basis: [], details: {}, is_anomaly: false,
     }],
   },
 };
@@ -48,23 +48,23 @@ describe("BehaviorWorkspace", () => {
     vi.mocked(analyzeBehavior).mockResolvedValue(result);
     render(<BehaviorWorkspace />);
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Analiz edilecek URL veya domain" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "URL or domain to analyze" }), {
       target: { value: "https://example.com/" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını analiz et/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
 
-    expect(await screen.findByText("HTTPS kullanılıyor")).toBeTruthy();
+    expect(await screen.findByText("HTTPS is enabled")).toBeTruthy();
     expect(screen.getByText("200")).toBeTruthy();
     expect(screen.getByText("210 ms")).toBeTruthy();
-    expect(screen.getByText("31.536.000 sn · 365 gün")).toBeTruthy();
-    const technical = screen.getByText("Teknik ayrıntılar").closest("details")!;
+    expect(screen.getByText("31,536,000 sec · 365 days")).toBeTruthy();
+    const technical = screen.getByText("Technical details").closest("details")!;
     expect(technical.open).toBe(false);
-    fireEvent.click(screen.getByText("Teknik ayrıntılar"));
+    fireEvent.click(screen.getByText("Technical details"));
     expect(technical.open).toBe(true);
     expect(technical.textContent).toContain(result.collection_id);
     expect(technical.textContent).toContain(result.assessment_id);
     expect(screen.getByText("https://example.com/old")).toBeTruthy();
-    expect(screen.getByText("Kayıt durumu bilinmiyor")).toBeTruthy();
+    expect(screen.getByText("Persistence status unknown")).toBeTruthy();
     expect(analyzeBehavior).toHaveBeenCalledWith("https://example.com/");
   });
 
@@ -75,20 +75,20 @@ describe("BehaviorWorkspace", () => {
         redirects: true, content_type: true, hsts: true, csp: false },
       risk_contributions: { HSTS_NOT_EFFECTIVE: 10 },
       analysis: { ...result.analysis, findings: [{
-        ...result.analysis.findings[0], code: "HSTS_NOT_EFFECTIVE", title: "HSTS etkin değil",
+        ...result.analysis.findings[0], code: "HSTS_NOT_EFFECTIVE", title: "HSTS is not enabled",
         basis: [{ feature: "hsts_header", value: "private-data" }],
       }] },
     });
     render(<BehaviorWorkspace initialTarget="example.com" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(screen.getByRole("status")).toBeTruthy();
-    expect(await screen.findByText("Kayıt doğrulanamadı")).toBeTruthy();
+    expect(await screen.findByText("Persistence could not be verified")).toBeTruthy();
     expect(screen.getByText("10").textContent).toBe("10 / 100");
-    expect(screen.getByText("+10 puan")).toBeTruthy();
+    expect(screen.getByText("+10 points")).toBeTruthy();
     expect(screen.getByText("88").textContent).toBe("88 / 100");
-    expect(screen.getByText("7 / 8 kontrol tamamlandı")).toBeTruthy();
-    expect(screen.getByText("CSP kontrolü · Eksik")).toBeTruthy();
-    expect(screen.getByText(/sonraki ziyaretlerde/)).toBeTruthy();
+    expect(screen.getByText("7 / 8 checks completed")).toBeTruthy();
+    expect(screen.getByText("CSP check · Missing")).toBeTruthy();
+    expect(screen.getByText(/not instructed to use HTTPS on subsequent visits/)).toBeTruthy();
     expect(screen.queryByText(/private-data/)).toBeNull();
     expect(analyzeBehavior).toHaveBeenCalledWith("example.com");
   });
@@ -102,21 +102,21 @@ describe("BehaviorWorkspace", () => {
       analysis: { ...result.analysis, findings: [] },
     });
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
-    expect(await screen.findByText("Değerlendirilemedi")).toBeTruthy();
-    expect(screen.getByText("Veritabanına kaydedildi")).toBeTruthy();
-    expect(screen.getByText("Veri yok")).toBeTruthy();
-    expect(screen.queryByText("Yok")).toBeNull();
-    expect(screen.queryByText("Yönlendirme zinciri")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
+    expect(await screen.findByText("Not assessed")).toBeTruthy();
+    expect(screen.getByText("Saved to database")).toBeTruthy();
+    expect(screen.getByText("No data")).toBeTruthy();
+    expect(screen.queryByText("No")).toBeNull();
+    expect(screen.queryByText("Redirect chain")).toBeNull();
     expect(screen.queryByText("0 ms")).toBeNull();
   });
 
   it.each([
-    [403, null, "Erişim reddedildi"],
-    [503, null, "Hizmet geçici olarak kullanılamıyor"],
-    [null, "tls_certificate_invalid", "TLS sertifikası doğrulanamadı"],
-    [null, "collection_timeout", "HTTP toplama süresi doldu"],
-    [200, "body_limit", "1 MB sınırını aştı"],
+    [403, null, "Access denied"],
+    [503, null, "Service temporarily unavailable"],
+    [null, "tls_certificate_invalid", "The TLS certificate could not be verified"],
+    [null, "collection_timeout", "HTTP collection timed out"],
+    [200, "body_limit", "exceeded the 1 MB limit"],
   ] as const)("explains HTTP scope %s %s", async (status, error, message) => {
     vi.mocked(analyzeBehavior).mockResolvedValue({
       ...result, collection_error: error,
@@ -124,38 +124,38 @@ describe("BehaviorWorkspace", () => {
       normalized_data: { ...result.normalized_data, status_code: status, page_title: null },
     });
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(await screen.findByText(new RegExp(message))).toBeTruthy();
-    expect(screen.getByText(/HTML meta etiketi kapsam dışıdır/)).toBeTruthy();
-    if (error === "body_limit") expect(screen.getByText("Belirlenemedi")).toBeTruthy();
+    expect(screen.getByText(/HTML meta tags are out of scope/)).toBeTruthy();
+    if (error === "body_limit") expect(screen.getByText("Undetermined")).toBeTruthy();
   });
 
   it("lists risk contributions first without mutating the response", async () => {
     const findings = [result.analysis.findings[0], {
-      ...result.analysis.findings[0], code: "CSP_MISSING", title: "CSP eksik",
+      ...result.analysis.findings[0], code: "CSP_MISSING", title: "CSP header is missing",
     }];
     vi.mocked(analyzeBehavior).mockResolvedValue({
       ...result, analysis: { ...result.analysis, findings }, risk_score: 5,
       risk_contributions: { CSP_MISSING: 5 },
     });
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
-    expect((await screen.findAllByRole("article"))[0].textContent).toContain("CSP eksik");
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
+    expect((await screen.findAllByRole("article"))[0].textContent).toContain("CSP header is missing");
     expect(findings[0].code).toBe("HTTPS_ENABLED");
   });
 
   it("does not offer retry or expose server details for forbidden requests", async () => {
     vi.mocked(analyzeBehavior).mockRejectedValueOnce(Object.assign(new Error("internal host"), { status: 403 }));
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
-    expect((await screen.findByRole("alert")).textContent).toContain("erişim izninizi");
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("access permissions");
     expect(screen.queryByText(/internal host/)).toBeNull();
-    expect(screen.queryByText("Tekrar dene")).toBeNull();
+    expect(screen.queryByText("Try again")).toBeNull();
   });
 
   it("rejects unsupported schemes locally", async () => {
     render(<BehaviorWorkspace initialTarget="ftp://example.com" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(analyzeBehavior).not.toHaveBeenCalled();
   });
@@ -163,14 +163,14 @@ describe("BehaviorWorkspace", () => {
   it("shows API errors without inventing a result", async () => {
     vi.mocked(analyzeBehavior).mockRejectedValueOnce(new Error("private connection details")).mockResolvedValueOnce(result);
     render(<BehaviorWorkspace />);
-    fireEvent.change(screen.getByRole("textbox", { name: "Analiz edilecek URL veya domain" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "URL or domain to analyze" }), {
       target: { value: "http://127.0.0.1/" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını analiz et/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByText(/private connection/)).toBeNull();
-    expect(screen.getAllByText("Analiz tamamlanamadı")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Tekrar dene" }));
+    expect(screen.getAllByText("Analysis could not be completed")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("210 ms")).toBeTruthy();
   });
 });
@@ -187,42 +187,42 @@ describe("Saved Behavior reports", () => {
       risk_score: 0, score_model_version: "1.0", risk_contributions: {},
       has_hsts: true, has_csp: null, confidence_score: 88,
       references: [{ code: "HTTPS_USED", finding_id: "finding-id", evidence_id: "evidence-id",
-        description: "Son yanıt HTTPS üzerinden alındı" }],
+        description: "The final response was received over HTTPS" }],
       normalized_data: { status_code: 200, response_time_seconds: 0.21, https_enabled: true, redirect_count: 2 },
       analysis: {
         observed_at: result.analysis.observed_at, analyzed_at: result.analysis.analyzed_at,
         rules_version: "1.2", rules_evaluated: ["HTTPS_USED"],
-        findings: [{ code: "HTTPS_USED", title: "HTTPS kullanıldı", category: "characteristic" as const,
+        findings: [{ code: "HTTPS_USED", title: "HTTPS was used", category: "characteristic" as const,
           severity: "info" as const, is_anomaly: false }],
       },
     };
     vi.mocked(getSavedBehavior).mockResolvedValueOnce(saved);
     render(<BehaviorWorkspace initialTarget="other.test" />);
-    fireEvent.click(screen.getByText("Kayıtlı raporu aç"));
-    fireEvent.change(screen.getByLabelText("Kimlik türü"), { target: { value: key } });
-    fireEvent.change(screen.getByLabelText("Kayıt kimliği"), { target: { value: saved[key] } });
-    fireEvent.click(screen.getByText("Raporu aç"));
-    expect(await screen.findByText("KAYITLI DAVRANIŞ RAPORU")).toBeTruthy();
+    fireEvent.click(screen.getByText("Open a saved report"));
+    fireEvent.change(screen.getByLabelText("ID type"), { target: { value: key } });
+    fireEvent.change(screen.getByLabelText("Record ID"), { target: { value: saved[key] } });
+    fireEvent.click(screen.getByText("Open report"));
+    expect(await screen.findByText("SAVED BEHAVIOR REPORT")).toBeTruthy();
     expect(getSavedBehavior).toHaveBeenCalledWith(key, saved[key]);
     expect(analyzeBehavior).not.toHaveBeenCalled();
-    expect(screen.getByText("HTTPS kullanıldı")).toBeTruthy();
+    expect(screen.getByText("HTTPS was used")).toBeTruthy();
     expect(screen.getByText("0").textContent).toBe("0 / 100");
     expect(screen.getByText("88").textContent).toBe("88 / 100");
-    fireEvent.click(screen.getByText("Kayıtlı HTTP kanıtı"));
-    expect(screen.getByText(/Kanıt kimliği · evidence-id/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Saved HTTP evidence"));
+    expect(screen.getByText(/Evidence ID · evidence-id/)).toBeTruthy();
     expect(screen.getByText("210 ms")).toBeTruthy();
-    expect(screen.queryByText("Başlık yok")).toBeNull();
-    expect(screen.queryByText("Yönlendirme zinciri")).toBeNull();
+    expect(screen.queryByText("Header not present")).toBeNull();
+    expect(screen.queryByText("Redirect chain")).toBeNull();
   });
 
   it("does not start a live analysis when a saved report is missing", async () => {
     vi.mocked(getSavedBehavior).mockRejectedValueOnce(Object.assign(new Error("private"), { status: 404 }));
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByText("Kayıtlı raporu aç"));
-    fireEvent.change(screen.getByLabelText("Kayıt kimliği"), { target: { value: result.assessment_id } });
-    fireEvent.click(screen.getByText("Raporu aç"));
-    expect((await screen.findByRole("alert")).textContent).toContain("kaydı bulunamadı");
-    expect(screen.queryByText("Tekrar dene")).toBeNull();
+    fireEvent.click(screen.getByText("Open a saved report"));
+    fireEvent.change(screen.getByLabelText("Record ID"), { target: { value: result.assessment_id } });
+    fireEvent.click(screen.getByText("Open report"));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/record was found/i);
+    expect(screen.queryByText("Try again")).toBeNull();
     expect(analyzeBehavior).not.toHaveBeenCalled();
   });
 });

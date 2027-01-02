@@ -17,7 +17,7 @@ export function Tabs({ tabs, active, onChange, idPrefix }: { tabs: TabDef[]; act
     document.getElementById(`${idPrefix}-tab-${next.id}`)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Analiz bölümleri" className="tabs">
+    <div role="tablist" aria-label="Analysis sections" className="tabs">
       {tabs.map((t, i) => (
         <button
           key={t.id} id={`${idPrefix}-tab-${t.id}`} type="button" role="tab" aria-selected={t.id === active}

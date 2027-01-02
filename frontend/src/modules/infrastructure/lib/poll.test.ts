@@ -16,7 +16,7 @@ const script = (items: (AnalysisView | Error)[]) => {
 };
 
 describe("pollAnalysis", () => {
-  it("tamamlanana kadar yoklar, geri çekilmeli bekler, onUpdate çağırır", async () => {
+  it("polls until completion with backoff and calls onUpdate", async () => {
     const c = clock(); const seen: string[] = [];
     const r = await pollAnalysis(script([view("pending"), view("running"), view("running"), view("completed")]),
       { sleep: c.sleep, now: c.now, onUpdate: (a) => seen.push(a.status) });
@@ -24,26 +24,26 @@ describe("pollAnalysis", () => {
     expect(seen).toEqual(["pending", "running", "running", "completed"]);
     expect(c.sleeps).toEqual([1000, 1500, 2250]);
   });
-  it("bekleme üst sınırı aşmaz", async () => {
+  it("does not exceed the maximum wait interval", async () => {
     const c = clock();
     await pollAnalysis(script([...Array(8).fill(view("running")), view("completed")]), { sleep: c.sleep, now: c.now });
     expect(Math.max(...c.sleeps)).toBe(4000);
   });
-  it("failed de bitiş durumudur", async () => {
+  it("treats failed as a terminal status", async () => {
     expect((await pollAnalysis(script([view("failed")]), { sleep: clock().sleep })).status).toBe("failed");
   });
-  it("geçici hatalar (ağ/5xx) tolere edilir; sayaç başarılı yanıtta sıfırlanır", async () => {
+  it("tolerates transient network and 5xx errors and resets the counter after success", async () => {
     const c = clock();
     const net = new ApiError(0, "network_error", "x"); const s502 = new ApiError(502, "http_502", "x");
     const r = await pollAnalysis(script([net, s502, view("running"), net, net, view("completed")]), { sleep: c.sleep, now: c.now });
     expect(r.status).toBe("completed");
   });
-  it("art arda çok geçici hata yayılır", async () => {
+  it("throws after too many consecutive transient errors", async () => {
     const net = new ApiError(0, "network_error", "x");
     const e = await pollAnalysis(script([net]), { sleep: clock().sleep, maxTransientErrors: 2 }).catch((x) => x);
     expect(e.code).toBe("network_error");
   });
-  it("kalıcı hatalar (401/404/422) hemen yayılır", async () => {
+  it("throws permanent 401, 404, and 422 errors immediately", async () => {
     for (const status of [401, 404, 422]) {
       let calls = 0;
       const e = await pollAnalysis(async () => { calls++; throw new ApiError(status, `http_${status}`, "x"); }, { sleep: clock().sleep }).catch((x) => x);
@@ -51,12 +51,12 @@ describe("pollAnalysis", () => {
       expect(calls).toBe(1);
     }
   });
-  it("zaman aşımı", async () => {
+  it("throws on timeout", async () => {
     const c = clock();
     const e = await pollAnalysis(script([view("running")]), { sleep: c.sleep, now: c.now, timeoutMs: 5000 }).catch((x) => x);
     expect(e instanceof PollTimeoutError).toBeTruthy();
   });
-  it("iptal edilince AbortError", async () => {
+  it("throws AbortError when cancelled", async () => {
     const ctrl = new AbortController();
     const e = await pollAnalysis(async () => { ctrl.abort(); return view("running"); }, { signal: ctrl.signal }).catch((x) => x);
     expect(e.name).toBe("AbortError");

@@ -43,7 +43,7 @@ export default function HomePage({
   }
 
   return (
-    <main className="domain-home">
+    <section className="domain-home" aria-label="Domain analysis introduction">
       <DomainHero>
         <DomainSearch
           domain={domain}
@@ -62,6 +62,6 @@ export default function HomePage({
       <footer className="domain-home-footer">
         <span>INTERNET TRUST INTELLIGENCE PLATFORM</span>
       </footer>
-    </main>
+    </section>
   );
 }

@@ -9,34 +9,34 @@ export default function InfrastructureWorkspace({ onExit }: { onExit: () => void
 
   useEffect(() => {
     document.title = route.name === "analysis"
-      ? "Altyapı analizi — Internet Trust Intelligence"
-      : "Altyapı kontrolü — Internet Trust Intelligence";
+      ? "Infrastructure analysis — Internet Trust Intelligence"
+      : "Infrastructure check — Internet Trust Intelligence";
   }, [route]);
 
   return (
-    <div className="infrastructure-workspace">
+    <section className="infrastructure-workspace iti-module-page">
       <div className="infrastructure-workspace-bar friendly-workspace-bar">
-        <button type="button" className="secondary" onClick={onExit}>← Ana çalışma alanına dön</button>
-        <span>İNTERNET ALTYAPISI KONTROLÜ</span>
+        <button type="button" className="secondary" onClick={onExit}>← Back to workspace</button>
+        <span>INTERNET INFRASTRUCTURE CHECK</span>
       </div>
       <div className="app">
         <header className="site-header friendly-site-header">
           <a href="#/" className="brand">
-            <span className="brand-title">Altyapı kontrolü</span>
-            <span className="brand-sub">Bir alan adının internete nasıl bağlandığını anlayın.</span>
+            <span className="brand-title">Infrastructure check</span>
+            <span className="brand-sub">Understand how a domain connects to the internet.</span>
           </a>
         </header>
         <main id="infrastructure-main" tabIndex={-1}>
           {route.name === "home" && <HomePage />}
           {route.name === "analysis" && <AnalysisPage key={route.id} id={route.id} />}
           {route.name === "notfound" && (
-            <section className="panel"><h2>Sayfa bulunamadı</h2><p><a href="#/">Yeni kontrol başlat</a></p></section>
+            <section className="panel"><h2>Page not found</h2><p><a href="#/">Start a new check</a></p></section>
           )}
         </main>
         <footer className="site-footer friendly-footer">
-          Bu rapor DNS ve ağ kayıtlarına dayalı bir altyapı kontrolüdür. Tek başına bir sitenin güvenli veya zararlı olduğunu kanıtlamaz.
+          This report is an infrastructure check based on DNS and network registry records. It does not prove by itself that a site is safe or malicious.
         </footer>
       </div>
-    </div>
+    </section>
   );
 }

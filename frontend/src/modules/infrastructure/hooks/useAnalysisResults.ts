@@ -4,7 +4,7 @@ import type { AnalysisView, EvidenceResponse, FindingView, NetworkIp } from "../
 import type { ModuleResult } from "../types/integration.ts";
 
 export interface Results {
-  detail: AnalysisView | null; // skor dökümüyle (include=breakdown)
+  detail: AnalysisView | null; // including the score breakdown (include=breakdown)
   findings: FindingView[] | null;
   evidence: EvidenceResponse | null;
   network: NetworkIp[] | null;
@@ -15,7 +15,7 @@ export interface Results {
 
 const EMPTY: Results = { detail: null, findings: null, evidence: null, network: null, moduleResult: null, errors: [], loading: false };
 
-/** Analiz bitince (enabled) tüm sonuç alt kaynaklarını paralel çeker; biri başarısız olsa da diğerleri gösterilir. */
+/** Once the analysis finishes (when enabled), fetch all result subresources in parallel; show successful responses even if one request fails. */
 export function useAnalysisResults(id: string, enabled: boolean): Results {
   const [state, setState] = useState<Results>(EMPTY);
 
