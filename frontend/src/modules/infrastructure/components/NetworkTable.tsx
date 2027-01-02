@@ -158,7 +158,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
             />
             {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search">×</button>}
           </label>
-          <div className="network-filter-group" aria-label="IP address filtresi">
+          <div className="network-filter-group" aria-label="IP address filters">
             {([
               ["all", "All"],
               ["ipv4", "IPv4"],
