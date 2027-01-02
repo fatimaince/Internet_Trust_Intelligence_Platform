@@ -100,7 +100,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
         <article><span>IPv4</span><strong>{summary.v4}</strong><small>IPv4 adresi</small></article>
         <article><span>IPv6</span><strong>{summary.v6}</strong><small>IPv6 adresi</small></article>
         <article><span>ASN MATCHES</span><strong>{summary.withAsn}</strong><small>IPs with network data</small></article>
-        <article><span>FARKLI ASN</span><strong>{asnGroups.length}</strong><small>network identifiers detected</small></article>
+        <article><span>DISTINCT ASN</span><strong>{asnGroups.length}</strong><small>network identifiers detected</small></article>
       </div>
 
       <section className="asn-provider-section" aria-labelledby="asn-provider-title">
@@ -205,7 +205,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
                     <p>{asn?.org_name || asn?.as_name || "Network provider name unavailable"}</p>
                   </div>
                   <div className="network-address-foot">
-                    <span>{asn?.bgp_prefix || "BGP prefix yok"}</span>
+                    <span>{asn?.bgp_prefix || "No BGP prefix"}</span>
                     {asn?.registry_country_code && <small>{asn.registry_country_code}</small>}
                   </div>
                 </article>
