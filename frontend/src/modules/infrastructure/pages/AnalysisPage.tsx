@@ -20,17 +20,17 @@ export function AnalysisPage({ id }: { id: string }) {
   const [tab, setTab] = useState("summary");
 
   useEffect(() => { setTab("summary"); }, [id]);
-  useEffect(() => { if (analysis) document.title = analysis.domain + " — Altyapı kontrolü"; }, [analysis]);
+  useEffect(() => { if (analysis) document.title = analysis.domain + " — Infrastructure check"; }, [analysis]);
 
   if (error !== null && analysis === null) {
     return (
       <section className="panel">
         <ErrorNotice error={error} />
-        <p><a href="#/">← Yeni kontrol başlat</a></p>
+        <p><a href="#/">← Start a new check</a></p>
       </section>
     );
   }
-  if (analysis === null) return <p className="muted" role="status">Analiz sonucu yükleniyor…</p>;
+  if (analysis === null) return <p className="muted" role="status">Loading analysis result…</p>;
 
   const findings = results.findings;
   const summary = getAssessmentSummary(analysis, findings);
@@ -38,44 +38,44 @@ export function AnalysisPage({ id }: { id: string }) {
     (finding.category === "indicator" || finding.category === "anomaly") && finding.severity !== "info"
   );
   const tabs = [
-    { id: "summary", label: "Kolay anlatım" },
-    { id: "findings", label: "Bulgu açıklamaları" },
-    { id: "evidence", label: "Kanıtlar" },
-    { id: "network", label: "IP / ASN ağı" },
-    { id: "technical", label: "Teknik ayrıntılar" },
+    { id: "summary", label: "Plain-language summary" },
+    { id: "findings", label: "Finding explanations" },
+    { id: "evidence", label: "Evidence" },
+    { id: "network", label: "IP / ASN network" },
+    { id: "technical", label: "Technical details" },
   ];
 
   return (
     <>
-      <div className="analysis-back"><a href="#/">← Yeni kontrol</a><span>Analiz zamanı: {formatDateTime(analysis.completed_at || analysis.created_at)}</span></div>
+      <div className="analysis-back"><a href="#/">← New check</a><span>Analysis time: {formatDateTime(analysis.completed_at || analysis.created_at)}</span></div>
       <header className="page-head friendly-page-head">
-        <div><p className="eyebrow">ALTYAPI ANALİZİ</p><h2>{analysis.domain}</h2></div>
+        <div><p className="eyebrow">INFRASTRUCTURE ANALYSIS</p><h2>{analysis.domain}</h2></div>
         <StatusBanner analysis={analysis} />
       </header>
       {error !== null && <ErrorNotice error={error} />}
       <ScoreCard analysis={analysis} />
       <p className="infrastructure-policy-note">
-        <strong>Risk puanının kapsamı:</strong> Bu sürümde Infrastructure kuralları bilgi amaçlı veya düşük önem seviyesinde çalışır. Tek bir altyapı sinyali tek başına yüksek/kritik tehdit sayılmaz; sonucu bulgular ve veri güvenilirliği puanıyla birlikte değerlendirin.
+        <strong>Risk score scope:</strong> In this version, Infrastructure rules are informational or low severity. A single infrastructure signal is not a high or critical threat by itself; consider the findings and data confidence score together.
       </p>
 
       {!done && error === null && (
         <section className="processing-explainer" role="status">
           <strong>Kontrol devam ediyor</strong>
-          <p>Alan adının DNS kayıtları ve ağ sağlayıcısı bilgileri toplanıyor. Sonuçlar hazır olduğunda bu sayfa otomatik güncellenecek.</p>
+          <p>The domain's DNS records and network provider information are being collected. This page will update automatically when results are ready.</p>
         </section>
       )}
 
       {done && (
         <>
           <Tabs tabs={tabs} active={tab} onChange={setTab} idPrefix="analysis" />
-          {results.loading && <p className="muted" role="status">Bulgular, kanıtlar ve ağ bilgileri yükleniyor…</p>}
+          {results.loading && <p className="muted" role="status">Loading findings, evidence, and network information…</p>}
           {results.errors.map((item, index) => <ErrorNotice key={index} error={item} />)}
 
           <div role="tabpanel" id={"analysis-panel-" + tab} aria-labelledby={"analysis-tab-" + tab} className="tabpanel" tabIndex={0}>
             {tab === "summary" && (
               <div className="plain-report">
                 <section className={"assessment-summary tone-" + summary.tone}>
-                  <p className="eyebrow">SONUÇ NE ANLAMA GELİYOR?</p>
+                  <p className="eyebrow">WHAT DOES THE RESULT MEAN?</p>
                   <h3>{summary.headline}</h3>
                   <p>{summary.message}</p>
                   <div className="recommended-action">
@@ -84,27 +84,27 @@ export function AnalysisPage({ id }: { id: string }) {
                   </div>
                 </section>
 
-                <section className="plain-metrics" aria-label="Analiz özeti">
-                  <article><strong>{findings === null ? "—" : findings.length}</strong><span>Toplam bulgu</span></article>
-                  <article><strong>{findings === null ? "—" : riskFindings.length}</strong><span>Doğrulanması gereken işaret</span></article>
+                <section className="plain-metrics" aria-label="Analysis summary">
+                  <article><strong>{findings === null ? "—" : findings.length}</strong><span>Total findings</span></article>
+                  <article><strong>{findings === null ? "—" : riskFindings.length}</strong><span>Indicators to verify</span></article>
                   <article><strong>{results.network === null ? "—" : results.network.length}</strong><span>Bulunan IP adresi</span></article>
                 </section>
 
                 <section className="confidence-explainer">
-                  <div><p className="eyebrow">VERİ NE KADAR TAM?</p><h3>Sonucun güvenilirliği</h3></div>
+                  <div><p className="eyebrow">HOW COMPLETE IS THE DATA?</p><h3>Result confidence</h3></div>
                   <p>{summary.confidenceText}</p>
-                  <p className="muted">Bu puan sitenin güvenliğini değil, analiz için toplanan verinin yeterliliğini anlatır.</p>
+                  <p className="muted">This score describes the sufficiency of data collected for the analysis, not the site's safety.</p>
                 </section>
 
                 <section className="overview-findings">
                   <div className="section-heading">
-                    <div><p className="eyebrow">ÖNCE BUNLARA BAKIN</p><h3>Öne çıkan bulgular</h3></div>
-                    <span>{riskFindings.length} işaret</span>
+                    <div><p className="eyebrow">REVIEW THESE FIRST</p><h3>Key findings</h3></div>
+                    <span>{riskFindings.length} indicators</span>
                   </div>
                   {findings === null ? (
-                    <p className="empty">Bulgular yüklenemedi. Sayfayı yenileyerek tekrar deneyin.</p>
+                    <p className="empty">Findings could not be loaded. Refresh the page to try again.</p>
                   ) : riskFindings.length === 0 ? (
-                    <p className="plain-empty">Bu analizde risk puanına katkı yapan bir bulgu gösterilmiyor. Bilgi ve veri kalitesi kayıtlarını “Bulgu açıklamaları” bölümünde inceleyebilirsiniz.</p>
+                    <p className="plain-empty">Bu analizde risk puanına katkı yapan bir bulgu gösterilmiyor. Bilgi ve veri kalitesi kayıtlarını “Finding explanations” bölümünde inceleyebilirsiniz.</p>
                   ) : (
                     <ul className="preview-findings">
                       {riskFindings.slice(0, 3).map((finding) => {
@@ -128,39 +128,39 @@ export function AnalysisPage({ id }: { id: string }) {
             {tab === "findings" && (
               <div className="technical-section">
                 <div className="section-heading">
-                  <div><p className="eyebrow">NE BULUNDU, NE ANLAMA GELİYOR?</p><h3>Bulgu açıklamaları</h3></div>
+                  <div><p className="eyebrow">NE BULUNDU, NE ANLAMA GELİYOR?</p><h3>Finding explanations</h3></div>
                   <span>{findings?.length ?? 0} kayıt</span>
                 </div>
-                {findings ? <FindingsList findings={findings} /> : <p className="empty">Bulgular alınamadı.</p>}
+                {findings ? <FindingsList findings={findings} /> : <p className="empty">Findings could not be retrieved.</p>}
               </div>
             )}
 
             {tab === "evidence" && (
               <div className="technical-section">
-                <div className="section-heading"><div><p className="eyebrow">SONUCUN DAYANAKLARI</p><h3>Kanıtlar ve kaynaklar</h3></div></div>
-                {results.evidence ? <EvidenceList data={results.evidence} /> : <p className="empty">Kanıtlar alınamadı.</p>}
+                <div className="section-heading"><div><p className="eyebrow">EVIDENCE BEHIND THE RESULT</p><h3>Evidence ve kaynaklar</h3></div></div>
+                {results.evidence ? <EvidenceList data={results.evidence} /> : <p className="empty">Evidence alınamadı.</p>}
               </div>
             )}
 
             {tab === "network" && (
               <div className="technical-section">
-                <div className="section-heading"><div><p className="eyebrow">SİTE NASIL BAĞLANIYOR?</p><h3>IP adresleri ve ağ kuruluşları</h3></div></div>
-                {results.network ? <NetworkTable rows={results.network} /> : <p className="empty">Ağ bilgileri alınamadı.</p>}
+                <div className="section-heading"><div><p className="eyebrow">HOW DOES THE SITE CONNECT?</p><h3>IP addresses and network organizations</h3></div></div>
+                {results.network ? <NetworkTable rows={results.network} /> : <p className="empty">Network information could not be retrieved.</p>}
               </div>
             )}
 
             {tab === "technical" && (
               <div className="technical-section">
-                <p className="plain-intro">Bu bölüm, teknik terimleri bilen veya raporun hesaplama ayrıntılarını incelemek isteyen kullanıcılar içindir. İlk kez kullananların bu bölümü açması gerekmez.</p>
+                <p className="plain-intro">This section is for users familiar with technical terminology or interested in the report's calculation details. First-time users do not need to open it.</p>
                 <DataQualityView data={analysis.data_quality} />
                 {results.detail?.score_breakdown && <ScoreBreakdownView breakdown={results.detail.score_breakdown} />}
                 {results.moduleResult && (
                   <details className="technical-details-block">
-                    <summary>Diğer modüllerle paylaşılan teknik sonuç</summary>
+                    <summary>Technical result shared with other modules</summary>
                     <SharedResultView result={results.moduleResult} />
                   </details>
                 )}
-                <p className="muted">Kullanılan puanlama modeli: {analysis.score_model_version ?? "—"} · Analiz tarihi: {formatDateTime(analysis.completed_at || analysis.created_at)}</p>
+                <p className="muted">Scoring model: {analysis.score_model_version ?? "—"} · Analysis date: {formatDateTime(analysis.completed_at || analysis.created_at)}</p>
               </div>
             )}
           </div>
