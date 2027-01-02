@@ -125,7 +125,7 @@ describe("TrustExplanation", () => {
   it("does not name a largest contributor when every risk is zero", () => {
     render(<TrustExplanation detail={scored({ domain: 0, infrastructure: 0, behavior: 0, reputation: 0 })} />);
     expect(screen.getByText(/No module contributed to the risk score/)).toBeTruthy();
-    expect(screen.queryByText(/En büyük pay/)).toBeNull();
+    expect(screen.queryByText(/The largest contribution/)).toBeNull();
   });
 
   it("still shows module risks when contributions cannot be verified", () => {
