@@ -101,7 +101,13 @@ def vt(malicious=0, harmless=0):
             for i in range(malicious)
         },
     }
-    return adapter(VirusTotalProvider, {"data": {"attributes": attrs}})
+    provider = adapter(VirusTotalProvider, {"data": {"attributes": attrs}})
+    # Kararsız bir URL'de sitesi de sorulur; VT onu da tanımıyor.
+    provider.session.request.side_effect = [
+        make_response(json_data={"data": {"attributes": attrs}}), make_response(404),
+    ]
+    provider._sleep = lambda _: None  # iki istek arasındaki kota beklemesi
+    return provider
 
 
 def stub(name, verdict="unknown", **fields):

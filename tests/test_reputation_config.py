@@ -13,11 +13,11 @@ from modules.reputation.analyzers.config import (
 
 
 def test_rules_version():
-    assert RULES_VERSION == "1.2.0"
+    assert RULES_VERSION == "1.3.0"
 
 
 def test_rule_count():
-    assert len(RULE_SEVERITIES) == 11
+    assert len(RULE_SEVERITIES) == 13
 
 
 def test_all_rules_have_reputation_prefix():
@@ -54,6 +54,8 @@ def test_threshold_is_positive_integer():
         ("REP_INSUFFICIENT_DATA", "info"),
         ("REP_CONTEXT_ONLY", "info"),
         ("REP_PARTIAL_COLLECTION", "info"),
+        ("REP_SITE_VERDICT", "info"),
+        ("REP_OUTDATED_SCAN", "info"),
     ],
 )
 def test_rule_severity(code, expected_severity):

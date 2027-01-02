@@ -107,7 +107,7 @@ def test_analysis_evaluates_all_rules_on_success(record):
         RULE_SEVERITIES
     )
 
-    assert len(result.rules_evaluated) == 11
+    assert len(result.rules_evaluated) == 13
 
 
 def test_analysis_generates_findings(record):

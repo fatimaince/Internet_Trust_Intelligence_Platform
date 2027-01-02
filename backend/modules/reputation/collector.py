@@ -6,6 +6,8 @@ Bu aşamada yalnızca veri toplanır: normalized_data ve analysis_result null ka
 from __future__ import annotations
 
 import logging
+import time
+from concurrent.futures import ThreadPoolExecutor, wait
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Union
@@ -16,14 +18,18 @@ from common.envelope import (CollectionEnvelope, empty_raw_data, new_uuid,
 from .providers import (AbuseIPDBProvider, BaseProvider, NotApplicable,
                         OpenPhishProvider, OTXProvider, ProviderError,
                         ProviderResult, URLhausProvider, VirusTotalProvider)
+from .providers.base import TIMED_OUT, lookup_deadline
 from .raw_data import ReputationRawData
 from .evidence.builder import build_evidence_context
 from .evidence.models import ReputationEvidenceContext
-from .targets import InvalidTarget, parse_target
+from .targets import InvalidTarget, Target, parse_target
 
 log = logging.getLogger(__name__)
 
 MODULE_NAME = "reputation"
+
+# Bütün kaynaklar için toplam süre. Yetişemeyen kaynak olmadan devam edilir.
+COLLECTION_SECONDS = 60
 
 # Kaynak adı -> (.env değişkeni, sınıf)
 PROVIDERS: dict[str, tuple[Optional[str], type[BaseProvider]]] = {
@@ -89,13 +95,23 @@ def _merge(results: list[ProviderResult]) -> dict:
     return raw.model_dump()
 
 
+def _lookup(provider: BaseProvider, target: Target, deadline: float) -> ProviderResult:
+    """Her kaynak kendi iş parçacığında çalışır; süre sınırı oraya taşınır."""
+    token = lookup_deadline.set(deadline)
+    try:
+        return provider.lookup(target)
+    finally:
+        lookup_deadline.reset(token)
+
+
 def _collect_once(
     target_value: str,
     assessment_id: str,
     providers: list[BaseProvider],
 ) -> tuple[dict, list[ProviderResult]]:
     """
-    Sağlayıcıları tek bir toplama işlemi içerisinde sorgular.
+    Sağlayıcıları tek bir toplama işlemi içerisinde aynı anda sorgular.
+    Sonuçlar, yanıt sırasından bağımsız olarak kaynak sırasındadır.
 
     Ortak JSON kaydını ve orijinal sağlayıcı sonuçlarını
     birlikte döndürerek kaynak ilişkilerini korur.
@@ -120,20 +136,37 @@ def _collect_once(
     results: list[ProviderResult] = []
     errors: list[str] = []
 
-    for p in providers:
+    # Hedef türünü desteklemeyen sağlayıcıları atla.
+    applicable = [p for p in providers if p.supports(target)]
+    deadline = time.monotonic() + COLLECTION_SECONDS
+    pool = ThreadPoolExecutor(max_workers=max(1, len(applicable)),
+                              thread_name_prefix="reputation")
+    try:
+        futures = [
+            pool.submit(_lookup, p, target, deadline) if p.configured else None
+            for p in applicable
+        ]
+        finished, _ = wait([f for f in futures if f is not None],
+                           timeout=max(0, deadline - time.monotonic()))
+    finally:
+        # Süresi dolan isteği bekleme.
+        pool.shutdown(wait=False, cancel_futures=True)
 
-        # Hedef türünü desteklemeyen sağlayıcıları atla.
-        if not p.supports(target):
-            continue
+    for p, future in zip(applicable, futures, strict=True):
 
-        if not p.configured:
+        if future is None:
             errors.append(
                 f"{p.name}: API anahtarı tanımlı değil"
             )
             continue
 
+        if future not in finished:
+            errors.append(f"{p.name}: {TIMED_OUT}")
+            log.warning("Reputation provider lookup timed out")
+            continue
+
         try:
-            result = p.lookup(target)
+            result = future.result()
             results.append(result)
 
             log.info("Reputation provider lookup completed")

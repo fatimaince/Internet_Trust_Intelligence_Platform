@@ -9,7 +9,7 @@ from app.schemas.integration import Severity
 
 
 # Risk kurallarının sürümü.
-RULES_VERSION: Final[str] = "1.2.0"
+RULES_VERSION: Final[str] = "1.3.0"
 
 
 # Birden fazla zararlı kaynak kararı için minimum kaynak sayısı.
@@ -35,6 +35,8 @@ RULE_SEVERITIES: Final[Mapping[str, Severity]] = MappingProxyType(
         "REP_INSUFFICIENT_DATA": "info",
         "REP_CONTEXT_ONLY": "info",
         "REP_WEAK_SIGNAL": "info",
+        "REP_SITE_VERDICT": "info",
+        "REP_OUTDATED_SCAN": "info",
         "REP_PARTIAL_COLLECTION": "info",
     }
 )
