@@ -130,7 +130,7 @@ describe("Unified assessment workspace", () => {
     expect(screen.queryByText(/No usable risk result was found/)).toBeNull();
   });
 
-  it("labels a provisional score in the result and in the history", async () => {
+  it("keeps provisional status details out of the visible result and history", async () => {
     const trust = { ...detail.trust, risk_score: 21, trust_score: 79, score_model_version: "1.1.0-provisional" };
     const modules = detail.modules.map(item => item.module === "reputation" ? { ...item, risk_score: null } : item);
     vi.stubGlobal("fetch", vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => ({
@@ -142,6 +142,8 @@ describe("Unified assessment workspace", () => {
     fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), { target: { value: "example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
     expect(await screen.findByText("Trust score")).toBeTruthy();
+    expect(screen.queryByText("1.1.0-provisional")).toBeNull();
+    expect(screen.queryByText(/provisional|threat sources/i)).toBeNull();
     expect(screen.queryByText(/threat sources/i)).toBeNull();
   });
 
