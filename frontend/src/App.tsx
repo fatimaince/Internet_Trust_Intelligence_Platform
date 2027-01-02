@@ -13,20 +13,20 @@ import "./premium-design.css";
 
 type Tab = "overview" | "assessment" | "infrastructure" | "findings" | "evidence" | "behavior" | "domain" | "reputation";
 const activeStatuses = new Set(["pending", "running"]);
-const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("tr-TR") : "—";
+const formatDate = (value?: string | null) => value ? new Date(value).toLocaleString("en-US") : "—";
 const scoreText = (value: number | null | undefined) => value == null ? "—" : `${Math.round(value)} / 100`;
 const label = (value?: string | null) => {
   if (!value) return "Bilinmiyor";
   const translations: Record<string, string> = {
-    low: "Düşük",
+    low: "Low",
     medium: "Orta",
-    high: "Yüksek",
-    critical: "Kritik",
-    info: "Bilgi",
-    assessed: "Tamamlandı",
-    partial: "Kısmi değerlendirme",
-    not_assessable: "Değerlendirilemedi",
-    not_assessed: "Değerlendirilmedi"
+    high: "High",
+    critical: "Critical",
+    info: "Info",
+    assessed: "Completed",
+    partial: "Partially assessed",
+    not_assessable: "Not assessable",
+    not_assessed: "Not assessed"
   };
   return translations[value] || value.replace(/_/g, " ");
 };
@@ -39,184 +39,184 @@ type FindingGuide = {
 
 const findingGuides: Record<string, FindingGuide> = {
   INFRA_PROFILE: {
-    title: "Sitenin internet altyapısı",
-    meaning: "Bu bilgi, sitenin internette hangi ağ ve barındırma altyapısı üzerinden hizmet verdiğini özetler. Cloudflare gibi CDN hizmetleri siteleri hızlandırmak ve trafiği dağıtmak için yaygın kullanılır.",
-    why: "Sitenin IP adresleri ve bu adresleri duyuran ağlar incelendi. Bu, altyapının nasıl kurulduğunu anlamamıza yardımcı olur; tek başına tehlike işareti değildir.",
-    next: "Bu bilgi için işlem yapmanız gerekmiyor. Beklemediğiniz bir altyapı değişikliği görürseniz site yöneticinizle doğrulayın."
+    title: "Website infrastructure",
+    meaning: "This describes the network and hosting infrastructure used to serve the website. CDNs such as Cloudflare are commonly used to improve performance and distribute traffic.",
+    why: "The site's IP addresses and the networks announcing them were examined. This helps explain how the infrastructure is configured; it is not a threat indicator by itself.",
+    next: "No action is needed for this information. Confirm any unexpected infrastructure change with the site administrator."
   },
   NO_BASELINE: {
-    title: "Karşılaştırma yapacak eski kayıt yok",
-    meaning: "Bu alan adı için karşılaştırmaya uygun, daha önce tamamlanmış bir tarama bulunamadı. Bu nedenle altyapının zaman içinde değişip değişmediğini henüz söyleyemiyoruz.",
-    why: "Değişimleri anlayabilmek için bugünkü sonuçları geçmişteki sonuçlarla karşılaştırmamız gerekir. İlk taramada karşılaştırma kaydı olmaması normaldir.",
-    next: "Şu an için bir işlem gerekmiyor. Daha sonra yeniden analiz yaptığınızda yeni sonuç önceki kayıtla karşılaştırılabilir."
+    title: "No historical baseline available",
+    meaning: "No completed scan is available for comparison, so infrastructure changes over time cannot yet be determined.",
+    why: "Understanding changes requires comparing today's results with earlier scans. It is normal not to have a comparison record on the first scan.",
+    next: "No action is needed right now. A future scan can be compared with this record."
   },
   NO_IPV6: {
-    title: "IPv6 adresi bulunamadı",
-    meaning: "Site internet adresi olarak IPv4 kullanıyor; bu taramada IPv6 adresi alınamadı. Yalnızca IPv4 kullanmak internette yaygın bir durumdur.",
-    why: "Alan adının IPv4 ve IPv6 adresleri ayrı ayrı sorgulandı. IPv4 yanıtı geldi ancak IPv6 yanıtı gelmedi.",
-    next: "Bu durum tek başına güvenlik sorunu değildir. Siteye erişebiliyorsanız yalnızca bu bulgu nedeniyle değişiklik yapmanız gerekmez."
+    title: "No IPv6 address found",
+    meaning: "The site uses IPv4, but no IPv6 address was returned in this scan. IPv4-only configurations are common.",
+    why: "The domain's IPv4 and IPv6 records were queried separately. An IPv4 response was received, but no IPv6 response was returned.",
+    next: "This is not a security issue by itself. No change is needed solely because of this finding if the site is reachable."
   },
   NO_IPV4: {
-    title: "IPv4 adresi bulunamadı",
-    meaning: "Bu alan adı için IPv6 adresi bulundu ancak IPv4 adresi alınamadı. Bazı eski ağlar veya cihazlar yalnızca IPv4 ile çalışabilir.",
-    why: "Alan adının IPv4 ve IPv6 adresleri ayrı ayrı kontrol edildi.",
-    next: "Sitenin farklı cihaz ve ağlardan erişilebilir olup olmadığını kontrol edin. Bu bulgu tek başına kötü niyet göstergesi değildir."
+    title: "No IPv4 address found",
+    meaning: "An IPv6 address was found, but no IPv4 address was returned. Some older networks and devices support only IPv4.",
+    why: "The domain's IPv4 and IPv6 records were checked separately.",
+    next: "Check whether the site is reachable from different devices and networks. This finding does not indicate malicious activity on its own."
   },
   SHORT_DNS_TTL: {
-    title: "İnternet adresi bilgisi kısa süre saklanıyor",
-    meaning: "DNS kayıtlarının cihazlar ve internet servisleri tarafından önbellekte tutulma süresi kısa. Bu, adres değişikliklerinin daha hızlı yayılmasını sağlar.",
-    why: "Tespit edilen DNS kayıtlarının saklama süresi kısa bulundu. Siteler bunu trafik dağıtımı, CDN veya kesintiye karşı hızlı geçiş için kullanabilir.",
-    next: "Tek başına risk işareti değildir; şu an için işlem yapmanız gerekmez. Sık IP değişimleri varsa geçmiş taramalarla birlikte değerlendirilmelidir."
+    title: "DNS address has a short cache lifetime",
+    meaning: "DNS records have a short cache lifetime, allowing address changes to propagate more quickly.",
+    why: "The observed DNS records have a short time-to-live. Websites may use this for traffic distribution, CDNs, or rapid failover.",
+    next: "This is not a risk signal by itself, and no action is needed right now. Frequent IP changes should be reviewed alongside historical scans."
   },
   DNS_NXDOMAIN: {
-    title: "Alan adı için internet adresi bulunamadı",
-    meaning: "DNS sorgusu bu alan adı için bir kayıt bulamadı. Alan adı henüz açılmamış, süresi dolmuş veya DNS tarafında geçici bir sorun yaşıyor olabilir.",
-    why: "Alan adının internetteki adres kayıtları sorgulandı ancak yanıt olarak böyle bir alan adı bulunamadığı bildirildi.",
-    next: "Alan adının doğru yazıldığını kontrol edin ve daha sonra tekrar deneyin. Bu sonuç tek başına sitenin güvenli veya zararlı olduğunu göstermez."
+    title: "No address found for the domain",
+    meaning: "The DNS query returned no record for this domain. The domain may not be active yet, may have expired, or may be experiencing a temporary DNS issue.",
+    why: "The domain's public address records were queried, but the response indicated that the domain could not be found.",
+    next: "Check the spelling of the domain and try again later. This result alone does not establish whether the site is safe or malicious."
   },
   DNS_NO_ADDRESSES: {
-    title: "Web sunucusuna yönlendiren adres bulunamadı",
-    meaning: "Alan adı DNS'te mevcut, ancak web sitesi için kullanılan IP adresleri alınamadı. Alan adı e-posta gibi başka hizmetler için yine de kullanılıyor olabilir.",
-    why: "Web altyapısını incelemek için gereken IPv4 veya IPv6 adresi bulunamadı.",
-    next: "Bir süre sonra tekrar deneyin. IP adresi bulunmadan sitenin altyapısı hakkında kesin değerlendirme yapılamaz."
+    title: "No web server address found",
+    meaning: "The domain exists in DNS, but no IP address used for web hosting was returned. The domain may still be used for other services, such as email.",
+    why: "Web altyapısını reviewk için gereken IPv4 veya No IPv6 address found.",
+    next: "Try again later. The site's infrastructure cannot be assessed conclusively without an IP address."
   },
   DNS_RESOLUTION_ERROR: {
-    title: "Alan adının adresi sorgulanamadı",
-    meaning: "DNS sorgusu sırasında zaman aşımı veya geçici bir sunucu hatası oluştu. Bu nedenle sitenin altyapısı tam olarak incelenemedi.",
-    why: "Adres sorgusu beklenen yanıtı vermedi; bu, sitenin kendisinden veya kullanılan DNS hizmetinden kaynaklanabilir.",
-    next: "Daha sonra tekrar deneyin. Sonuç alınamazsa farklı bir internet bağlantısından da kontrol edin. Bu hata tek başına risk bulgusu değildir."
+    title: "Domain address lookup failed",
+    meaning: "The DNS query timed out or encountered a temporary server error, so the site's infrastructure could not be fully inspected.",
+    why: "The address lookup did not return the expected response. The cause may be the site itself or the DNS service in use.",
+    next: "Try again later. If the issue persists, check from another internet connection. This error is not a risk finding by itself."
   },
   ANALYSIS_TRUNCATED: {
-    title: "Çok sayıda adres bulundu, hepsi incelenemedi",
-    meaning: "Alan adı çok sayıda IP adresi döndürdü. Sistem, belirlenen güvenli sınır nedeniyle bunların yalnızca bir bölümünü analiz etti.",
-    why: "Analiz edilen kayıtlar tüm adresleri temsil etmeyebilir.",
-    next: "Sonucu kısmi kabul edin. Tam değerlendirme için analiz sınırının ve toplama kapasitesinin gözden geçirilmesi gerekir."
+    title: "Too many addresses returned to inspect",
+    meaning: "The domain returned many IP addresses. The system analyzed only a subset to stay within its safety limits.",
+    why: "The analyzed records may not represent every address.",
+    next: "Treat this result as partial. A complete assessment would require reviewing the analysis limit and collection capacity."
   },
   ASN_LOOKUP_FAILED: {
-    title: "Bazı adreslerin ağ sahibi bulunamadı",
-    meaning: "Bir veya daha fazla IP adresinin hangi internet ağına ait olduğu bilgisi alınamadı. Bu, eksik bilgi demektir; doğrudan tehlike göstergesi değildir.",
-    why: "Ağ sağlayıcısı kayıtlarını sorgulayan kaynak bu adresler için yanıt vermedi.",
-    next: "Sonucu temkinli değerlendirin ve daha sonra tekrar deneyin. Eksik ağ bilgisi, sonucun güvenilirlik puanını düşürebilir."
+    title: "Network owner not found for some addresses",
+    meaning: "The network owner could not be identified for one or more IP addresses. This is missing information, not a direct threat indicator.",
+    why: "The source used to query network registration records did not return a response for these addresses.",
+    next: "Interpret the result cautiously and try again later. Missing network information may reduce the confidence score."
   },
   ASN_NOT_ANNOUNCED_FOR_GLOBAL_IP: {
-    title: "Bir IP adresi için ağ kaydı doğrulanamadı",
-    meaning: "İnternette herkese açık olması beklenen bir IP adresi için kullanılan kaynakta ağ duyurusu bulunamadı. Yeni kayıtlar veya kaynak gecikmesi buna neden olabilir.",
-    why: "IP adresinin hangi ağ tarafından internete duyurulduğu bilgisi sorgulandı, ancak kaynak eşleşen kayıt döndürmedi.",
-    next: "Bu bilgiyi farklı bir ağ kayıt kaynağıyla tekrar doğrulayın. Tek başına kötü niyet kanıtı değildir."
+    title: "Network announcement could not be verified for an IP address",
+    meaning: "The selected source did not contain a network announcement for an IP address expected to be publicly reachable. New records or source delays may explain this.",
+    why: "The source was queried for the network announcing the IP address, but no matching record was returned.",
+    next: "Verify this information with another network registry source. It is not proof of malicious intent by itself."
   },
   INCOMPLETE_ASN_METADATA: {
-    title: "Ağ sağlayıcısı bilgilerinin bazı bölümleri eksik",
-    meaning: "IP adresinin bağlı olduğu ağ bulundu ancak bu ağa ilişkin bazı kayıt alanları alınamadı.",
-    why: "Kullanılan kayıt kaynağı tüm bilgileri sağlamadı. Eksik alanlar tahmin edilerek doldurulmadı.",
-    next: "Eksik bilgiler tamamlanana kadar sonucu temkinli yorumlayın. Daha sonra tekrar kontrol edebilirsiniz."
+    title: "Some network provider details are missing",
+    meaning: "The network associated with the IP address was identified, but some registry fields were unavailable.",
+    why: "The registry source did not provide all details. Missing fields were not filled with guesses.",
+    next: "Interpret the result cautiously until the missing information is available. You can check again later."
   },
   INCONSISTENT_REGISTRY_METADATA: {
-    title: "Ağ kayıtlarında tutarsız bilgi var",
-    meaning: "Ağ kayıt kaynağından gelen bazı bilgiler beklenen biçimde değil. Bu, kaynak verisindeki bir hatadan veya güncellik sorunundan kaynaklanabilir.",
-    why: "Kayıt sistemi tanımadığı bir kayıt kurumu veya beklenmeyen bir tarih bilgisi döndürdü.",
-    next: "Bu sonucu tek başına risk olarak yorumlamayın. Başka bir güvenilir ağ kayıt kaynağından doğrulama yapılması gerekir."
+    title: "Inconsistent network registry information",
+    meaning: "Some information from the network registry source is not in the expected format. This may be caused by incorrect or outdated source data.",
+    why: "The registry returned an unknown registration authority or an unexpected date.",
+    next: "Do not interpret this result as a risk on its own. Verify it with another trusted network registry source."
   },
   MULTIPLE_ASNS: {
-    title: "Site birden fazla internet ağı kullanıyor",
-    meaning: "Sitenin adresleri birden fazla internet ağı üzerinden duyuruluyor. Bu, yedeklilik, farklı sağlayıcılar veya CDN kullanımı nedeniyle yapılabilir.",
-    why: "Alan adına ait IP adresleri birden fazla ağ işletmecisiyle eşleşti.",
-    next: "Bu durum yaygın bir altyapı tercihidir ve tek başına risk oluşturmaz. Beklenmeyen değişimler varsa geçmiş analizlerle karşılaştırın."
+    title: "The site uses multiple networks",
+    meaning: "The site's addresses are announced through multiple networks. This may be due to redundancy, multiple providers, or CDN usage.",
+    why: "The domain's IP addresses matched more than one network operator.",
+    next: "This is a common infrastructure setup and does not create risk by itself. Compare unexpected changes with previous scans."
   },
   MULTI_ORIGIN_ASN: {
-    title: "Bir ağ adresi birden fazla ağ tarafından duyuruluyor",
-    meaning: "Aynı IP ağı birden fazla işletmeci tarafından internete duyuruluyor. Bu, ağların yedekli çalışması için kullanılan bir yöntem olabilir.",
-    why: "Ağ kayıtlarında aynı adres aralığı için birden fazla duyuru kaynağı görüldü.",
-    next: "Tek başına risk göstergesi değildir. Beklenmeyen bir durumsa ağ sağlayıcısından doğrulama isteyin."
+    title: "A network address is announced by multiple networks",
+    meaning: "The same IP network is announced to the internet by multiple operators. This can be used for network redundancy.",
+    why: "Multiple announcement sources were found for the same address range in network records.",
+    next: "This is not a risk indicator by itself. Ask the network provider to verify it if the configuration is unexpected."
   },
   RECENT_PREFIX_ALLOCATION: {
-    title: "IP adres aralığı yakın zamanda tahsis edilmiş",
-    meaning: "Kullanılan IP adres aralığının kayıt tarihi yakın. Yeni ağlar ve yeni hizmetler için bu normal olabilir.",
-    why: "Ağ kayıt kaynağındaki tahsis tarihi, sistemin belirlediği yakın tarih sınırının içinde kaldı. Bu tarih sitenin açılış tarihi değildir.",
-    next: "Bu bilgi tek başına risk oluşturmaz. Alan adının ne zamandır kullanıldığını anlamak için başka kayıtlar incelenmelidir."
+    title: "IP address range was allocated recently",
+    meaning: "The IP address range has a recent registration date. This can be normal for new networks and services.",
+    why: "The allocation date in the registry falls within the system's recent-date threshold. This is not the website's launch date.",
+    next: "This information does not create risk by itself. Other records are needed to determine how long the domain has been in use."
   },
   TRANSITION_OR_MAPPED_ADDRESS: {
-    title: "Özel bir geçiş türünde IP adresi görüldü",
-    meaning: "Adreslerden biri farklı IP sürümleri arasında uyumluluk sağlamak için kullanılan özel bir biçimde. Bu, eski veya özel ağ yapılandırmalarında görülebilir.",
-    why: "DNS yanıtlarında geçiş veya eşlenmiş adres biçimi tespit edildi.",
-    next: "Bu tek başına saldırı göstergesi değildir. Beklenmeyen bir yapılandırmaysa site yöneticisinin kontrol etmesi yararlı olur."
+    title: "A special transition IP address was detected",
+    meaning: "One address uses a special format designed for compatibility between IP versions. This can appear in legacy or specialized network configurations.",
+    why: "A transition or mapped address format was detected in DNS responses.",
+    next: "This is not an attack indicator by itself. The site administrator should review it if the configuration is unexpected."
   },
   NON_GLOBAL_IP_IN_PUBLIC_DNS: {
-    title: "Herkese açık DNS yanıtında özel ağ adresi görüldü",
-    meaning: "İnternetten doğrudan erişilmesi beklenen bir alan adı, yalnızca kurum içi ağlarda kullanılan bir IP adresi döndürdü. Yanlış DNS ayarı veya kurum içi DNS kullanımı buna neden olabilir.",
-    why: "Dönen IP adresi genel internette yönlendirilebilen adres aralığında değil.",
-    next: "Bu alan adının herkese açık olması bekleniyorsa farklı bir DNS hizmetiyle tekrar kontrol edin ve DNS ayarlarını inceleyin."
+    title: "A private network address appeared in a public DNS response",
+    meaning: "A domain expected to be reachable from the internet returned an IP address used only on internal networks. An incorrect DNS setting or internal DNS configuration may explain this.",
+    why: "The returned IP address is not within a publicly routable range.",
+    next: "If this domain is expected to be public, query another DNS service and review its DNS settings."
   },
   NON_PUBLIC_ASN_ORIGIN: {
-    title: "IP adresinin ağ kaydı herkese açık bir ağla eşleşmiyor",
-    meaning: "IP adresinin duyurulduğu ağ kaydı genel internet ağları için beklenen sınıfta değil. Özel ağ kullanımı veya kayıt tutarsızlığı söz konusu olabilir.",
-    why: "Ağ kayıt kaynağındaki sınıflandırma, genel kullanıma açık ağ sınıfıyla eşleşmedi.",
-    next: "Ağ sağlayıcısının resmi kayıtları ve başka bir BGP kaynağıyla doğrulama yapın. Tek bir kaynakla kesin hüküm vermeyin."
+    title: "IP network record does not match a public network",
+    meaning: "The network record announcing the IP address is not in an expected category for public internet networks. A private network or registry inconsistency may be involved.",
+    why: "The classification in the network registry did not match the expected public-network category.",
+    next: "Verify this with the provider's official records and another BGP source. Do not draw a firm conclusion from a single source."
   },
   IP_OUTSIDE_REPORTED_PREFIX: {
-    title: "IP adresi bildirilen ağ aralığıyla uyuşmuyor",
-    meaning: "Kayıt kaynağının bildirdiği IP aralığı, incelenen adresi kapsamıyor. Bu bir veri tutarsızlığı olabilir.",
-    why: "IP adresi ile ağ kaynağının bildirdiği adres aralığı birbiriyle eşleşmedi.",
-    next: "Bu adresin ağ sahibini başka bir güvenilir kaynakla doğrulayın. Doğrulama yapılana kadar bu kayda temkinli yaklaşın."
+    title: "IP address does not match the reported network range",
+    meaning: "The IP range reported by the registry does not contain the inspected address. This may be a data inconsistency.",
+    why: "The IP address did not match the range reported by the network source.",
+    next: "Verify the network owner with another trusted source. Treat this record cautiously until it is confirmed."
   },
   DOMAIN_NO_LONGER_RESOLVES: {
-    title: "Site daha önce açılıyordu, şimdi adresi bulunamıyor",
-    meaning: "Önceki taramada IP adresi bulunan alan adı bu taramada DNS üzerinden çözümlenemedi. Alan adı ayarı değişmiş, süresi dolmuş veya geçici sorun yaşıyor olabilir.",
-    why: "Bugünkü DNS sonucu, geçmişte kaydedilen sonuçtan farklı.",
-    next: "Değişiklik beklenmiyorsa alan adı sahibinden veya DNS sağlayıcısından doğrulama alın. Farklı bir DNS hizmetiyle tekrar kontrol edin."
+    title: "The site previously resolved, but its address is now unavailable",
+    meaning: "A domain that resolved to an IP address in a previous scan could not be resolved by DNS in this scan. Its configuration may have changed, it may have expired, or it may be experiencing a temporary issue.",
+    why: "Today's DNS result differs from the previously recorded result.",
+    next: "If the change was unexpected, confirm it with the domain owner or DNS provider. Check again with another DNS service."
   },
   ASN_SET_REPLACED: {
-    title: "Sitenin ağ sağlayıcısı tamamen değişmiş görünüyor",
-    meaning: "Önceki taramada görülen ağ sağlayıcıları ile bugünkü sağlayıcılar tamamen farklı. Bu, hosting veya CDN değişikliği gibi normal bir taşıma işlemi olabilir.",
-    why: "İki tarama arasında ortak bir ağ sağlayıcısı kaydı bulunmadı.",
-    next: "Site sahibi böyle bir taşıma planlamadıysa değişikliği doğrulayın. Bu bulgu tek başına saldırı kanıtı değildir."
+    title: "The site's network providers appear to have changed completely",
+    meaning: "The network providers seen in the previous scan are completely different from those seen today. This may be a normal hosting or CDN migration.",
+    why: "No network provider was shared between the two scans.",
+    next: "Confirm the change if the site owner did not plan a migration. This finding is not proof of an attack by itself."
   },
   ASN_SET_CHANGED: {
-    title: "Sitenin kullandığı ağ sağlayıcılarından bazıları değişmiş",
-    meaning: "Önceki taramaya göre yeni ağ sağlayıcıları eklenmiş veya bazıları artık görünmüyor. CDN ve yedeklilik ayarları bunu oluşturabilir.",
-    why: "Bugünkü ağ kayıtları geçmiş taramayla kısmen farklı.",
-    next: "Beklenen bir altyapı değişikliği olup olmadığını kontrol edin. Tanınmayan bir değişiklikse site yöneticisiyle doğrulayın."
+    title: "Some of the site's network providers have changed",
+    meaning: "Compared with the previous scan, new network providers have appeared or some are no longer visible. CDN and redundancy settings can cause this.",
+    why: "Today's network records partially differ from the previous scan.",
+    next: "Check whether the infrastructure change was expected. Confirm any unfamiliar change with the site administrator."
   },
   IP_ASN_MAPPING_CHANGED: {
-    title: "Bir IP adresinin bağlı olduğu ağ değişmiş görünüyor",
-    meaning: "Aynı IP adresi önceki taramada farklı bir ağla, bu taramada başka bir ağla eşleşti. IP bloğunun devri veya kaynak verisinin güncellenmesi buna neden olabilir.",
-    why: "Geçmiş ve güncel ağ kayıtları aynı IP için farklı sağlayıcı gösteriyor.",
-    next: "Başka bir ağ kayıt kaynağıyla doğrulayın. Beklenmeyen bir değişiklikse sağlayıcıdan açıklama isteyin."
+    title: "The network associated with an IP address appears to have changed",
+    meaning: "The same IP address matched a different network in the previous scan. A transfer of the IP block or updated source data may explain this.",
+    why: "Historical and current network records show different providers for the same IP.",
+    next: "Verify this with another network registry source. Ask the provider for an explanation if the change was unexpected."
   },
   IP_ROTATION_SAME_NETWORK: {
-    title: "Sitenin IP adresleri değişmiş, ağ sağlayıcısı aynı kalmış",
-    meaning: "Önceki taramadan farklı IP adresleri görülüyor ancak aynı ağ sağlayıcısı kullanılmaya devam ediyor. Bu, yük dağıtımı ve CDN sistemlerinde normaldir.",
-    why: "IP adresleri değişti fakat ağ sağlayıcısı kayıtları aynı kaldı.",
-    next: "Genellikle işlem gerekmez. Bu değişim tek başına risk göstergesi değildir."
+    title: "The site's IP addresses changed, but its network provider stayed the same",
+    meaning: "Different IP addresses appeared compared with the previous scan, but the same network provider remains in use. This is normal for load balancing and CDN systems.",
+    why: "The IP addresses changed, but the network provider records remained the same.",
+    next: "No action is usually needed. This change is not a risk indicator by itself."
   },
   IP_COUNT_CHANGE_LARGE: {
-    title: "Sitenin IP adresi sayısı belirgin biçimde değişmiş",
-    meaning: "Bugünkü taramada bulunan IP adresi sayısı önceki taramadan belirgin biçimde farklı. Trafik artışı, yük dengeleme veya bölgesel sunucular bu duruma neden olabilir.",
-    why: "Bugünkü ve önceki IP adresi sayıları arasındaki fark belirlenen eşiği aştı.",
-    next: "Değişiklik beklenmiyorsa DNS sağlayıcısıyla doğrulayın. Tek başına kötü niyet göstergesi değildir."
+    title: "The number of site IP addresses changed significantly",
+    meaning: "The number of IP addresses found today differs significantly from the previous scan. Increased traffic, load balancing, or regional servers may explain the change.",
+    why: "The difference between today's and the previous IP counts exceeded the defined threshold.",
+    next: "Confirm the change with the DNS provider if it was unexpected. It does not indicate malicious intent by itself."
   },
   IP_FAMILY_CHANGED: {
-    title: "IPv4 veya IPv6 desteği değişmiş",
-    meaning: "Site önceki taramaya göre IPv4 veya IPv6 adresi sunma biçimini değiştirmiş. Bu, normal bir ağ yapılandırması değişikliği olabilir.",
-    why: "Bugünkü adres türleri geçmiş taramadaki adres türleriyle aynı değil.",
-    next: "Siteye erişimde sorun yoksa işlem gerekmeyebilir. Beklenmeyen bir değişiklikse DNS ayarlarını kontrol edin."
+    title: "IPv4 or IPv6 support has changed",
+    meaning: "The site has changed how it serves IPv4 or IPv6 addresses compared with the previous scan. This may be a normal network configuration change.",
+    why: "Today's address types differ from those in the previous scan.",
+    next: "No action may be needed if the site remains reachable. Check the DNS settings if the change was unexpected."
   },
   TTL_SHARPLY_REDUCED: {
-    title: "IP adresi bilgisinin saklama süresi belirgin biçimde kısalmış",
-    meaning: "DNS kayıtlarının önbellekte tutulma süresi önceki taramaya göre düşmüş. Bu, planlı sunucu taşıma veya trafik dağıtımı hazırlığı olabilir.",
-    why: "Bugünkü DNS saklama süresi, önceki taramadaki değerden belirgin biçimde düşük.",
-    next: "Planlı bir değişiklik değilse DNS ayarlarını kontrol edin. Tek başına tehlike göstergesi değildir."
+    title: "The IP address cache lifetime has shortened significantly",
+    meaning: "DNS records now have a shorter cache lifetime than in the previous scan. This may indicate a planned server migration or traffic-distribution change.",
+    why: "Today's DNS cache lifetime is significantly shorter than in the previous scan.",
+    next: "Check the DNS settings if this was not a planned change. It is not a threat indicator by itself."
   },
   NON_GLOBAL_IP_NEWLY_APPEARED: {
-    title: "Yeni taramada özel ağ adresi görülmüş",
-    meaning: "Önceki taramada genel internet adresleri görülürken bu taramada internette doğrudan yönlendirilemeyen bir IP adresi de döndü.",
-    why: "Yeni DNS yanıtı, önceki analizde bulunmayan özel veya yönlendirilemeyen bir adres içeriyor.",
-    next: "Farklı bir DNS hizmetiyle tekrar kontrol edin. Beklenmeyen bir sonuçsa alan adının DNS ayarlarını inceleyin."
+    title: "A private network address appeared in the new scan",
+    meaning: "The previous scan returned public internet addresses, while this scan also returned an IP address that is not directly routable on the internet.",
+    why: "The new DNS response contains a private or non-routable address that was not present in the previous analysis.",
+    next: "Check again using another DNS service. Review the domain's DNS settings if the result is unexpected."
   },
   FAST_FLUX_LIKE_PATTERN: {
-    title: "IP adresleri sık değişiyor; özel olarak incelenmeli",
-    meaning: "Birden fazla taramada çok sayıda farklı IP ve ağ sağlayıcısı görüldü. Bu örüntü bazı kötüye kullanım yöntemlerine benzeyebilir; ancak CDN ve büyük trafik dağıtım sistemleri de benzer sonuçlar üretebilir.",
-    why: "IP adresleri kısa aralıklarla değişti ve her taramada aynı adresler görülmedi. Sistem bu değişim örüntüsünü işaretledi.",
-    next: "Bu bulguyu tek başına kesin tehdit saymayın. Başka DNS ve ağ kayıt kaynaklarıyla doğrulayın; değişimin site sahibince planlanıp planlanmadığını kontrol edin."
+    title: "Frequent IP changes require closer review",
+    meaning: "Multiple scans returned many different IP addresses and network providers. This pattern can resemble some abuse techniques, but CDNs and large traffic-distribution systems can produce similar results.",
+    why: "IP addresses changed over short intervals, and the same addresses did not appear in every scan. The system flagged this pattern.",
+    next: "Do not treat this finding as a confirmed threat on its own. Verify it with other DNS and network registry sources, and check whether the site owner planned the change."
   }
 };
 
@@ -226,115 +226,115 @@ function explainFinding(finding: Finding): FindingGuide {
   if (finding.category === "data_quality") {
     return {
       title: finding.title,
-      meaning: "Bu kontrol için gereken bilgilerin bir bölümü alınamadı veya doğrulanamadı. Eksik bilgi tek başına sitenin zararlı olduğu anlamına gelmez.",
-      why: "Analiz sırasında bazı kayıtlar eksik, erişilemez veya tutarsız bulundu.",
-      next: "Sonucu temkinli değerlendirin ve mümkünse daha sonra yeniden analiz edin."
+      meaning: "Some information required for this check could not be retrieved or verified. Missing information does not mean the site is malicious.",
+      why: "Some records were missing, unavailable, or inconsistent during the analysis.",
+      next: "Interpret the result cautiously and, if possible, run the analysis again later."
     };
   }
   if (finding.category === "anomaly") {
     return {
       title: finding.title,
-      meaning: "Bu alan adının önceki analizine göre bir değişiklik görüldü. Değişiklikler hosting veya DNS güncellemeleri gibi normal nedenlerle de oluşabilir.",
-      why: "Bugünkü kayıtlar daha önce kaydedilmiş altyapı bilgileriyle karşılaştırıldı.",
-      next: "Değişiklik beklenmiyorsa alan adı sahibi veya DNS sağlayıcısıyla doğrulayın. Tek başına saldırı kanıtı değildir."
+      meaning: "A change was detected compared with the previous analysis of this domain. Changes can also result from normal hosting or DNS updates.",
+      why: "Today's records were compared with previously saved infrastructure information.",
+      next: "Confirm with the domain owner or DNS provider if the change was unexpected. This is not proof of an attack by itself."
     };
   }
   if (finding.category === "indicator") {
     return {
       title: finding.title,
-      meaning: "Bu kontrol alışılmadık bir teknik işaret buldu. Bu, daha yakından bakılması gerektiğini gösterir; sitenin kesin olarak zararlı olduğunu kanıtlamaz.",
-      why: "Bir IP veya ağ kaydı beklenen teknik koşullarla eşleşmedi.",
-      next: "Teknik ayrıntıları ve diğer bulguları birlikte inceleyin; mümkünse farklı bir kaynaktan doğrulayın."
+      meaning: "This check found an unusual technical signal. It warrants a closer look, but does not prove that the site is malicious.",
+      why: "An IP or network record did not match the expected technical conditions.",
+      next: "Review the technical details alongside the other findings and verify them with another source when possible."
     };
   }
   return {
     title: finding.title,
-    meaning: "Bu bulgu sitenin internet altyapısının nasıl çalıştığını anlatan bilgilendirici bir özelliktir. Tek başına güvenlik sorunu anlamına gelmez.",
-    why: "DNS ve ağ kayıtlarından elde edilen teknik bilgiler değerlendirildi.",
-    next: "Şu an için işlem gerekmiyor. Beklenmeyen bir değişiklik olduğunda geçmiş analizlerle karşılaştırın."
+    meaning: "This finding describes how the site's internet infrastructure works. It does not indicate a security issue by itself.",
+    why: "Technical information from DNS and network records was evaluated.",
+    next: "No action is needed right now. Compare unexpected changes with previous scans."
   };
 }
 
 const severityLabel = (value: string) => ({
-  info: "Bilgi",
-  low: "Kontrol edilmeli",
-  medium: "Dikkat",
-  high: "Önemli",
-  critical: "Kritik"
+  info: "Info",
+  low: "Review",
+  medium: "Warning",
+  high: "High priority",
+  critical: "Critical"
 }[value] || label(value));
 
 const categoryLabel = (value?: string | null) => ({
-  data_quality: "Veri yeterliliği",
-  characteristic: "Altyapı bilgisi",
-  indicator: "Kontrol işareti",
-  anomaly: "Geçmişe göre değişim"
-}[value || ""] || "Genel bulgu");
+  data_quality: "Data quality",
+  characteristic: "Infrastructure information",
+  indicator: "Indicator",
+  anomaly: "Historical change"
+}[value || ""] || "General finding");
 
 const sourceLabel = (value?: string | null) => ({
-  dns: "DNS kayıtları",
-  team_cymru_dns: "İnternet ağı kayıtları",
-  analysis_history: "Önceki analizler"
+  dns: "DNS records",
+  team_cymru_dns: "Internet routing records",
+  analysis_history: "Previous scans"
 }[value || ""] || label(value));
 
 const sourceExplanation = (value?: string | null) => ({
-  dns: "Alan adının hangi IP adreslerine yönlendirildiğini gösteren kayıtlar.",
-  team_cymru_dns: "IP adreslerinin hangi internet ağı tarafından duyurulduğunu gösteren kayıtlar.",
-  analysis_history: "Bu alan adının önceki taramalarında kaydedilmiş bilgiler."
-}[value || ""] || "Bu kayıt, bulguyu desteklemek için kullanılan veri kaynağıdır.");
+  dns: "Records showing which IP addresses the domain resolves to.",
+  team_cymru_dns: "Records showing which networks announce the IP addresses.",
+  analysis_history: "Information recorded during previous scans of this domain."
+}[value || ""] || "This is the data source used to support the finding.");
 
 function getAnalysisInterpretation(analysis: AnalysisView, findings: Finding[]) {
   if (analysis.status === "failed") {
     return {
       tone: "caution",
-      title: "Analiz tamamlanamadı",
-      message: analysis.error_message || "Analiz sırasında bir hata oluştu. Bu nedenle alan adı hakkında güvenilir bir risk değerlendirmesi yapılamadı.",
+      title: "Analysis could not be completed",
+      message: analysis.error_message || "An error occurred during the analysis, so a reliable risk assessment could not be produced for this domain.",
       next: "Bir süre sonra yeniden deneyin."
     };
   }
   if (analysis.risk.score == null || analysis.risk.assessment_status === "not_assessable") {
     return {
       tone: "caution",
-      title: "Risk değerlendirmesi için yeterli veri yok",
-      message: "Alan adının internet altyapısına ait değerlendirilebilir IP bilgisi alınamadı. Bu nedenle risk puanı üretilmedi. Puanın olmaması, sitenin güvenli olduğu anlamına gelmez.",
-      next: "Alan adını ve bağlantınızı kontrol edip daha sonra tekrar deneyin."
+      title: "Insufficient data for a risk assessment",
+      message: "No assessable IP information was retrieved for the domain's internet infrastructure, so no risk score was generated. The absence of a score does not mean the site is safe.",
+      next: "Check the domain and your connection, then try again later."
     };
   }
   if (analysis.risk.assessment_status === "partial") {
     return {
       tone: "caution",
-      title: "Değerlendirme kısmen tamamlandı",
-      message: "Bazı altyapı bilgileri alındı ancak ağ kayıtlarının bir bölümü doğrulanamadı. Görünen risk puanı yalnızca elde edilebilen verilere dayanıyor.",
-      next: "Sonucu kesin kabul etmeyin. Eksik kayıtlar tamamlandığında yeniden analiz edin."
+      title: "Assessment partially completed",
+      message: "Some infrastructure information was retrieved, but part of the network registry data could not be verified. The displayed risk score is based only on the data available.",
+      next: "Do not treat this result as definitive. Run the analysis again when the missing records are available."
     };
   }
   if (analysis.risk.score === 0) {
     const infoCount = findings.filter((item) => item.severity === "info").length;
     return {
       tone: "good",
-      title: "Bu taramada risk puanı oluşturan bir işaret bulunmadı",
+      title: "No risk-scoring indicators were found in this scan",
       message: infoCount
-        ? `${findings.length} bulgu görüntüleniyor; bunların ${infoCount} tanesi bilgilendirme amaçlı. Mevcut kontrollerde risk puanını artıran bir gösterge tespit edilmedi.`
-        : "Mevcut kontrollerde risk puanını artıran bir gösterge tespit edilmedi.",
-      next: "Bu olumlu bir sonuçtur; ancak tek bir altyapı taraması sitenin kesinlikle güvenli olduğunu garanti etmez."
+        ? `${findings.length} findings are shown, including ${infoCount} informational items. None of the completed checks identified an indicator that increases the risk score.`
+        : "The completed checks did not identify an indicator that increases the risk score.",
+      next: "This is a positive result, but a single infrastructure scan cannot guarantee that the site is completely safe."
     };
   }
   const level = analysis.risk.level;
   const messages: Record<string, { title: string; message: string }> = {
     low: {
       title: "Az sayıda kontrol işareti bulundu",
-      message: "Bazı bulgular risk puanına katkı yaptı. Bunlar tek başına sitenin zararlı olduğunu kanıtlamaz; ayrıntılarını inceleyin."
+      message: "Some findings contributed to the risk score. They do not prove that the site is malicious; review their details."
     },
     medium: {
-      title: "Dikkat gerektiren bulgular var",
-      message: "Birden fazla veya daha belirgin teknik işaret risk puanına yansıdı. Bulguları ve dayanak kayıtları birlikte inceleyin."
+      title: "Warning gerektiren bulgular var",
+      message: "Multiple or more significant technical indicators affected the risk score. Review the findings and their supporting records together."
     },
     high: {
-      title: "Önemli risk işaretleri bulundu",
-      message: "Analiz, dikkate alınması gereken birden fazla güçlü işaret tespit etti. Siteyle hassas bilgi paylaşmadan önce bulguları doğrulayın."
+      title: "High priority risk işaretleri bulundu",
+      message: "The analysis identified multiple strong indicators that deserve attention. Verify the findings before sharing sensitive information with the site."
     },
     critical: {
       title: "Ciddi risk işaretleri bulundu",
-      message: "Analiz sonucu yüksek öncelikli göstergeler içeriyor. Bu sonuç tek başına kesin hüküm değildir ancak dikkatli davranmanız gerekir."
+      message: "The analysis contains high-priority indicators. This result is not conclusive on its own, but caution is warranted."
     }
   };
   const selected = messages[level || "low"] || messages.low;
@@ -342,16 +342,16 @@ function getAnalysisInterpretation(analysis: AnalysisView, findings: Finding[]) 
     tone: "caution",
     title: selected.title,
     message: selected.message,
-    next: "Her bulgunun neden göründüğünü ve hangi kayda dayandığını aşağıda inceleyin."
+    next: "Review below why each finding appeared and which record supports it."
   };
 }
 
 function confidenceExplanation(score?: number | null) {
-  const meaning = "Bu puan sitenin güvenli olma olasılığı veya analiz sonuçlarının doğruluk yüzdesi değildir; analizde kullanılan verilerin kapsamını ve tutarlılığını anlatır.";
-  if (score == null) return "Sonucun güvenilirliği hesaplanamadı; yeterli veri bulunmuyor. " + meaning;
-  if (score >= 80) return "Veri kapsamı ve kayıt tutarlılığı iyi. " + meaning;
-  if (score >= 60) return "Bazı kontroller tamamlandı ancak eksik veya doğrulanamayan bilgiler var. Sonucu temkinli değerlendirin. " + meaning;
-  return "Çok sayıda bilgi eksik veya tutarsız. Bu sonuçla kesin karar vermeyin; daha sonra tekrar analiz edin. " + meaning;
+  const meaning = "This score is not the probability that the site is safe or the accuracy percentage of the analysis. It describes the coverage and consistency of the data used.";
+  if (score == null) return "The result's confidence could not be calculated because there is not enough data. " + meaning;
+  if (score >= 80) return "Data coverage and record consistency are good. " + meaning;
+  if (score >= 60) return "Some checks were completed, but information is missing or could not be verified. Interpret the result cautiously. " + meaning;
+  return "A significant amount of information is missing or inconsistent. Do not make a definitive decision based on this result; run the analysis again later. " + meaning;
 }
 
 export default function App() {
@@ -422,7 +422,7 @@ export default function App() {
       return items;
     } catch (e) {
       setHistory([]);
-      setHistoryError(e instanceof Error ? e.message : "Analiz geçmişi yüklenemedi.");
+      setHistoryError(e instanceof Error ? e.message : "Analysis history could not be loaded.");
       return null;
     } finally {
       setHistoryLoading(false);
@@ -452,7 +452,7 @@ export default function App() {
         setNetwork([]);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Analiz detayları yüklenemedi.");
+      setError(e instanceof Error ? e.message : "Analysis details could not be loaded.");
     }
   }, [loadDetails]);
 
@@ -470,7 +470,7 @@ export default function App() {
       })
       .catch((e: Error) => {
         if (cancelled) return;
-        const message = e.message || "Veritabanı durumu alınamadı.";
+        const message = e.message || "Database status could not be retrieved.";
         const lower = message.toLowerCase();
         setDbMessage(message);
         if (lower.includes("api-key") || lower.includes("api anahtar") || lower.includes("geçersiz")) {
@@ -494,7 +494,7 @@ export default function App() {
           setAnalysis(full);
           await loadDetails(full.id);
         } catch (e) {
-          if (!cancelled) setError(e instanceof Error ? e.message : "Son analiz yüklenemedi.");
+          if (!cancelled) setError(e instanceof Error ? e.message : "Latest analysis could not be loaded.");
         }
       }
     };
@@ -514,12 +514,12 @@ export default function App() {
           try {
             await loadDetails(updated.id);
           } catch (e) {
-            setError(e instanceof Error ? e.message : "Sonuçlar yüklenemedi.");
+            setError(e instanceof Error ? e.message : "Results could not be loaded.");
           }
           await refreshHistory();
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Analiz durumu alınamadı.");
+        if (!cancelled) setError(e instanceof Error ? e.message : "Analysis status could not be retrieved.");
       }
     };
     const timer = window.setInterval(() => void poll(), 2500);
@@ -541,8 +541,8 @@ export default function App() {
     try {
       const accepted = await startAnalysis(candidate);
       setNotice(accepted.reused
-        ? "Bu alan adı için devam eden bir analiz bulundu. Mevcut sonuç izleniyor."
-        : "Analiz başlatıldı. Sonuçlar tamamlandıkça burada görünecek.");
+        ? "An analysis for this domain is already running. Its existing result is being monitored."
+        : "Analysis started. Results will appear here as they become available.");
       const current = await getAnalysis(accepted.analysis_id);
       setAnalysis(current);
       setFindings([]);
@@ -559,7 +559,7 @@ export default function App() {
   const statusText = (status: string) => ({
     pending: "Sırada",
     running: "Analiz ediliyor",
-    completed: "Tamamlandı",
+    completed: "Completed",
     failed: "Tamamlanamadı",
   }[status] || status);
 
@@ -683,7 +683,7 @@ export default function App() {
           <div className="hero-copy">
             <div className="hero-kicker"><span className="kicker-line" /> INTERNET TRUST / PLATFORM OVERVIEW</div>
             <h1>Internet Trust <span>Intelligence</span></h1>
-            <p className="hero-subtitle">Her dijital kimliğin arkasındaki altyapıyı, güven sinyallerini ve değişimleri keşfedin.</p>
+            <p className="hero-subtitle">Explore the infrastructure, trust signals, and changes behind every digital identity.</p>
             <form className="domain-search" onSubmit={onSubmit}>
               <div className="search-input-wrap">
                 <span className="search-prefix"><NavIcon type="globe" /></span>
@@ -695,28 +695,28 @@ export default function App() {
                     placeholder="example.com"
                     autoComplete="off"
                     spellCheck={false}
-                    aria-label="Analiz edilecek alan adı"
+                    aria-label="Domain to analyze"
                   />
                 </label>
-                {domain && <button className="clear-domain" type="button" onClick={() => setDomain("")} aria-label="Alan adını temizle">×</button>}
+                {domain && <button className="clear-domain" type="button" onClick={() => setDomain("")} aria-label="Clear domain">×</button>}
               </div>
               <button className="analyze-button" type="submit" disabled={busy || !domain.trim()}>
                 {busy ? <><span className="button-spinner" /> ANALİZ EDİLİYOR</> : <>ANALİZİ BAŞLAT <span>↗</span></>}
               </button>
             </form>
-            <div className="search-foot"><span><i /> Gerçek zamanlı altyapı analizi</span><span>ÖRNEK: <button type="button" onClick={() => setDomain("github.com")}>github.com</button></span></div>
-            {error && <div className="inline-alert error"><strong>İşlem tamamlanamadı</strong><span>{error}</span><button onClick={() => setError("")} aria-label="Kapat">×</button></div>}
-            {notice && <div className="inline-alert success"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Kapat">×</button></div>}
+            <div className="search-foot"><span><i /> REAL-TIME INFRASTRUCTURE ANALYSIS</span><span>EXAMPLE: <button type="button" onClick={() => setDomain("github.com")}>github.com</button></span></div>
+            {error && <div className="inline-alert error"><strong>ACTION FAILED</strong><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss">×</button></div>}
+            {notice && <div className="inline-alert success"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss">×</button></div>}
           </div>
 
-          <div className="hero-visual" aria-label="Dijital ağ bağlantılarını temsil eden küresel görselleştirme">
+          <div className="hero-visual" aria-label="Global visualization of digital network connections">
             <div className="visual-caption"><span className="visual-live-dot" /> GLOBAL NETWORK INTELLIGENCE</div>
             <div className="globe-aura" />
             <div className="globe-orbit orbit-one" />
             <div className="globe-orbit orbit-two" />
             <div className="globe-core">
               <div className="globe-grid" />
-              <svg className="globe-map" viewBox="0 0 420 420" role="img" aria-label="Dünya üzerindeki ağ bağlantıları">
+              <svg className="globe-map" viewBox="0 0 420 420" role="img" aria-label="Network connections across the globe">
                 <defs>
                   <radialGradient id="planetFill" cx="34%" cy="27%" r="75%">
                     <stop offset="0%" stopColor="#1b658e" stopOpacity=".65" />
@@ -763,14 +763,14 @@ export default function App() {
         {analysis ? (
           <section className="analysis-workspace" aria-live="polite">
             <div className="workspace-heading">
-              <div><div className="section-overline">INTELLIGENCE REPORT / {analysis.status === "completed" ? "FINAL RESULT" : "LIVE ANALYSIS"}</div><h2>{analysis.domain}</h2><p>Alan adı analiz özeti ve doğrulanabilir altyapı kayıtları.</p></div>
+              <div><div className="section-overline">INTELLIGENCE REPORT / {analysis.status === "completed" ? "FINAL RESULT" : "LIVE ANALYSIS"}</div><h2>{analysis.domain}</h2><p>Domain analysis summary and verifiable infrastructure records.</p></div>
               <div className={"analysis-state " + analysis.status}><span /> {statusText(analysis.status)}</div>
             </div>
 
             {activeStatuses.has(analysis.status) ? (
               <div className="processing-panel">
                 <div className="processing-orbit"><div /><span>ITI</span></div>
-                <div><div className="section-overline">ANALYSIS ENGINE</div><h3>Altyapı sinyalleri toplanıyor</h3><p>DNS kayıtları ve ağ sağlayıcısı bilgileri inceleniyor. Sonuçlar otomatik olarak güncellenecek.</p></div>
+                <div><div className="section-overline">ANALYSIS ENGINE</div><h3>Collecting infrastructure signals</h3><p>DNS records ve ağ sağlayıcısı bilgileri inceleniyor. Sonuçlar otomatik olarak güncellenecek.</p></div>
                 <div className="processing-live"><i /> LIVE SCAN</div>
               </div>
             ) : (
@@ -779,24 +779,24 @@ export default function App() {
                   <div className="risk-visual">
                     <div className="section-overline">OBSERVED RISK / 01</div>
                     <div className="risk-ring-wrap">
-                      <svg className="risk-ring" viewBox="0 0 220 220" role="img" aria-label={"Risk puanı " + (riskScore == null ? "hesaplanamadı" : Math.round(riskScore) + " / 100")}>
+                      <svg className="risk-ring" viewBox="0 0 220 220" role="img" aria-label={"Risk score " + (riskScore == null ? "not calculated" : Math.round(riskScore) + " / 100")}>
                         <defs><linearGradient id="riskGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#48e7db" /><stop offset="55%" stopColor="#4a8dff" /><stop offset="100%" stopColor="#b26aff" /></linearGradient></defs>
                         <circle className="ring-track" cx="110" cy="110" r="88" />
                         <circle className="ring-progress" cx="110" cy="110" r="88" strokeDasharray="552.92" strokeDashoffset={riskScore == null ? 552.92 : 552.92 * (1 - Math.max(0, Math.min(100, riskScore)) / 100)} />
                       </svg>
-                      <div className="ring-label"><span>RİSK PUANI</span><strong>{riskScore == null ? "—" : Math.round(riskScore)}</strong><small>/ 100</small></div>
+                      <div className="ring-label"><span>RISK SCORE</span><strong>{riskScore == null ? "—" : Math.round(riskScore)}</strong><small>/ 100</small></div>
                     </div>
-                    <div className={"risk-status " + riskTone}>{riskScore == null ? "Değerlendirilemedi" : riskScore < 25 ? "Düşük risk göstergesi" : riskScore < 50 ? "Orta düzey risk" : riskScore < 75 ? "Yüksek risk" : "Kritik risk göstergesi"}</div>
-                    <p className="risk-disclaimer">Bu puan, incelenen altyapıdaki risk işaretlerini gösterir. Tek başına sitenin güvenli veya zararlı olduğunu kanıtlamaz.</p>
+                    <div className={"risk-status " + riskTone}>{riskScore == null ? "Not assessable" : riskScore < 25 ? "Low risk göstergesi" : riskScore < 50 ? "Medium risk" : riskScore < 75 ? "High risk" : "Critical risk göstergesi"}</div>
+                    <p className="risk-disclaimer">This score reflects risk indicators found in the inspected infrastructure. It does not prove on its own that the site is safe or malicious.</p>
                   </div>
 
                   <div className="interpretation-panel">
-                    <div className="interpretation-topline"><span className="section-overline">EXECUTIVE INTERPRETATION</span><span className={"interpretation-pill " + interpretation?.tone}>{interpretation?.tone === "good" ? "OLUMLU SİNYAL" : "DEĞERLENDİRME"}</span></div>
+                    <div className="interpretation-topline"><span className="section-overline">EXECUTIVE INTERPRETATION</span><span className={"interpretation-pill " + interpretation?.tone}>{interpretation?.tone === "good" ? "POSITIVE SIGNAL" : "ASSESSMENT"}</span></div>
                     <h3>{interpretation?.title}</h3>
                     <p className="interpretation-message">{interpretation?.message}</p>
-                    <div className="next-step-line"><span className="next-step-icon">↗</span><div><strong>Önerilen sonraki adım</strong><p>{interpretation?.next}</p></div></div>
+                    <div className="next-step-line"><span className="next-step-icon">↗</span><div><strong>RECOMMENDED NEXT STEP</strong><p>{interpretation?.next}</p></div></div>
                     <div className="confidence-block">
-                      <div className="confidence-heading"><span>ANALİZ VERİSİNİN GÜVENİLİRLİĞİ</span><strong>{confidenceScore == null ? "—" : Math.round(confidenceScore) + "/100"}</strong></div>
+                      <div className="confidence-heading"><span>ANALYSIS DATA CONFIDENCE</span><strong>{confidenceScore == null ? "—" : Math.round(confidenceScore) + "/100"}</strong></div>
                       <div className="confidence-track"><span style={{ width: Math.max(0, Math.min(100, confidenceScore ?? 0)) + "%" }} /></div>
                       <p>{confidenceExplanation(confidenceScore)}</p>
                     </div>
@@ -805,14 +805,14 @@ export default function App() {
                   <div className="finding-totals">
                     <div className="section-overline">SIGNAL SUMMARY</div>
                     <div className="total-number">{findings.length.toString().padStart(2, "0")}</div>
-                    <span>Toplam bulgu</span>
+                    <span>Total findings</span>
                     <div className="signal-bar"><i style={{ width: (findings.length ? infoCount / findings.length * 100 : 0) + "%" }} /><b style={{ width: (findings.length ? reviewCount / findings.length * 100 : 0) + "%" }} /></div>
-                    <div className="signal-legend"><span><i className="legend-info" /> {infoCount} bilgilendirme</span><span><i className="legend-review" /> {reviewCount} inceleme</span></div>
-                    <div className="scan-meta"><span>Analiz zamanı</span><strong>{formatDate(analysis.completed_at || analysis.created_at)}</strong></div>
+                    <div className="signal-legend"><span><i className="legend-info" /> {infoCount} informational</span><span><i className="legend-review" /> {reviewCount} review</span></div>
+                    <div className="scan-meta"><span>Analysis time</span><strong>{formatDate(analysis.completed_at || analysis.created_at)}</strong></div>
                   </div>
                 </div>
 
-                <div className="intelligence-tabs" role="tablist" aria-label="Analiz bölümleri">
+                <div className="intelligence-tabs" role="tablist" aria-label="Analysis sections">
                   {([
                     ["overview", "Overview", "01"],
                     ["infrastructure", "Infrastructure", "02"],
@@ -830,19 +830,19 @@ export default function App() {
                   <div className="intelligence-content overview-content">
                     <section className="overview-narrative">
                       <div className="section-overline">WHAT THIS MEANS</div>
-                      <h3>Bu analiz bize ne söylüyor?</h3>
+                      <h3>What does this analysis tell us?</h3>
                       <p>{analysis.summary || interpretation?.message}</p>
                       <div className="meaning-points">
-                        <div><span className="meaning-index">A</span><div><strong>Risk ve güvenilirlik birbirinden farklıdır.</strong><p>Risk puanı teknik risk işaretlerini, güvenilirlik puanı ise değerlendirmede kullanılan verilerin kalitesini anlatır.</p></div></div>
-                        <div><span className="meaning-index">B</span><div><strong>Bilgilendirme bulguları tehdit değildir.</strong><p>IPv6 kullanılmaması veya geçmiş tarama bulunmaması tek başına güvenlik açığı anlamına gelmez.</p></div></div>
+                        <div><span className="meaning-index">A</span><div><strong>Risk and confidence are different.</strong><p>Risk score teknik risk işaretlerini, güvenilirlik puanı ise değerlendirmede kullanılan verilerin kalitesini anlatır.</p></div></div>
+                        <div><span className="meaning-index">B</span><div><strong>Infolendirme bulguları tehdit değildir.</strong><p>The absence of IPv6 or a historical scan does not indicate a security vulnerability by itself.</p></div></div>
                       </div>
                     </section>
                     <section className="trend-section">
-                      <div className="trend-heading"><div><div className="section-overline">RISK EVOLUTION</div><h3>Risk eğilimi</h3></div><span>{domainHistory.length} kayıt</span></div>
+                      <div className="trend-heading"><div><div className="section-overline">RISK EVOLUTION</div><h3>Risk trend</h3></div><span>{domainHistory.length} records</span></div>
                       {trendPoints.length > 1 ? (
                         <div className="trend-chart">
                           <div className="chart-scale"><span>100</span><span>50</span><span>0</span></div>
-                          <svg viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Geçmiş analizlerin risk puanı grafiği">
+                          <svg viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Risk scores across previous analyses">
                             <defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#43d9dd" stopOpacity=".24" /><stop offset="100%" stopColor="#43d9dd" stopOpacity="0" /></linearGradient></defs>
                             <path className="chart-area" d={"M " + trendPath + " L 576 145 L 24 145 Z"} />
                             <polyline className="chart-line" points={trendPath} />
@@ -851,7 +851,7 @@ export default function App() {
                           <div className="chart-dates"><span>{formatDate(domainHistory[0]?.created_at)}</span><span>{formatDate(domainHistory[domainHistory.length - 1]?.created_at)}</span></div>
                         </div>
                       ) : (
-                        <div className="trend-empty"><span className="trend-empty-mark">⌁</span><strong>Karşılaştırma için daha fazla tarama gerekiyor</strong><p>Aynı alan adını farklı zamanlarda yeniden analiz ettiğinizde risk değişimini burada görebilirsiniz. Şimdilik geçmişe dayalı bir eğilim hesaplanamıyor.</p></div>
+                        <div className="trend-empty"><span className="trend-empty-mark">⌁</span><strong>More scans are needed for comparison</strong><p>Run another scan of the same domain later to see how its risk changes. A historical trend cannot be calculated yet.</p></div>
                       )}
                     </section>
                   </div>
@@ -859,7 +859,7 @@ export default function App() {
 
                 {tab === "findings" && (
                   <div className="intelligence-content">
-                    <div className="technical-intro"><div><div className="section-overline">OBSERVED INDICATORS</div><h3>Analiz bulguları</h3></div><p>Her bulgu, bir kontrol sonucunu açıklar. Bilgi etiketli kayıtlar altyapı özelliğidir; otomatik olarak tehdit veya güvenlik açığı anlamına gelmez.</p></div>
+                    <div className="technical-intro"><div><div className="section-overline">OBSERVED INDICATORS</div><h3>Analysis findings</h3></div><p>Her bulgu, bir kontrol sonucunu açıklar. Info etiketli recordslar altyapı özelliğidir; otomatik olarak tehdit veya güvenlik açığı anlamına gelmez.</p></div>
                     {findings.length ? (
                       <div className="finding-stream">
                         {findings.map((finding, index) => {
@@ -872,26 +872,26 @@ export default function App() {
                                 <h3>{guide.title}</h3>
                                 <p className="finding-meaning">{guide.meaning}</p>
                                 <div className="finding-explanations">
-                                  <div><strong>Neden bu sonucu gördüm?</strong><p>{guide.why}</p></div>
-                                  <div><strong>Ne yapmalıyım?</strong><p>{guide.next}</p></div>
+                                  <div><strong>Why am I seeing this result?</strong><p>{guide.why}</p></div>
+                                  <div><strong>What should I do?</strong><p>{guide.next}</p></div>
                                 </div>
-                                <details className="technical-details"><summary>Teknik ayrıntılar ve ham gerekçe</summary><p>{finding.rationale}</p>{finding.affected.length > 0 && <p>İlgili kayıtlar: {finding.affected.join(", ")}</p>}</details>
+                                <details className="technical-details"><summary>Technical details and raw rationale</summary><p>{finding.rationale}</p>{finding.affected.length > 0 && <p>İlgili recordslar: {finding.affected.join(", ")}</p>}</details>
                               </div>
                             </article>
                           );
                         })}
                       </div>
-                    ) : <EmptyMessage text="Bu analiz için bulgu kaydı bulunamadı." />}
+                    ) : <EmptyMessage text="No findings were recorded for this analysis." />}
                   </div>
                 )}
 
                 {tab === "evidence" && (
                   <div className="intelligence-content">
-                    <div className="technical-intro"><div><div className="section-overline">VERIFIABLE SOURCES</div><h3>Kanıtlar ve veri kaynakları</h3></div><p>Buradaki kayıtlar, analiz bulgularının hangi gerçek DNS ve internet yönlendirme verilerine dayandığını gösterir.</p></div>
+                    <div className="technical-intro"><div><div className="section-overline">VERIFIABLE SOURCES</div><h3>Evidence and data sources</h3></div><p>Buradaki recordslar, analiz bulgularının hangi gerçek DNS ve internet yönlendirme verilerine dayandığını gösterir.</p></div>
                     {evidence?.source_summary?.length ? (
                       <div className="source-ribbon">
                         {evidence.source_summary.map((source) => (
-                          <div key={source.source_code}><span>{sourceLabel(source.source_code)}</span><strong>{source.evidence_count}</strong><small>{source.entity_count} ilgili kayıt</small><p>{sourceExplanation(source.source_code)}</p></div>
+                          <div key={source.source_code}><span>{sourceLabel(source.source_code)}</span><strong>{source.evidence_count}</strong><small>{source.entity_count} ilgili records</small><p>{sourceExplanation(source.source_code)}</p></div>
                         ))}
                       </div>
                     ) : null}
@@ -900,12 +900,12 @@ export default function App() {
                         {evidence.items.map((item, index) => (
                           <article className="evidence-entry" key={item.id}>
                             <span className="evidence-number">{String(index + 1).padStart(2, "0")}</span>
-                            <div><div className="finding-meta"><span className={"severity-tag " + item.severity}>{severityLabel(item.severity)}</span><code>{item.finding_code || "EVIDENCE"}</code></div><h4>{sourceLabel(item.source)}</h4><p>{sourceExplanation(item.source)}</p><div className="evidence-raw-summary">{item.description}</div><details className="technical-details"><summary>Ham kanıt kaydını göster</summary><pre>{JSON.stringify(item.raw || {}, null, 2)}</pre></details></div>
+                            <div><div className="finding-meta"><span className={"severity-tag " + item.severity}>{severityLabel(item.severity)}</span><code>{item.finding_code || "EVIDENCE"}</code></div><h4>{sourceLabel(item.source)}</h4><p>{sourceExplanation(item.source)}</p><div className="evidence-raw-summary">{item.description}</div><details className="technical-details"><summary>Show raw evidence record</summary><pre>{JSON.stringify(item.raw || {}, null, 2)}</pre></details></div>
                             <time>{formatDate(item.observed_at)}</time>
                           </article>
                         ))}
                       </div>
-                    ) : <EmptyMessage text="Bu analiz için kanıt kaydı bulunamadı." />}
+                    ) : <EmptyMessage text="No evidence was recorded for this analysis." />}
                   </div>
                 )}
               </>
@@ -915,9 +915,9 @@ export default function App() {
           <section className="empty-workspace">
             <div className="empty-orbit"><div className="empty-orbit-inner"><ShieldMark /></div><span className="empty-orbit-point one" /><span className="empty-orbit-point two" /><span className="empty-orbit-point three" /></div>
             <div className="section-overline">YOUR INTELLIGENCE WORKSPACE</div>
-            <h2>Her domain bir hikâye anlatır.</h2>
-            <p>Bir alan adı girerek altyapı kayıtlarını, risk göstergelerini ve doğrulanabilir kanıtları keşfetmeye başlayın.</p>
-            <div className="empty-workspace-steps"><span>01 <b>Alan adını gir</b></span><i /><span>02 <b>Gerçek veriyi analiz et</b></span><i /><span>03 <b>Sonucu keşfet</b></span></div>
+            <h2>Every domain tells a story.</h2>
+            <p>Bir alan adı girerek altyapı recordslarını, risk göstergelerini ve doğrulanabilir kanıtları keşfetmeye başlayın.</p>
+            <div className="empty-workspace-steps"><span>01 <b>Enter a domain</b></span><i /><span>02 <b>Analyze real data</b></span><i /><span>03 <b>Explore the results</b></span></div>
           </section>
         )}
 
@@ -927,8 +927,8 @@ export default function App() {
       </main>
 
       <aside className="history-rail">
-        <div className="history-rail-heading"><div><span className="section-overline">RECENT ACTIVITY</span><h3>Analysis history</h3></div><button onClick={() => void refreshHistory()} aria-label="Analiz geçmişini yenile" title="Yenile">↻</button></div>
-        {historyLoading ? <div className="rail-empty">Analiz geçmişi yükleniyor…</div> : history.length ? (
+        <div className="history-rail-heading"><div><span className="section-overline">RECENT ACTIVITY</span><h3>Analysis history</h3></div><button onClick={() => void refreshHistory()} aria-label="Refresh analysis history" title="Refresh">↻</button></div>
+        {historyLoading ? <div className="rail-empty">Loading analysis history…</div> : history.length ? (
           <div className="rail-history-list">
             {history.map((item) => (
               <button key={item.id} className={"rail-history-item " + (analysis?.id === item.id ? "selected" : "")} onClick={() => void selectAnalysis(item)} aria-pressed={analysis?.id === item.id}>
@@ -938,9 +938,9 @@ export default function App() {
               </button>
             ))}
           </div>
-        ) : historyError ? <div className="rail-error"><strong>Geçmiş yüklenemedi</strong><p>{historyError}</p></div> : <div className="rail-empty">Henüz kayıtlı analiz yok.</div>}
-        <div className="rail-history-foot">Son 10 analiz gösteriliyor.</div>
-        <div className="rail-methodology"><div className="section-overline">SCORING NOTE</div><p>Risk puanı altyapı göstergelerini, güvenilirlik puanı ise analiz verisinin kalitesini açıklar. İki puan birbirinin yerine geçmez.</p></div>
+        ) : historyError ? <div className="rail-error"><strong>History could not be loaded</strong><p>{historyError}</p></div> : <div className="rail-empty">Henüz recordslı analiz yok.</div>}
+        <div className="rail-history-foot">Showing the latest 10 analyses.</div>
+        <div className="rail-methodology"><div className="section-overline">SCORING NOTE</div><p>Risk score altyapı göstergelerini, güvenilirlik puanı ise analiz verisinin kalitesini açıklar. İki puan birbirinin yerine geçmez.</p></div>
       </aside>
     </div>
   );
@@ -966,7 +966,7 @@ function NavIcon({ type }: { type: string }) {
 }
 
 function StatusLine({ title, status, detail }: { title: string; status: string; detail?: string }) {
-  const text = status === "online" ? "Bağlı" : status === "checking" ? "Kontrol ediliyor" : status === "unconfigured" ? "Yapılandırılmadı" : status === "auth-error" ? "API anahtarı gerekli" : "Bağlantı yok";
+  const text = status === "online" ? "Connected" : status === "checking" ? "Checking" : status === "unconfigured" ? "Not configured" : status === "auth-error" ? "API key required" : "Disconnected";
   return <div className="connection-line" title={detail || text}><span className={"connection-dot " + status} /><span>{title}</span><small>{text}</small></div>;
 }
 
