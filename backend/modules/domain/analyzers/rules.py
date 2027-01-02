@@ -161,7 +161,10 @@ def evaluate_domain_rules(
     # DNS ANALYSIS
     # -----------------------------------------------------
 
-    nameserver_count = features.get("nameserver_count")
+    nameserver_count = features.get(
+        "nameserver_count",
+        features.get("dns_ns_record_count"),
+    )
 
     if (
         _is_valid_number(nameserver_count)
@@ -206,10 +209,16 @@ def evaluate_domain_rules(
     # SSL/TLS ANALYSIS
     # -----------------------------------------------------
 
+    # Yeni Feature Engineering alanları önceliklidir.
+    # Eski alan adları mevcut testler ve geriye dönük uyumluluk
+    # için desteklenmeye devam eder.
     ssl_valid = features.get("ssl_valid")
-    ssl_expired = features.get("ssl_expired")
+    ssl_expired = features.get(
+        "ssl_is_expired",
+        features.get("ssl_expired"),
+    )
+    ssl_not_yet_valid = features.get("ssl_not_yet_valid")
 
-    # Süresi dolmuş sertifika, diğer SSL durumlarından önceliklidir.
     if ssl_expired is True:
         findings.append(
             _create_finding(
@@ -219,39 +228,40 @@ def evaluate_domain_rules(
                     "Domain'in SSL/TLS sertifikasının süresi dolmuştur."
                 ),
                 severity="critical",
-                recommendation=(
-                    "Geçerli bir SSL/TLS sertifikası yükleyin."
-                ),
+                recommendation="Geçerli bir SSL/TLS sertifikası yükleyin.",
                 evidence={
                     "ssl_valid": ssl_valid,
-                    "ssl_expired": ssl_expired,
+                    "ssl_is_expired": ssl_expired,
                 },
             )
         )
 
-    elif ssl_valid is False:
+    elif ssl_valid is False or ssl_not_yet_valid is True:
         findings.append(
             _create_finding(
                 code="SSL_CERTIFICATE_INVALID",
                 title="Invalid SSL Certificate",
                 description=(
-                    "Domain'in SSL/TLS sertifikası geçerli değildir."
+                    "Domain'in SSL/TLS sertifikası geçerli değildir "
+                    "veya henüz geçerlilik tarihi başlamamıştır."
                 ),
                 severity="high",
                 recommendation=(
-                    "Sertifika zincirini, alan adı eşleşmesini "
-                    "ve sertifika yapılandırmasını kontrol edin."
+                    "Sertifika zincirini, alan adı eşleşmesini ve "
+                    "sertifika geçerlilik tarihlerini kontrol edin."
                 ),
                 evidence={
                     "ssl_valid": ssl_valid,
-                    "ssl_expired": ssl_expired,
+                    "ssl_is_expired": ssl_expired,
+                    "ssl_not_yet_valid": ssl_not_yet_valid,
                 },
             )
         )
 
     else:
         certificate_days = features.get(
-            "certificate_days_remaining"
+            "ssl_days_remaining",
+            features.get("certificate_days_remaining"),
         )
 
         if (
@@ -273,7 +283,7 @@ def evaluate_domain_rules(
                         "gerçekleştirin."
                     ),
                     evidence={
-                        "certificate_days_remaining": certificate_days,
+                        "ssl_days_remaining": certificate_days,
                     },
                 )
             )

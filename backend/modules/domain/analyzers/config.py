@@ -114,8 +114,13 @@ CONFIDENCE_THRESHOLDS = {
 
 BOOLEAN_FEATURES = {
     "dnssec_enabled",
+    # Legacy SSL fields
     "ssl_valid",
     "ssl_expired",
+    # Current Feature Engineering SSL fields
+    "ssl_is_expired",
+    "ssl_not_yet_valid",
+    # Source availability
     "rdap_available",
     "dns_available",
     "tls_available",
@@ -126,8 +131,13 @@ NON_NEGATIVE_NUMERIC_FEATURES = {
     "domain_age_days",
     "days_until_expiration",
     "nameserver_count",
+    "dns_ns_record_count",
     "dns_record_count",
+    # Legacy SSL field
     "certificate_days_remaining",
+    # Current Feature Engineering SSL fields
+    "ssl_days_remaining",
+    "ssl_days_since_activation",
 }
 
 SIGNED_NUMERIC_FEATURES = {

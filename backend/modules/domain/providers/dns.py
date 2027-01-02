@@ -10,7 +10,7 @@ import dns.resolver
 from modules.domain.providers.base import BaseDomainProvider, ProviderResult
 
 
-DNS_RECORD_TYPES = ("A", "AAAA", "NS", "MX", "TXT")
+DNS_RECORD_TYPES = ("A", "AAAA", "NS", "MX", "TXT", "DS")
 
 
 class DNSProvider(BaseDomainProvider):
@@ -54,9 +54,12 @@ class DNSProvider(BaseDomainProvider):
                 ]
 
             except dns.resolver.NoAnswer:
-                warnings.append(
-                    f"{record_type} kaydı bulunamadı."
-                )
+                # DS sorgusunda NoAnswer, DNSSEC DS kaydının bulunmadığını
+                # gösterir; bu normal bir sonuçtur, sağlayıcı uyarısı değildir.
+                if record_type != "DS":
+                    warnings.append(
+                        f"{record_type} kaydı bulunamadı."
+                    )
 
             except dns.resolver.NXDOMAIN:
                 return self._failure(
