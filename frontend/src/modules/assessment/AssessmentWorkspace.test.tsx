@@ -73,7 +73,7 @@ describe("Unified assessment workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
 
     expect(await screen.findByText("76 / 100")).toBeTruthy();
-    expect(screen.getByText(content => content.includes("Trust score = 100 − risk score."))).toBeTruthy();
+    expect(screen.getByText(content => content.includes("Trust score = 100 − total risk:"))).toBeTruthy();
     expect(screen.getAllByText("Completed").length).toBeGreaterThanOrEqual(4);
     expect(fetch).toHaveBeenCalledWith("/api/assessments", expect.objectContaining({ method: "POST" }));
     const post = fetch.mock.calls.find(([path, init]) => String(path) === "/api/assessments" && init?.method === "POST");

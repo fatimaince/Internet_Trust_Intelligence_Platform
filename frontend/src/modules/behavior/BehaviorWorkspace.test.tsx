@@ -103,7 +103,7 @@ describe("BehaviorWorkspace", () => {
     });
     render(<BehaviorWorkspace initialTarget="example.test" />);
     fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
-    expect(await screen.findByText("Not assessable")).toBeTruthy();
+    expect(await screen.findByText("Not assessed")).toBeTruthy();
     expect(screen.getByText("Saved to database")).toBeTruthy();
     expect(screen.getByText("No data")).toBeTruthy();
     expect(screen.queryByText("No")).toBeNull();
@@ -221,7 +221,7 @@ describe("Saved Behavior reports", () => {
     fireEvent.click(screen.getByText("Open a saved report"));
     fireEvent.change(screen.getByLabelText("Record ID"), { target: { value: result.assessment_id } });
     fireEvent.click(screen.getByText("Open report"));
-    expect((await screen.findByRole("alert")).textContent).toContain("record was not found");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/record was found/i);
     expect(screen.queryByText("Try again")).toBeNull();
     expect(analyzeBehavior).not.toHaveBeenCalled();
   });

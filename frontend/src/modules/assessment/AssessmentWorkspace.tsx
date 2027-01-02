@@ -193,7 +193,7 @@ export default function AssessmentWorkspace({
             <div><span>{"Trust score"}</span><strong>{score(trust?.trust_score)}</strong></div>
             <div><span>Risk score</span><strong>{score(trust?.risk_score)}</strong></div>
             <div><span>Confidence</span><strong>{score(trust?.confidence_score)}</strong></div>
-            {(!trust || !isProvisional(trust)) && <div><span>Trust modeli</span><strong>{trust?.score_model_version ?? statusLabels[trust?.status ?? "not_calculated"]}</strong></div>}
+            {(!trust || !isProvisional(trust)) && <div><span>Trust model</span><strong>{trust?.score_model_version ?? statusLabels[trust?.status ?? "not_calculated"]}</strong></div>}
           </div>
           <TrustExplanation detail={detail} />
           <div className="shared-module-grid">

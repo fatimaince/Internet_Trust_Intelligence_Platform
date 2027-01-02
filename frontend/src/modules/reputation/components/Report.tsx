@@ -172,7 +172,7 @@ export function Report({
           <details className="rep-finding" key={f.code + index + source + level}>
             <summary>
               <span className={"rep-badge rep-" + f.severity}>{severity[f.severity]}</span>
-              <strong>{f.is_anomaly && "Anomali · "}{copy?.[0] ?? display(f.title)}</strong>
+              <strong>{f.is_anomaly && "Anomaly · "}{copy?.[0] ?? display(f.title)}</strong>
               <span>{evidence.length} evidence</span>
             </summary>
             <p>{copy?.[1] ?? display(f.rationale)}</p>

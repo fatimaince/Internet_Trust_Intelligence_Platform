@@ -76,7 +76,7 @@ export default function ReputationWorkspace({ initialTarget = "" }: { initialTar
         <label>
           <span className="rep-caption">DOMAIN, URL, OR IP ADDRESS</span>
           <input aria-label="Domain, URL, or IP to analyze" aria-describedby="rep-hint"
-            placeholder="example.com, https://example.com veya 8.8.8.8"
+            placeholder="example.com, https://example.com, or 8.8.8.8"
             value={target} disabled={busy} maxLength={2048} autoComplete="off" spellCheck={false}
             autoCapitalize="none" onChange={e => { setTarget(e.target.value); setError(""); setResult(null); }} />
         </label>

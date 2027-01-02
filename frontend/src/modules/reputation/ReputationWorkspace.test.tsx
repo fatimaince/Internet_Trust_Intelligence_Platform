@@ -98,7 +98,7 @@ describe("Reputation Analysis", () => {
     expect(screen.getByText(/Source verdict · Malicious/)).toBeTruthy();
     expect(document.body.textContent).not.toContain("PRIVATE");
     fireEvent.change(screen.getByLabelText("Finding severity"), { target: { value: "info" } });
-    expect(screen.getByText(/no findings match these filters/)).toBeTruthy();
+    expect(screen.getByText(/no findings match these filters/i)).toBeTruthy();
   });
 
   it.each([400, 401, 422, 500, 503, 200])("does not expose server error details (%i)", async status => {

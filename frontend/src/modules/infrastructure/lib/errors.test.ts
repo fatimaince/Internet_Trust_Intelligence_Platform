@@ -30,7 +30,7 @@ describe("describeError", () => {
   });
   it("label helpers", () => {
     expect(componentLabel("asn_coverage")).toBe("Availability of network provider information");
-    expect(qualityLabel("ips_valid")).toBe("Valid IP");
+    expect(qualityLabel("ips_valid")).toBe("Valid IP addresses");
     expect(qualityLabel("yeni_alan")).toBe("yeni_alan");
   });
 });

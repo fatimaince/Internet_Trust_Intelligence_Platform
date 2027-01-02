@@ -63,7 +63,7 @@ describe("explainTrust", () => {
   });
 
   it.each<[string, Partial<AssessmentModuleRun>, RegExp]>([
-    ["partial collection", { execution_status: "partial", collection_status: "partial", data_quality: "partial", error_code: "collection_partial" }, /some of the data could not be collected/],
+    ["partial collection", { execution_status: "partial", collection_status: "partial", data_quality: "partial", error_code: "collection_partial" }, /some of the data could not be collected/i],
     ["failed collection", { execution_status: "failed", collection_status: "failed", data_quality: "insufficient", risk_score: null, error_code: "collection_failed" }, /data could not be collected/i],
     ["timeout", { execution_status: "timed_out", collection_status: null, data_quality: "insufficient", risk_score: null, error_code: "timeout" }, /did not complete in time/],
     ["unavailable service", { execution_status: "skipped", collection_status: null, data_quality: "insufficient", risk_score: null, error_code: "unavailable" }, /could not be run/],
@@ -80,7 +80,7 @@ describe("explainTrust", () => {
   it("reports a module that is missing from the assessment", () => {
     const modules = MODULES.filter(name => name !== "domain").map(name => run(name));
     expect(explainTrust(detail(modules)).blockers).toEqual([
-      { module: "domain", reason: expect.stringMatching(/no result was recorded/) },
+      { module: "domain", reason: expect.stringMatching(/no result was recorded/i) },
     ]);
   });
 

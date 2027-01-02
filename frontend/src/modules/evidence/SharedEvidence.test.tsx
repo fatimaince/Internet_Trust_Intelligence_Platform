@@ -119,7 +119,7 @@ describe("SharedEvidence", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/Reputation.*could not be loaded/);
     expect(document.body.textContent).not.toContain("private failure");
     responses[path] = original;
-    fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Malicious source verdict")).toBeTruthy();
     await loaded();
     expect(screen.queryByRole("alert")).toBeNull();

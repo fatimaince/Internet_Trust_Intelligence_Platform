@@ -59,7 +59,7 @@ describe("plain-language Infrastructure explanations", () => {
     }));
     expect(result.kind).toBe("risk");
     expect(result.nextStep).toMatch(/another DNS service/i);
-    expect(result.riskNote).toMatch(/not proof/i);
+    expect(result.riskNote).toMatch(/does not prove/i);
   });
 
   it("does not describe a zero risk score as proof that a site is safe", () => {
