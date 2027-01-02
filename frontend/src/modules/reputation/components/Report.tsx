@@ -4,16 +4,16 @@ import type { EvidenceItem, Severity } from "../../../types/integration";
 import type { ReputationBaselineComparison, ReputationResponse } from "../types/api";
 
 const severity: Record<Severity, string> = {
-  info: "Bilgi", low: "Düşük", medium: "Orta", high: "Yüksek", critical: "Kritik",
+  info: "Info", low: "Low", medium: "Medium", high: "High", critical: "Critical",
 };
-const labels = { success: "Toplama tamamlandı", partial: "Kısmi toplama", failed: "Toplama başarısız" };
+const labels = { success: "Collection completed", partial: "Partial collection", failed: "Collection failed" };
 const sources = new Map([
   ["virustotal", "VirusTotal"], ["urlhaus", "URLhaus"], ["abuseipdb", "AbuseIPDB"],
   ["openphish", "OpenPhish"], ["alienvault_otx", "AlienVault OTX"],
-  ["reputation_history", "Geçmiş karşılaştırması"], ["reputation_collection", "Veri toplama"],
+  ["reputation_history", "Historical comparison"], ["reputation_collection", "Data collection"],
 ]);
-const verdicts = new Map([["malicious", "Zararlı"], ["suspicious", "Şüpheli"], ["harmless", "Zararsız"], ["unknown", "Bilinmiyor"]]);
-const categories = new Map([["phishing", "Oltalama"], ["malware", "Zararlı yazılım"], ["blacklist", "Kara liste"]]);
+const verdicts = new Map([["malicious", "Malicious"], ["suspicious", "Suspicious"], ["harmless", "Harmless"], ["unknown", "Unknown"]]);
+const categories = new Map([["phishing", "Phishing"], ["malware", "Malicious yazılım"], ["blacklist", "Blacklist"]]);
 const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
 function date(value: string) {
   const when = new Date(value);
@@ -31,13 +31,13 @@ function Evidence({ item }: { item: EvidenceItem }) {
   return (
     <li>
       <div className="rep-row">
-        <strong>{sources.get(item.source) ?? "Diğer kaynak"}</strong>
+        <strong>{sources.get(item.source) ?? "Other source"}</strong>
         <time>{date(item.observed_at)}</time>
       </div>
-      {verdict ? <p>Kaynak kararı · {verdict}</p>
+      {verdict ? <p>Source verdict · {verdict}</p>
         : category && typeof raw?.value === "string" ? <p>{category} · {display(raw.value)}</p>
-        : typeof omitted === "number" ? <p>{omitted} ek kanıt özete dahil edilmedi.</p>
-        : item.source === "reputation_collection" && raw?.collection_status === "partial" ? <p>Kısmi veri toplama</p>
+        : typeof omitted === "number" ? <p>{omitted} additional evidence was not included in the summary.</p>
+        : item.source === "reputation_collection" && raw?.collection_status === "partial" ? <p>Partial data collection</p>
         : <p>{display(item.description)}</p>}
     </li>
   );
@@ -46,10 +46,10 @@ function Evidence({ item }: { item: EvidenceItem }) {
 function Score({ value, risk = false }: { value: number | null; risk?: boolean }) {
   return (
     <div className="rep-metric">
-      <span className="rep-caption">{risk ? "RİSK PUANI" : "ANALİZ GÜVENİLİRLİĞİ"}</span>
-      <strong>{value === null ? "Hesaplanamadı" : <>{number.format(value)} <small>/ 100</small></>}</strong>
+      <span className="rep-caption">{risk ? "RISK SCORE" : "ANALYSIS CONFIDENCE"}</span>
+      <strong>{value === null ? "Not calculated" : <>{number.format(value)} <small>/ 100</small></>}</strong>
       <div className="rep-track" aria-hidden="true">{value !== null && <i style={{ width: value + "%", background: risk ? "var(--warning)" : "var(--cyan)" }} />}</div>
-      <p>{risk ? "Yüksek puan, daha fazla risk gösterir." : "Veri kalitesini gösterir. Adresin güvenliğini ölçmez."}</p>
+      <p>{risk ? "High points, daha fazla risk gösterir." : "Indicates data quality. It does not measure whether the address is safe."}</p>
     </div>
   );
 }
@@ -76,44 +76,44 @@ export function Report({
     <section className="rep-report" aria-label="İtibar raporu">
       <header className="rep-row">
         <div>
-          <div className="rep-caption">İTİBAR RAPORU</div>
+          <div className="rep-caption">REPUTATION REPORT</div>
           <h2>{display(result.entity)}</h2>
           <time>{date(data.collected_at)}</time>
         </div>
         <span className={"rep-badge rep-" + status} role="status">{labels[status]}</span>
       </header>
-      {status === "partial" && <p className="rep-note">Bazı kaynaklardan yanıt alınamadı. Puanlar elde edilen verilere dayanıyor.</p>}
-      {status === "failed" && <p className="rep-note rep-error">Kullanılabilir veri alınamadı. Risk bilinmiyor. Daha sonra tekrar deneyin.</p>}
-      {data.persistence_status === "saved" && <p className="rep-note">Bu sonuç analiz geçmişine kaydedildi.</p>}
-      {data.persistence_status === "failed" && <p className="rep-note rep-error">Analiz sonucu üretildi ancak kalıcı geçmişe kaydedilemedi.</p>}
+      {status === "partial" && <p className="rep-note">Some sources did not return a response. Scores are based on the data that was retrieved.</p>}
+      {status === "failed" && <p className="rep-note rep-error">No usable data was retrieved. Risk is unknown. Try again later.</p>}
+      {data.persistence_status === "saved" && <p className="rep-note">This result was saved to analysis history.</p>}
+      {data.persistence_status === "failed" && <p className="rep-note rep-error">The analysis result was generated but could not be saved to persistent history.</p>}
       <div className="rep-metrics">
         <Score value={result.risk_score} risk />
         <Score value={result.confidence_score} />
         <div className="rep-metric">
           <div className="rep-caption">BULGU / KANIT</div>
-          <strong>{result.findings.length} <small>bulgu</small> · {items.length} <small>kayıt</small></strong>
-          <p>Yalnızca raporda yer alan kanıt kayıtları sayılır.</p>
+          <strong>{result.findings.length} <small>findings</small> · {items.length} <small>records</small></strong>
+          <p>Yalnızca raporda yer alan evidence recordsları sayılır.</p>
         </div>
       </div>
-      <section className="rep-history-comparison" aria-label="Geçmiş karşılaştırması">
-        <div className="rep-caption">ÖNCEKİ ANALİZLE KARŞILAŞTIRMA</div>
-        {baselineLoading && <p role="status">Önceki analiz yükleniyor…</p>}
+      <section className="rep-history-comparison" aria-label="Historical comparison">
+        <div className="rep-caption">COMPARISON WITH PREVIOUS ANALYSIS</div>
+        {baselineLoading && <p role="status">Loading previous analysis…</p>}
         {!baselineLoading && baselineError && <p className="rep-history-muted">{baselineError}</p>}
         {!baselineLoading && !baselineError && data.persistence_status !== "saved" && (
-          <p className="rep-history-muted">Bu sonuç geçmişe kaydedilmediği için karşılaştırılamıyor.</p>
+          <p className="rep-history-muted">This result cannot be compared because it was not saved to history.</p>
         )}
         {!baselineLoading && !baselineError && data.persistence_status === "saved" && baseline?.status === "no_baseline" && (
-          <p className="rep-history-muted">Bu hedef için karşılaştırılabilir önceki bir kayıt yok. Bu analiz başlangıç noktası olabilir.</p>
+          <p className="rep-history-muted">Bu hedef için karşılaştırılabilir önceki bir records yok. Bu analiz başlangıç noktası olabilir.</p>
         )}
         {!baselineLoading && !baselineError && baseline?.status === "comparable" && (
           <div className="rep-history-values">
             <div>
-              <span>Önceki risk</span>
+              <span>Previous risk</span>
               <strong>{baseline.previous_risk_score === null ? "—" : number.format(baseline.previous_risk_score) + " / 100"}</strong>
               {baseline.previous_analyzed_at && <time>{date(baseline.previous_analyzed_at)}</time>}
             </div>
             <div>
-              <span>Risk değişimi</span>
+              <span>Risk change</span>
               <strong className={
                 baseline.risk_score_delta !== null && baseline.risk_score_delta > 0
                   ? "rep-history-up"
@@ -122,45 +122,45 @@ export function Report({
                     : ""
               }>
                 {baseline.risk_score_delta === null ? "—" :
-                  (baseline.risk_score_delta > 0 ? "+" : "") + number.format(baseline.risk_score_delta) + " puan"}
+                  (baseline.risk_score_delta > 0 ? "+" : "") + number.format(baseline.risk_score_delta) + " points"}
               </strong>
               <small>
                 {baseline.risk_score_delta !== null && baseline.risk_score_delta > 0
-                  ? "Risk arttı"
+                  ? "Risk increased"
                   : baseline.risk_score_delta !== null && baseline.risk_score_delta < 0
-                    ? "Risk azaldı"
-                    : "Değişim yok"}
+                    ? "Risk decreased"
+                    : "No change"}
               </small>
             </div>
             {baseline.confidence_score_delta !== null && (
               <div>
-                <span>Confidence değişimi</span>
-                <strong>{(baseline.confidence_score_delta > 0 ? "+" : "") + number.format(baseline.confidence_score_delta) + " puan"}</strong>
+                <span>Confidence change</span>
+                <strong>{(baseline.confidence_score_delta > 0 ? "+" : "") + number.format(baseline.confidence_score_delta) + " points"}</strong>
               </div>
             )}
           </div>
         )}
         {!baselineLoading && baseline?.status === "version_mismatch" && (
-          <p className="rep-history-muted">Önceki kayıt var ancak analiz kuralı veya skor motoru sürümü değişmiş. Farklı sürümler karşılaştırılmadı.</p>
+          <p className="rep-history-muted">Önceki records var ancak analiz kuralı veya skor motoru sürümü değişmiş. Farklı sürümler karşılaştırılmadı.</p>
         )}
         {!baselineLoading && baseline?.status === "insufficient_data" && (
-          <p className="rep-history-muted">Önceki kayıt mevcut ancak iki analiz de başarılı ve yeterli veriyle tamamlanmadığı için skor değişimi hesaplanmadı.</p>
+          <p className="rep-history-muted">Önceki records mevcut ancak iki analiz de başarılı ve yeterli veriyle tamamlanmadığı için skor değişimi hesaplanmadı.</p>
         )}
       </section>
       <div className="rep-row rep-filters">
-        <h3>Bulgular ve kanıtlar ({shown.length})</h3>
+        <h3>Findings and evidence ({shown.length})</h3>
         {result.findings.length > 0 && <div>
-          <select aria-label="Bulgu önem düzeyi" value={level} onChange={e => setLevel(e.target.value)}>
-            <option value="">Tüm düzeyler</option>
+          <select aria-label="Finding severity" value={level} onChange={e => setLevel(e.target.value)}>
+            <option value="">All severities</option>
             {Object.entries(severity).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
-          <select aria-label="Kanıt kaynağı" value={source} onChange={e => setSource(e.target.value)}>
-            <option value="">Tüm kaynaklar</option>
+          <select aria-label="Evidence source" value={source} onChange={e => setSource(e.target.value)}>
+            <option value="">All sources</option>
             {names.map(n => <option key={n} value={n}>{sources.get(n)}</option>)}
           </select>
         </div>}
       </div>
-      {!shown.length && <p>{result.findings.length ? "Bu filtrelere uyan bulgu yok." : "Bu analizde bildirilen bulgu yok."}</p>}
+      {!shown.length && <p>{result.findings.length ? "Bu filtrelere uyan findings yok." : "Bu analizde bildirilen findings yok."}</p>}
       {shown.map((f, index) => {
         const copy = findingText.get(f.code);
         const contribution = f.evidence[0]?.raw?.risk_contribution;
@@ -173,16 +173,16 @@ export function Report({
             <summary>
               <span className={"rep-badge rep-" + f.severity}>{severity[f.severity]}</span>
               <strong>{f.is_anomaly && "Anomali · "}{copy?.[0] ?? display(f.title)}</strong>
-              <span>{evidence.length} kanıt</span>
+              <span>{evidence.length} evidence</span>
             </summary>
             <p>{copy?.[1] ?? display(f.rationale)}</p>
-            {scored !== null && <p>{scored ? "Risk hesabına dahil edildi." : "Risk hesabına ayrıca eklenmedi."}</p>}
-            {copy && <details className="rep-tech"><summary>Teknik gerekçe</summary><p>{display(f.rationale)}</p></details>}
+            {scored !== null && <p>{scored ? "Included in the risk calculation." : "Not added separately to the risk calculation."}</p>}
+            {copy && <details className="rep-tech"><summary>Technical rationale</summary><p>{display(f.rationale)}</p></details>}
             <ul>{evidence.map((item, i) => <Evidence key={i} item={item} />)}</ul>
           </details>
         );
       })}
-      <p className="rep-hint">Düşük risk veya bulgu olmaması güvenliği garanti etmez. Kaynak listesi yalnızca gösterilen kanıtlara dayanır.</p>
+      <p className="rep-hint">Low risk veya findings olmaması güvenliği garanti etmez. Kaynak listesi yalnızca gösterilen evidencelara dayanır.</p>
     </section>
   );
 }
