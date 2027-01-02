@@ -6,9 +6,9 @@ import type { EvidenceResponse } from "../types/api.ts";
 import { SeverityBadge } from "./Badges.tsx";
 
 const SOURCE_HELP: Record<string, string> = {
-  dns: "Alan adının hangi IP adreslerine yönlendiğini gösteren DNS yanıtı.",
-  team_cymru_dns: "IP adresini internete duyuran ağ numarası ve ağ aralığı bilgisi. Bu kaynak fiziksel konum tespiti yapmaz.",
-  analysis_history: "Bu alan adının önceki kontrollerinden alınan karşılaştırma bilgisi.",
+  dns: "DNS response showing which IP addresses the domain resolves to.",
+  team_cymru_dns: "Network number and prefix information for the network announcing the IP address. This source does not identify physical location.",
+  analysis_history: "Comparison information from previous checks of this domain.",
 };
 
 export function EvidenceList({ data }: { data: EvidenceResponse }) {
@@ -23,10 +23,10 @@ export function EvidenceList({ data }: { data: EvidenceResponse }) {
   );
 
   return (
-    <section aria-label="Analiz kanıtları">
+    <section aria-label="Analysis evidence">
       <p className="plain-intro">
-        Kanıtlar, sistemin hangi gerçek kaydı gördüğünü gösterir. Bir bulgunun neden yazıldığını doğrulamak için kullanılır;
-        tek bir kayıt tek başına sitenin zararlı olduğunu kanıtlamaz.
+        Evidence shows which real records the system observed. It helps verify why a finding was reported;
+        a single record does not prove that a site is malicious.
       </p>
 
       {data.source_summary.length > 0 && (
@@ -35,9 +35,9 @@ export function EvidenceList({ data }: { data: EvidenceResponse }) {
             <article key={item.source_code}>
               <span>{sourceLabel(item.source_code)}</span>
               <strong>{item.evidence_count}</strong>
-              <small>{item.entity_count} farklı adres veya kayıt</small>
-              <p>{SOURCE_HELP[item.source_code] ?? "Analizde kullanılan veri kaynağı."}</p>
-              <small>İlk kayıt: {formatDateTime(item.first_observed_at)} · Son kayıt: {formatDateTime(item.last_observed_at)}</small>
+              <small>{item.entity_count} distinct addresses or records</small>
+              <p>{SOURCE_HELP[item.source_code] ?? "Data source used in the analysis."}</p>
+              <small>First seen: {formatDateTime(item.first_observed_at)} · Last seen: {formatDateTime(item.last_observed_at)}</small>
             </article>
           ))}
         </div>
@@ -45,18 +45,18 @@ export function EvidenceList({ data }: { data: EvidenceResponse }) {
 
       <div className="filters">
         <div className="field">
-          <label htmlFor="f-source">Kaynağa göre göster</label>
+          <label htmlFor="f-source">Filter by source</label>
           <select id="f-source" value={source} onChange={(event: ChangeEvent<HTMLSelectElement>) => setSource(event.target.value)}>
-            <option value="">Tüm kaynaklar</option>
+            <option value="">All sources</option>
             {sources.map((value) => <option key={value} value={value}>{sourceLabel(value)}</option>)}
           </select>
         </div>
       </div>
 
-      {groups.length === 0 && <p className="empty">Gösterilecek kanıt yok.</p>}
+      {groups.length === 0 && <p className="empty">No evidence to display.</p>}
       {groups.map((group) => (
-        <section key={group.findingId ?? group.findingCode} className="evidence-group" aria-label="Bir bulguya ait kanıtlar">
-          <h4>{group.items[0]?.finding_code ? "Bulgu: " + group.items[0].finding_code : "İlişkilendirilmiş bulgu yok"} <span className="muted">({group.items.length} kayıt)</span></h4>
+        <section key={group.findingId ?? group.findingCode} className="evidence-group" aria-label="Evidence for a finding">
+          <h4>{group.items[0]?.finding_code ? "Finding: " + group.items[0].finding_code : "No associated finding"} <span className="muted">({group.items.length} records)</span></h4>
           <ul className="cards">
             {group.items.map((item) => {
               const raw = formatRaw(item.raw);
@@ -69,8 +69,8 @@ export function EvidenceList({ data }: { data: EvidenceResponse }) {
                       <code className="code">{item.entity}</code>
                     </header>
                     <p>{item.description}</p>
-                    <p className="muted">Kayıt zamanı: {formatDateTime(item.observed_at)}</p>
-                    {raw && <details><summary>Ham veri kaydını göster</summary><pre>{raw}</pre></details>}
+                    <p className="muted">Recorded: {formatDateTime(item.observed_at)}</p>
+                    {raw && <details><summary>Show raw data record</summary><pre>{raw}</pre></details>}
                   </article>
                 </li>
               );
