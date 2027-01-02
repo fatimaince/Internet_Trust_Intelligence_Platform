@@ -22,19 +22,19 @@ function Calculated({ detail }: { detail: AssessmentDetail }) {
   const { contributions: rows } = explainTrust(detail);
   return (
     <>
-      <h3>Bu puan nasıl oluştu?</h3>
+      <h3>How was this score calculated?</h3>
       {rows ? (
         <>
           <p>{rows[0].points > 0
-            ? `En büyük pay ${labels[rows[0].module]} modülünden geldi. Her modülün riski, ağırlığı kadar toplam riske eklenir.`
-            : "Hiçbir modül risk puanı eklemedi."}</p>
+            ? `The largest contribution came from the ${labels[rows[0].module]} module. Each module adds its weighted risk to the total.`
+            : "No module contributed to the risk score."}</p>
           <ul>
             {rows.map(row => (
               <li key={row.module}>
                 <div className="trust-row">
                   <strong>{labels[row.module]}</strong>
-                  <span>Modül riski {number(row.risk)} / 100</span>
-                  <b>riske {row.points > 0 ? "+" : ""}{number(row.points)} puan</b>
+                  <span>Module risk {number(row.risk)} / 100</span>
+                  <b>to risk {row.points > 0 ? "+" : ""}{number(row.points)} points</b>
                 </div>
                 <div className="trust-track" aria-hidden="true"><i style={{ width: `${row.risk}%` }} /></div>
               </li>
@@ -43,21 +43,21 @@ function Calculated({ detail }: { detail: AssessmentDetail }) {
         </>
       ) : (
         <>
-          <p>Bu skor modeli için katkı payları gösterilemiyor. Modüllerin kendi riskleri aşağıda.</p>
+          <p>Contributions are unavailable for this scoring model. Individual module risks are shown below.</p>
           <ul>
             {modules.map(item => (
               <li key={item.module_run_id} className="trust-row">
                 <strong>{labels[item.module]}</strong>
-                <span>{item.risk_score === null ? "Hesaplanamadı" : `Modül riski ${number(item.risk_score)} / 100`}</span>
+                <span>{item.risk_score === null ? "Not calculated" : `Module risk ${number(item.risk_score)} / 100`}</span>
               </li>
             ))}
           </ul>
         </>
       )}
       {trust.risk_score !== null && trust.trust_score !== null && (
-        <p>Güven puanı = 100 − toplam risk: 100 − {number(trust.risk_score)} = {number(trust.trust_score)}</p>
+        <p>Güven pointsı = 100 − toplam risk: 100 − {number(trust.risk_score)} = {number(trust.trust_score)}</p>
       )}
-      <p className="trust-note">Yüksek güven puanı güvenlik garantisi değildir. Yalnızca toplanan verilere dayanır.</p>
+      <p className="trust-note">Yüksek güven pointsı güvenlik garantisi değildir. Yalnızca toplanan verilere dayanır.</p>
     </>
   );
 }
@@ -66,21 +66,21 @@ function Missing({ detail }: { detail: AssessmentDetail }) {
   const { blockers } = explainTrust(detail);
   return (
     <>
-      <h3>Puan neden hesaplanamadı?</h3>
+      <h3>Why could the score not be calculated?</h3>
       {blockers.length ? (
         <>
-          <p>Ortak puan için yeterli sayıda modül sonucu alınamadı. Eksik kalanlar:</p>
-          <Blockers items={blockers} label="Eksik modüller" />
+          <p>Ortak points için yeterli sayıda modül sonucu alınamadı. Eksik kalanlar:</p>
+          <Blockers items={blockers} label="Missing modules" />
         </>
-      ) : <p>Ortak puan henüz hesaplanmadı.</p>}
-      <p className="trust-note">Puanın olmaması, adresin güvenli olduğu anlamına gelmez.</p>
+      ) : <p>Ortak points henüz hesaplanmadı.</p>}
+      <p className="trust-note">The absence of a score does not mean that the address is safe.</p>
     </>
   );
 }
 
 export default function TrustExplanation({ detail }: { detail: AssessmentDetail }) {
   return (
-    <section className="trust-explanation" aria-label="Güven puanı açıklaması">
+    <section className="trust-explanation" aria-label="Güven pointsı açıklaması">
       {detail.trust.status === "calculated" ? <Calculated detail={detail} /> : <Missing detail={detail} />}
     </section>
   );
