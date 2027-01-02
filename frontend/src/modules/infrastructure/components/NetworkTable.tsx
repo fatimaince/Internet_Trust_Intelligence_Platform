@@ -32,12 +32,12 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
       numbers.forEach((number) => {
         const current = groups.get(number) ?? {
           number,
-          name: asn.org_name || asn.as_name || "Ağ adı belirtilmemiş",
+          name: asn.org_name || asn.as_name || "Network name not provided",
           ips: new Set<string>(),
           prefixes: new Set<string>(),
           countries: new Set<string>(),
         };
-        if (current.name === "Ağ adı belirtilmemiş" && (asn.org_name || asn.as_name)) {
+        if (current.name === "Network name not provided" && (asn.org_name || asn.as_name)) {
           current.name = asn.org_name || asn.as_name || current.name;
         }
         current.ips.add(row.ip);
@@ -76,36 +76,36 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
     return (
       <section className="network-empty-state">
         <span className="network-empty-icon" aria-hidden="true">⌁</span>
-        <h4>Bu analizde IP adresi bulunamadı</h4>
-        <p>DNS yanıtı IP adresi içermediği için ASN ve ağ sağlayıcısı ayrıntıları da gösterilemiyor.</p>
+        <h4>No IP addresses were found in this analysis</h4>
+        <p>The DNS response contained no IP addresses, so ASN and network provider details cannot be shown.</p>
       </section>
     );
   }
 
   return (
-    <section className="network-explainer" aria-label="IP adresleri ve ASN ağ bilgileri">
+    <section className="network-explainer" aria-label="IP addresses and ASN network information">
       <div className="network-intro">
         <div>
           <p className="eyebrow">NETWORK INTELLIGENCE</p>
-          <h4>Bu alan adı hangi ağlara bağlı?</h4>
-          <p>IP adresleri sitenin internetteki erişim noktalarını, ASN kayıtları ise bu adresleri duyuran ağ kuruluşlarını gösterir.</p>
+          <h4>Which networks is this domain connected to?</h4>
+          <p>IP addresses are the site's access points on the internet; ASN records identify the network organizations announcing those addresses.</p>
         </div>
         <div className="network-intro-mark" aria-hidden="true">
           <span /><span /><span /><span /><i />
         </div>
       </div>
 
-      <div className="plain-metrics network-metrics" aria-label="Ağ özeti">
+      <div className="plain-metrics network-metrics" aria-label="NETWORK SUMMARY">
         <article><span>TOPLAM IP</span><strong>{summary.total}</strong><small>bulunan adres</small></article>
         <article><span>IPv4</span><strong>{summary.v4}</strong><small>IPv4 adresi</small></article>
         <article><span>IPv6</span><strong>{summary.v6}</strong><small>IPv6 adresi</small></article>
-        <article><span>ASN EŞLEŞMESİ</span><strong>{summary.withAsn}</strong><small>ağ bilgisi bulunan IP</small></article>
-        <article><span>FARKLI ASN</span><strong>{asnGroups.length}</strong><small>tespit edilen ağ kimliği</small></article>
+        <article><span>ASN EŞLEŞMESİ</span><strong>{summary.withAsn}</strong><small>IPs with network data</small></article>
+        <article><span>FARKLI ASN</span><strong>{asnGroups.length}</strong><small>network identifiers detected</small></article>
       </div>
 
       <section className="asn-provider-section" aria-labelledby="asn-provider-title">
         <div className="network-section-heading">
-          <div><span className="eyebrow">AUTONOMOUS SYSTEMS</span><h4 id="asn-provider-title">Tespit edilen ağ kuruluşları</h4></div>
+          <div><span className="eyebrow">AUTONOMOUS SYSTEMS</span><h4 id="asn-provider-title">Detected network organizations</h4></div>
           <span className="network-count">{asnGroups.length} ASN</span>
         </div>
         {asnGroups.length > 0 ? (
@@ -119,32 +119,32 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
                 </div>
                 <h5>{group.name}</h5>
                 <div className="asn-provider-meta">
-                  <span><strong>{group.ips.size}</strong> IP adresi</span>
-                  <span><strong>{group.prefixes.size}</strong> ağ aralığı</span>
+                  <span><strong>{group.ips.size}</strong> IP address</span>
+                  <span><strong>{group.prefixes.size}</strong> network prefixes</span>
                 </div>
                 {group.prefixes.size > 0 && (
                   <div className="asn-prefix-list">
                     {[...group.prefixes].slice(0, 3).map((prefix) => <code key={prefix}>{prefix}</code>)}
-                    {group.prefixes.size > 3 && <small>+{group.prefixes.size - 3} diğer prefix</small>}
+                    {group.prefixes.size > 3 && <small>+{group.prefixes.size - 3} other prefixes</small>}
                   </div>
                 )}
                 {group.countries.size > 0 && (
                   <div className="asn-country-list">
-                    Kayıt ülkesi: {[...group.countries].join(" · ")}
+                    Registry country: {[...group.countries].join(" · ")}
                   </div>
                 )}
               </article>
             ))}
           </div>
         ) : (
-          <p className="network-no-asn">Bu analizde doğrulanmış bir ASN eşleşmesi bulunamadı. IP adresleri listelenmeye devam eder.</p>
+          <p className="network-no-asn">No verified ASN match was found in this analysis. IP addresses are still listed.</p>
         )}
       </section>
 
       <section className="network-address-section" aria-labelledby="network-address-title">
         <div className="network-section-heading">
           <div><span className="eyebrow">RESOLVED ADDRESSES</span><h4 id="network-address-title">IP adresleri</h4></div>
-          <span className="network-count">{filteredRows.length} / {rows.length} kayıt</span>
+          <span className="network-count">{filteredRows.length} / {rows.length} records</span>
         </div>
         <div className="network-toolbar">
           <label className="network-search">
@@ -153,17 +153,17 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="IP, ASN, ağ adı veya prefix ara"
-              aria-label="IP ve ASN kayıtlarında ara"
+              placeholder="Search IP, ASN, network name, or prefix"
+              aria-label="IP ve ASN recordslarında ara"
             />
-            {search && <button type="button" onClick={() => setSearch("")} aria-label="Aramayı temizle">×</button>}
+            {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search">×</button>}
           </label>
-          <div className="network-filter-group" aria-label="IP adresi filtresi">
+          <div className="network-filter-group" aria-label="IP address filtresi">
             {([
-              ["all", "Tümü"],
+              ["all", "All"],
               ["ipv4", "IPv4"],
               ["ipv6", "IPv6"],
-              ["asn", "ASN eşleşen"],
+              ["asn", "ASN matched"],
             ] as [NetworkFilter, string][]).map(([value, label]) => (
               <button
                 key={value}
@@ -187,7 +187,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
                 : asn && asn.asn !== null
                   ? [asn.asn]
                   : [];
-              const status = asn ? lookupLabel(asn.lookup_status) : "Ağ bilgisi alınamadı";
+              const status = asn ? lookupLabel(asn.lookup_status) : "Network data unavailable";
               return (
                 <article className="network-address-card" key={row.ip + row.record_type}>
                   <div className="network-address-card-head">
@@ -196,13 +196,13 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
                   </div>
                   <strong className="network-ip-value">{row.ip}</strong>
                   <div className="network-address-facts">
-                    <span>DNS türü <b>{row.record_type}</b></span>
+                    <span>DNS type <b>{row.record_type}</b></span>
                     <span>TTL <b>{formatTtl(row.ttl)}</b></span>
                   </div>
                   <div className="network-address-asn">
-                    <span>ASN / AĞ KİMLİĞİ</span>
-                    <strong>{numbers.length ? numbers.map((number) => "AS" + number).join(" · ") : "Eşleşme bulunamadı"}</strong>
-                    <p>{asn?.org_name || asn?.as_name || "Ağ sağlayıcısı adı alınamadı"}</p>
+                    <span>ASN / NETWORK ID</span>
+                    <strong>{numbers.length ? numbers.map((number) => "AS" + number).join(" · ") : "No match found"}</strong>
+                    <p>{asn?.org_name || asn?.as_name || "Network provider name unavailable"}</p>
                   </div>
                   <div className="network-address-foot">
                     <span>{asn?.bgp_prefix || "BGP prefix yok"}</span>
@@ -213,23 +213,23 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
             })}
           </div>
         ) : (
-          <div className="network-filter-empty">Bu filtrelerle eşleşen IP kaydı bulunamadı.</div>
+          <div className="network-filter-empty">No IP records match these filters.</div>
         )}
       </section>
 
       <div className="network-term-guide">
-        <div><strong>IP adresi</strong><p>Sitenin internette ulaşılan sunucu adresi.</p></div>
-        <div><strong>ASN</strong><p>IP adresini internete duyuran ağ kuruluşunun kimlik numarası.</p></div>
-        <div><strong>BGP prefix</strong><p>Ağ tarafından duyurulan IP adres aralığı.</p></div>
-        <div><strong>TTL</strong><p>DNS bilgisinin ne kadar süre önbellekte tutulabileceği.</p></div>
+        <div><strong>IP address</strong><p>The server address used to reach the site on the internet.</p></div>
+        <div><strong>ASN</strong><p>The identifier of the network organization announcing the IP address to the internet.</p></div>
+        <div><strong>BGP prefix</strong><p>The IP address range announced by the network.</p></div>
+        <div><strong>TTL</strong><p>How long DNS information can remain cached.</p></div>
       </div>
 
       <details className="network-technical">
-        <summary>Tüm teknik kayıtları göster ({filteredRows.length})</summary>
+        <summary>Tüm teknik recordsları göster ({filteredRows.length})</summary>
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>IP adresi</th><th>Kayıt türü</th><th>TTL</th><th>Adres türü</th><th>Ağ numarası</th><th>Ağ adı</th><th>Ağ aralığı</th><th>Kayıt ülkesi*</th><th>Sorgu durumu</th></tr>
+              <tr><th>IP address</th><th>Record type</th><th>TTL</th><th>Address type</th><th>Network number</th><th>Network name</th><th>Network prefix</th><th>Registry country*</th><th>Lookup status</th></tr>
             </thead>
             <tbody>
               {filteredRows.map((row) => {
@@ -244,14 +244,14 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
                     <td>{asn?.as_name ?? asn?.org_name ?? "—"}</td>
                     <td>{asn?.bgp_prefix ? <code>{asn.bgp_prefix}</code> : "—"}</td>
                     <td>{asn?.registry_country_code ?? "—"}</td>
-                    <td>{asn ? lookupLabel(asn.lookup_status) : "Ağ bilgisi alınamadı"}</td>
+                    <td>{asn ? lookupLabel(asn.lookup_status) : "Network data unavailable"}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <p className="muted">* Ülke bilgisi ağ kaydının tutulduğu kayıt kurumuna aittir; IP adresinin fiziksel konumunu göstermez.</p>
+        <p className="muted">* Ülke bilgisi ağ kaydının tutulduğu records kurumuna aittir; IP addressnin fiziksel konumunu göstermez.</p>
       </details>
     </section>
   );
