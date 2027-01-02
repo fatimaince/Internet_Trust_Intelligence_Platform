@@ -1,21 +1,21 @@
 import { assessmentLabel, categoryLabel, formatDateTime, formatScore, formatTtl, levelLabel, severityLabel, severityRank, sourceLabel, statusLabel } from "./format.ts";
 
 describe("format", () => {
-  it("skoru Türkçe biçimlendirir, null için tire verir (0 değil)", () => {
-    expect(formatScore(7.5)).toBe("7,5");
-    expect(formatScore(16.75)).toBe("16,75");   // backend iki ondalık hane üretir; kart ve döküm tutarlı kalır
+  it("formats scores in English and uses a dash for null (not zero)", () => {
+    expect(formatScore(7.5)).toBe("7.5");
+    expect(formatScore(16.75)).toBe("16.75");   // backend iki ondalık hane üretir; kart ve döküm tutarlı kalır
     expect(formatScore(10)).toBe("10");
     expect(formatScore(0)).toBe("0");
     expect(formatScore(null)).toBe("—");
     expect(formatScore(undefined)).toBe("—");
     expect(formatScore(Number.NaN)).toBe("—");
   });
-  it("etiketler Türkçe; bilinmeyen değer olduğu gibi, boş değer tire", () => {
-    expect(severityLabel("critical")).toBe("Kritik");
-    expect(categoryLabel("anomaly")).toBe("Zaman içindeki değişim");
-    expect(statusLabel("running")).toBe("Çalışıyor");
-    expect(assessmentLabel("not_assessable")).toBe("Değerlendirilemedi");
-    expect(levelLabel("not_assessed")).toBe("Değerlendirilemedi");
+  it("uses English labels while preserving unknown values and dashes for empty values", () => {
+    expect(severityLabel("critical")).toBe("Critical");
+    expect(categoryLabel("anomaly")).toBe("Change over time");
+    expect(statusLabel("running")).toBe("Running");
+    expect(assessmentLabel("not_assessable")).toBe("Not assessable");
+    expect(levelLabel("not_assessed")).toBe("Not assessable");
     expect(sourceLabel("team_cymru_dns")).toBe("Team Cymru (IP→ASN)");
     expect(severityLabel("yeni")).toBe("yeni");
     expect(severityLabel(null)).toBe("—");
@@ -31,7 +31,7 @@ describe("format", () => {
     expect(s).toMatch(/10:00/);
     expect(formatDateTime(null)).toBe("—");
     expect(formatDateTime("bozuk")).toBe("bozuk");
-    expect(formatTtl(300)).toBe("300 sn");
+    expect(formatTtl(300)).toBe("300 sec");
     expect(formatTtl(null)).toBe("—");
   });
 });
