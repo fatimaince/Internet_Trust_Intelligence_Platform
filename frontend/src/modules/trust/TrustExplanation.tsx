@@ -5,7 +5,7 @@ import "./trust.css";
 const labels: Record<ModuleName, string> = {
   domain: "Domain", infrastructure: "Infrastructure", behavior: "Behavior", reputation: "Reputation",
 };
-const number = (value: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(value);
+const number = (value: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 
 function Blockers({ items, label }: { items: Blocker[]; label: string }) {
   return (
