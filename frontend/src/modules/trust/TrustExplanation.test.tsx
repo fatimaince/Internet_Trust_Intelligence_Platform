@@ -36,7 +36,7 @@ function scored(risks: Record<Name, number>, trust: Partial<TrustSummary> = {}) 
 
 const RISKS = { domain: 10, infrastructure: 0, behavior: 40, reputation: 80 };
 
-/** `missing` modülünün riski yok; kalan üç modülün ortalaması alınır. */
+/** The missing module has no risk value; the remaining three modules are averaged. */
 function provisional(missing: Name) {
   const risk = Math.round(MODULES.filter(name => name !== missing)
     .reduce((sum, name) => sum + RISKS[name] / 3, 0) * 100) / 100;
