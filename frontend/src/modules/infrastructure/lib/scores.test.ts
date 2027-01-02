@@ -32,7 +32,7 @@ describe("scores", () => {
     expect(c.tone).toBe("conf-high");
     expect(c.detail).toMatch(/independent of risk/);
   });
-  it("skor aralık dışına taşmaz", () => {
+  it("keeps scores within the supported range", () => {
     expect(describeRisk({ score: 140, level: "critical", assessment_status: "assessed" }, "completed").percent).toBe(100);
   });
 });
