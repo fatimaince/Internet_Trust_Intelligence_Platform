@@ -14,10 +14,10 @@ const sources = new Map([
 ]);
 const verdicts = new Map([["malicious", "Malicious"], ["suspicious", "Suspicious"], ["harmless", "Harmless"], ["unknown", "Unknown"]]);
 const categories = new Map([["phishing", "Phishing"], ["malware", "Malware"], ["blacklist", "Blacklist"]]);
-const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 function date(value: string) {
   const when = new Date(value);
-  return Number.isFinite(when.getTime()) ? when.toLocaleString("tr-TR", { timeZone: "UTC" }) + " UTC" : "—";
+  return Number.isFinite(when.getTime()) ? when.toLocaleString("en-US", { timeZone: "UTC" }) + " UTC" : "—";
 }
 function display(value: string) {
   return value.replace(/(https?:\/\/)[^/\s]*@/gi, "$1").replace(/[?#][^\s]*/g, "…");
