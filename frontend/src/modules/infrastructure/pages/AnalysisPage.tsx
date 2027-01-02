@@ -60,7 +60,7 @@ export function AnalysisPage({ id }: { id: string }) {
 
       {!done && error === null && (
         <section className="processing-explainer" role="status">
-          <strong>Kontrol devam ediyor</strong>
+          <strong>Check in progress</strong>
           <p>The domain's DNS records and network provider information are being collected. This page will update automatically when results are ready.</p>
         </section>
       )}
@@ -87,7 +87,7 @@ export function AnalysisPage({ id }: { id: string }) {
                 <section className="plain-metrics" aria-label="Analysis summary">
                   <article><strong>{findings === null ? "—" : findings.length}</strong><span>Total findings</span></article>
                   <article><strong>{findings === null ? "—" : riskFindings.length}</strong><span>Indicators to verify</span></article>
-                  <article><strong>{results.network === null ? "—" : results.network.length}</strong><span>Bulunan IP adresi</span></article>
+                  <article><strong>{results.network === null ? "—" : results.network.length}</strong><span>IP addresses found</span></article>
                 </section>
 
                 <section className="confidence-explainer">
@@ -104,7 +104,7 @@ export function AnalysisPage({ id }: { id: string }) {
                   {findings === null ? (
                     <p className="empty">Findings could not be loaded. Refresh the page to try again.</p>
                   ) : riskFindings.length === 0 ? (
-                    <p className="plain-empty">Bu analizde risk puanına katkı yapan bir bulgu gösterilmiyor. Bilgi ve veri kalitesi kayıtlarını “Finding explanations” bölümünde inceleyebilirsiniz.</p>
+                    <p className="plain-empty">No findings contributing to the risk score are shown in this analysis. Review informational and data quality records in the “Finding explanations” section.</p>
                   ) : (
                     <ul className="preview-findings">
                       {riskFindings.slice(0, 3).map((finding) => {
@@ -114,13 +114,13 @@ export function AnalysisPage({ id }: { id: string }) {
                     </ul>
                   )}
                   {findings !== null && findings.length > 0 && (
-                    <button type="button" className="secondary" onClick={() => setTab("findings")}>Tüm bulguları sade açıklamalarıyla gör</button>
+                    <button type="button" className="secondary" onClick={() => setTab("findings")}>View all findings with plain-language explanations</button>
                   )}
                 </section>
 
                 <section className="scope-note report-scope">
-                  <strong>Bu raporun sınırları</strong>
-                  <p>Bu modül DNS, IP adresleri ve ağ yönlendirme kayıtlarını inceler. Web sitesinin metinlerini, giriş ekranlarını, dosyalarını veya zararlı yazılım içerip içermediğini kontrol etmez. Tek başına bu raporla bir siteye güvenli ya da zararlı kararı verilmemelidir.</p>
+                  <strong>Report limitations</strong>
+                  <p>This module inspects DNS, IP addresses, and network routing records. It does not inspect website text, login pages, files, or malware content. This report alone should not be used to decide whether a site is safe or malicious.</p>
                 </section>
               </div>
             )}
@@ -128,8 +128,8 @@ export function AnalysisPage({ id }: { id: string }) {
             {tab === "findings" && (
               <div className="technical-section">
                 <div className="section-heading">
-                  <div><p className="eyebrow">NE BULUNDU, NE ANLAMA GELİYOR?</p><h3>Finding explanations</h3></div>
-                  <span>{findings?.length ?? 0} kayıt</span>
+                  <div><p className="eyebrow">WHAT WAS FOUND, AND WHAT DOES IT MEAN?</p><h3>Finding explanations</h3></div>
+                  <span>{findings?.length ?? 0} records</span>
                 </div>
                 {findings ? <FindingsList findings={findings} /> : <p className="empty">Findings could not be retrieved.</p>}
               </div>
@@ -137,8 +137,8 @@ export function AnalysisPage({ id }: { id: string }) {
 
             {tab === "evidence" && (
               <div className="technical-section">
-                <div className="section-heading"><div><p className="eyebrow">EVIDENCE BEHIND THE RESULT</p><h3>Evidence ve kaynaklar</h3></div></div>
-                {results.evidence ? <EvidenceList data={results.evidence} /> : <p className="empty">Evidence alınamadı.</p>}
+                <div className="section-heading"><div><p className="eyebrow">EVIDENCE BEHIND THE RESULT</p><h3>Evidence and sources</h3></div></div>
+                {results.evidence ? <EvidenceList data={results.evidence} /> : <p className="empty">Evidence could not be retrieved.</p>}
               </div>
             )}
 
