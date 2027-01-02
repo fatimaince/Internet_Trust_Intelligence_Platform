@@ -300,7 +300,8 @@ class MemorySession:
             raise requests.ConnectionError(DETAIL)
         response = requests.Response()
         response.status_code = 200
-        response._content = b"{}"
+        # VT kararı bilinsin ki tek istek yapılsın; diğer kaynaklar bu alanı okumaz.
+        response._content = b'{"data": {"attributes": {"last_analysis_stats": {"harmless": 1}}}}'
         return response
 
 

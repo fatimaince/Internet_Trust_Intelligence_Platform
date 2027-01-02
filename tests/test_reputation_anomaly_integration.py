@@ -81,7 +81,7 @@ def test_analysis_without_history_is_backward_compatible(record):
         finding.code for finding in result.findings
     }
 
-    assert len(result.rules_evaluated) == 11
+    assert len(result.rules_evaluated) == 13
 
 
 def test_analysis_with_empty_history(record):

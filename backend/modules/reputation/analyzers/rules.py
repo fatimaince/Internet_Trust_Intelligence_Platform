@@ -12,6 +12,7 @@ from .config import (
     RULE_SEVERITIES,
 )
 from .findings import FindingCategory, ReputationFinding
+from ..providers.virustotal import OUTDATED_SCAN, SITE_VERDICT
 
 
 def _get_providers(
@@ -151,11 +152,29 @@ def indicator_finding(
 # Yalnızca bu kaynaklar, karar eşiğinin altında kalan uyarıyı threat_type ile bildirir.
 WEAK_SIGNAL_SOURCES = frozenset({"virustotal", "abuseipdb"})
 
+# Kararın dayanağını açıklayan, puan eklemeyen bilgiler: threat_type -> (kod, başlık, açıklama).
+NOTES = {
+    SITE_VERDICT: (
+        "REP_SITE_VERDICT", "Uyarı sayfanın sitesine ait",
+        "Kaynak bu sayfayı tanımıyor, ancak bulunduğu siteyi işaretlemiş. Sayfa bu yüzden şüpheli sayıldı.",
+    ),
+    OUTDATED_SCAN: (
+        "REP_OUTDATED_SCAN", "Eski tarama",
+        "Kaynaktaki temiz sonuç eski olduğu için güncel kabul edilmedi.",
+    ),
+}
+
+
+def _noted_providers(cleaned_data: dict[str, Any], threat_type: str) -> list[str]:
+    return sorted({item["provider"] for item in cleaned_data["indicators"]
+                   if item.get("provider") == "virustotal" and item.get("threat_type") == threat_type})
+
 
 def _weak_signal_providers(cleaned_data: dict[str, Any]) -> list[str]:
     return sorted({
         item["provider"] for item in cleaned_data["indicators"]
         if item.get("provider") in WEAK_SIGNAL_SOURCES and item.get("threat_type")
+        and item["threat_type"] not in NOTES
         and item.get("verdict") in {"harmless", "unknown"}
     })
 
@@ -310,6 +329,14 @@ def evaluate_reputation_rules(
             entity=entity,
             providers=weak,
         ))
+
+    for threat_type, (code, title, rationale) in NOTES.items():
+        noted = _noted_providers(cleaned_data, threat_type)
+        if noted:
+            findings.append(_create_finding(
+                code=code, title=title, category="data_quality",
+                rationale=rationale, entity=entity, providers=noted,
+            ))
 
     # RULE 8: Yetersiz veri.
 

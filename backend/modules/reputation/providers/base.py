@@ -21,6 +21,10 @@ USER_AGENT = "InternetTrustIntelligence/0.2 (student project)"
 # debug and retry records. Filter at the emitting logger, before any handler.
 _private_http = ContextVar("reputation_private_http", default=False)
 
+# Toplama süresinin bittiği an (time.monotonic). None: sınır yok.
+lookup_deadline: ContextVar[Optional[float]] = ContextVar("reputation_lookup_deadline", default=None)
+TIMED_OUT = "zamanında yanıt vermedi"
+
 
 def _allow_transport_record(record: logging.LogRecord) -> bool:
     return not _private_http.get()
@@ -91,11 +95,15 @@ class BaseProvider(ABC):
     def _throttle(self) -> None:
         """İki istek arasında en az min_interval saniye bekler. İlk istekte beklemez.
         Eşzamanlı analizler sırayla birer zaman aralığı ayırır, kilitliyken beklenmez."""
+        deadline = lookup_deadline.get()
         with self._throttle_lock:
             now = time.monotonic()
             slot = now
             if self.min_interval and self._last_call is not None:
                 slot = max(now, self._last_call + self.min_interval)
+            if deadline is not None and slot >= deadline:
+                # Kullanılmayacak sırayı ayırma; sonraki analiz boşuna beklemesin.
+                raise ProviderError(TIMED_OUT)
             self._last_call = slot
         if slot > now:
             self._sleep(slot - now)
@@ -104,12 +112,16 @@ class BaseProvider(ABC):
         """Geçici hatalarda (429, 5xx, bağlantı) artan beklemeyle tekrar dener.
         401/403'te hemen durur. ok_404=True ise 404 için None döner ("kayıt yok")."""
         last: Optional[str] = None
+        deadline = lookup_deadline.get()
         for attempt in range(1, self.max_retries + 1):
             self._throttle()
+            timeout = self.timeout
+            if deadline is not None:
+                timeout = min(timeout, max(0.1, deadline - time.monotonic()))
             try:
                 token = _private_http.set(True)
                 try:
-                    resp = self.session.request(method, url, timeout=self.timeout, **kwargs)
+                    resp = self.session.request(method, url, timeout=timeout, **kwargs)
                 finally:
                     _private_http.reset(token)
             except requests.RequestException as exc:
@@ -127,6 +139,8 @@ class BaseProvider(ABC):
                     return resp
             if attempt < self.max_retries:
                 wait = 2 ** attempt
+                if deadline is not None and time.monotonic() + wait >= deadline:
+                    raise ProviderError(TIMED_OUT)
                 log.warning("%s: deneme %d başarısız (%s), %ds sonra tekrar", self.name, attempt, last, wait)
                 self._sleep(wait)
         raise ProviderError(f"{self.max_retries} denemede başarısız ({last})")

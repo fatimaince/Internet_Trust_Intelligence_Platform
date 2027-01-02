@@ -37,7 +37,12 @@ CATEGORIES = {
     "REP_MALWARE_DETECTED": "malware",
     "REP_NEW_MALWARE_INDICATOR": "malware",
 }
-WEAK_CODE = "REP_WEAK_SIGNAL"
+# Puan eklemeyen kaynak bilgileri: kod -> (açıklama, ek alanlar).
+NOTE_CODES = {
+    "REP_WEAK_SIGNAL": ("karar eşiğinin altında uyarı.", {"below_threshold": True}),
+    "REP_SITE_VERDICT": ("sayfanın bulunduğu site işaretlenmiş.", {"site_verdict": True}),
+    "REP_OUTDATED_SCAN": ("temiz sonuç eski bir taramaya ait.", {"outdated_scan": True}),
+}
 QUALITY = {"REP_PARTIAL_COLLECTION", "REP_INSUFFICIENT_DATA", "REP_NO_BASELINE"}
 _SECRET = re.compile(
     r"(?i)(?:token|password|passwd|secret|credential|authorization|api[-_ ]?key|"
@@ -227,7 +232,7 @@ def build_finding_evidence(
         raise ValueError("Finding entity mismatch")
     _check_context(context)
     code = finding.code
-    if code not in VERDICTS and code not in CATEGORIES and code not in QUALITY and code not in {CONTEXT_CODE, WEAK_CODE}:
+    if code not in VERDICTS and code not in CATEGORIES and code not in QUALITY and code != CONTEXT_CODE and code not in NOTE_CODES:
         return []
     entity = safe_value(context.entity)
     items: list[EvidenceItem] = []
@@ -268,13 +273,14 @@ def build_finding_evidence(
             emit(COLLECTION, "Ek bağlamsal kayıtlar.", {"omitted_count": omitted})
         return items
 
-    if code == WEAK_CODE:
+    if code in NOTE_CODES:
+        text, raw = NOTE_CODES[code]
         for name in sorted(finding.providers):
             if context.sources and name not in context.sources:
                 raise ValueError("Finding provider outside collection sources")
             source = _public_source(name)
             if source is not None:
-                emit(source, f"{source}: karar eşiğinin altında uyarı.", {"below_threshold": True})
+                emit(source, f"{source}: {text}", dict(raw))
         return items
 
     if code in QUALITY:
