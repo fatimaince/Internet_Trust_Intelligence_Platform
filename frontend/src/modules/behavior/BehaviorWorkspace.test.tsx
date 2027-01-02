@@ -187,7 +187,7 @@ describe("Saved Behavior reports", () => {
       risk_score: 0, score_model_version: "1.0", risk_contributions: {},
       has_hsts: true, has_csp: null, confidence_score: 88,
       references: [{ code: "HTTPS_USED", finding_id: "finding-id", evidence_id: "evidence-id",
-        description: "Son yanıt HTTPS üzerinden alındı" }],
+        description: "The final response was received over HTTPS" }],
       normalized_data: { status_code: 200, response_time_seconds: 0.21, https_enabled: true, redirect_count: 2 },
       analysis: {
         observed_at: result.analysis.observed_at, analyzed_at: result.analysis.analyzed_at,
