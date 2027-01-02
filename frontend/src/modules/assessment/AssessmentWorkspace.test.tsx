@@ -93,7 +93,7 @@ describe("Unified assessment workspace", () => {
       if (init?.method === "POST") body = consistent;
       else if (path.endsWith("/evidence")) body = { items: [] };
       else if (path.startsWith("/api/domain/") && path.endsWith("/findings")) {
-        body = [{ id: "f-1", code: "NEW_DOMAIN", title: "New domain", severity: "medium", rationale: "Gerekçe", is_anomaly: false }];
+        body = [{ id: "f-1", code: "NEW_DOMAIN", title: "New domain", severity: "medium", rationale: "Rationale", is_anomaly: false }];
       } else if (path.startsWith("/api/behavior/")) {
         body = { analysis_id: detail.modules[2].analysis_id, analysis: { findings: [] } };
       } else if (path.startsWith("/api/reputation/")) {
