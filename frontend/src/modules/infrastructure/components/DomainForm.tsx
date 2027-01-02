@@ -22,16 +22,16 @@ export function DomainForm({ onSubmit, busy }: { onSubmit: (domain: string) => v
 
   return (
     <form className="domain-form friendly-domain-form" onSubmit={handleSubmit} noValidate>
-      <label htmlFor="domain-input">İncelemek istediğiniz alan adı</label>
+      <label htmlFor="domain-input">Domain to inspect</label>
       <div className="row">
         <input
           id="domain-input" name="domain" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false}
           aria-describedby="domain-help" aria-invalid={!!error}
           placeholder="ornek.com" value={value} onChange={handleChange}
         />
-        <button type="submit" disabled={busy}>{busy ? "Kontrol başlatılıyor…" : "Altyapıyı incele"}</button>
+        <button type="submit" disabled={busy}>{busy ? "Starting check…" : "Inspect infrastructure"}</button>
       </div>
-      <p id="domain-help" className="help">Örneğin <strong>ornek.com</strong>. Tam bağlantı, sayfa yolu veya IP adresi yerine alan adını girin.</p>
+      <p id="domain-help" className="help">For example <strong>ornek.com</strong>. Enter a domain name, not a full URL, page path, or IP address.</p>
       {error && <p id="domain-error" className="field-error" role="alert">{error}</p>}
       {suggestion && (
         <button type="button" className="link" onClick={() => { setValue(suggestion); setError(null); }}>
