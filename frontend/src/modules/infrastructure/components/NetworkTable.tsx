@@ -99,7 +99,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
         <article><span>TOPLAM IP</span><strong>{summary.total}</strong><small>bulunan adres</small></article>
         <article><span>IPv4</span><strong>{summary.v4}</strong><small>IPv4 adresi</small></article>
         <article><span>IPv6</span><strong>{summary.v6}</strong><small>IPv6 adresi</small></article>
-        <article><span>ASN EŞLEŞMESİ</span><strong>{summary.withAsn}</strong><small>IPs with network data</small></article>
+        <article><span>ASN MATCHES</span><strong>{summary.withAsn}</strong><small>IPs with network data</small></article>
         <article><span>FARKLI ASN</span><strong>{asnGroups.length}</strong><small>network identifiers detected</small></article>
       </div>
 
@@ -143,7 +143,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
 
       <section className="network-address-section" aria-labelledby="network-address-title">
         <div className="network-section-heading">
-          <div><span className="eyebrow">RESOLVED ADDRESSES</span><h4 id="network-address-title">IP adresleri</h4></div>
+          <div><span className="eyebrow">RESOLVED ADDRESSES</span><h4 id="network-address-title">IP addresses</h4></div>
           <span className="network-count">{filteredRows.length} / {rows.length} records</span>
         </div>
         <div className="network-toolbar">
@@ -154,7 +154,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search IP, ASN, network name, or prefix"
-              aria-label="IP ve ASN recordslarında ara"
+              aria-label="Search IP and ASN records"
             />
             {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search">×</button>}
           </label>
@@ -225,7 +225,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
       </div>
 
       <details className="network-technical">
-        <summary>Tüm teknik recordsları göster ({filteredRows.length})</summary>
+        <summary>Show all technical records ({filteredRows.length})</summary>
         <div className="table-wrap">
           <table>
             <thead>
@@ -251,7 +251,7 @@ export function NetworkTable({ rows }: { rows: NetworkIp[] }) {
             </tbody>
           </table>
         </div>
-        <p className="muted">* Ülke bilgisi ağ kaydının tutulduğu records kurumuna aittir; IP addressnin fiziksel konumunu göstermez.</p>
+        <p className="muted">* The country refers to the registry organization holding the network record; it does not indicate the physical location of the IP address.</p>
       </details>
     </section>
   );
