@@ -55,9 +55,9 @@ function Calculated({ detail }: { detail: AssessmentDetail }) {
         </>
       )}
       {trust.risk_score !== null && trust.trust_score !== null && (
-        <p>Güven pointsı = 100 − toplam risk: 100 − {number(trust.risk_score)} = {number(trust.trust_score)}</p>
+        <p>Trust score = 100 − total risk: 100 − {number(trust.risk_score)} = {number(trust.trust_score)}</p>
       )}
-      <p className="trust-note">Yüksek güven pointsı güvenlik garantisi değildir. Yalnızca toplanan verilere dayanır.</p>
+      <p className="trust-note">A high trust score is not a security guarantee. It is based only on the data collected.</p>
     </>
   );
 }
@@ -69,10 +69,10 @@ function Missing({ detail }: { detail: AssessmentDetail }) {
       <h3>Why could the score not be calculated?</h3>
       {blockers.length ? (
         <>
-          <p>Ortak points için yeterli sayıda modül sonucu alınamadı. Eksik kalanlar:</p>
+          <p>Not enough module results were available to calculate a unified score. Missing modules:</p>
           <Blockers items={blockers} label="Missing modules" />
         </>
-      ) : <p>Ortak points henüz hesaplanmadı.</p>}
+      ) : <p>The unified score has not been calculated yet.</p>}
       <p className="trust-note">The absence of a score does not mean that the address is safe.</p>
     </>
   );
@@ -80,7 +80,7 @@ function Missing({ detail }: { detail: AssessmentDetail }) {
 
 export default function TrustExplanation({ detail }: { detail: AssessmentDetail }) {
   return (
-    <section className="trust-explanation" aria-label="Güven pointsı açıklaması">
+    <section className="trust-explanation" aria-label="Trust score explanation">
       {detail.trust.status === "calculated" ? <Calculated detail={detail} /> : <Missing detail={detail} />}
     </section>
   );
