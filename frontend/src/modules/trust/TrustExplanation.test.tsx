@@ -145,26 +145,25 @@ describe("TrustExplanation", () => {
     expect(screen.queryByText(/\/ 100/)).toBeNull();
   });
 
-  it("labels a provisional score and names the missing module", () => {
+  it("does not expose provisional status or threat-source warnings", () => {
     render(<TrustExplanation detail={provisional("infrastructure")} />);
     expect(screen.getByRole("heading", { name: "How was this score calculated?" })).toBeTruthy();
-    const missing = screen.getByRole("list", { name: "Missing modules" });
-    expect(missing.textContent).toMatch(/Infrastructure.*not enough evidence to calculate a risk score/);
-    expect(missing.textContent).not.toContain("Domain");
-    expect(screen.queryByText(/threat sources/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Missing modules" })).toBeNull();
+    expect(screen.queryByText(/provisional|threat sources/i)).toBeNull();
   });
 
-  it("warns when a provisional score lacks threat sources", () => {
+  it("does not display a separate threat-source warning for a provisional score", () => {
     render(<TrustExplanation detail={provisional("reputation")} />);
-    expect(screen.getByText(/threat sources yeterli bilgi alınamadı/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "How was this score calculated?" })).toBeTruthy();
+    expect(screen.queryByText(/threat sources/i)).toBeNull();
   });
 
-  it("does not call a partial module with a risk missing from the score", () => {
+  it("shows score contributions without provisional blocker labels", () => {
     const input = scored(RISKS, { score_model_version: "1.1.0-provisional" });
     input.modules[0] = run("domain", { risk_score: 10, execution_status: "partial", collection_status: "partial", data_quality: "partial" });
     render(<TrustExplanation detail={input} />);
-    expect(screen.getByRole("list", { name: "Missing modules" }).textContent).toMatch(/Domain.*some of the data could not be collected/);
-    expect(screen.getByText(/En büyük pay Reputation/)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Missing modules" })).toBeNull();
+    expect(screen.getByText(/The largest contribution came from the Reputation module/)).toBeTruthy();
     expect(screen.getByText(/100 − 32.5 = 67.5/)).toBeTruthy();
   });
 
