@@ -7,7 +7,7 @@ export function SharedResultView({ result }: { result: ModuleResult }) {
   return (
     <section aria-label="Unified system view">
       <p className="muted">
-        Bu görünüm, ortak Trust Engine'in tüketeceği <code>ModuleResult</code> sözleşmesini gösterir. Risk ve Güven skorları ayrı alanlardır ve birleştirilmemelidir.
+        This view displays the <code>ModuleResult</code> contract consumed by the shared Trust Engine. Risk and confidence scores are separate fields and must not be combined.
       </p>
       <dl className="facts">
         <div><dt>Module</dt><dd>{result.module}</dd></div>
