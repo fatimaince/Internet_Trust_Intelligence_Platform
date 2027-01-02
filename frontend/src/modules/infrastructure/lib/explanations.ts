@@ -11,213 +11,213 @@ export interface FindingExplanation {
 
 const EXPLANATIONS: Record<string, Omit<FindingExplanation, "riskNote">> = {
   DNS_NXDOMAIN: {
-    heading: "Alan adı DNS kayıtlarında bulunamadı",
-    meaning: "Bu sorguda alan adına karşılık gelen bir IP adresi bulunamadı. Bu nedenle sitenin sunucu altyapısı değerlendirilemedi.",
-    why: "DNS hizmeti alan adı için “kayıt bulunamadı” yanıtı verdi. Alan adı yanlış yazılmış, süresi dolmuş veya henüz etkinleşmemiş olabilir.",
-    nextStep: "Alan adının yazımını ve aktif olup olmadığını kontrol edin. Eminseniz daha sonra tekrar deneyin veya farklı bir DNS hizmetiyle doğrulayın.",
+    heading: "Domain not found in DNS records",
+    meaning: "No IP address was returned for this domain in this query, so the site's server infrastructure could not be assessed.",
+    why: "The DNS service returned “record not found” for the domain. The domain may be misspelled, expired, or not yet active.",
+    nextStep: "Check the domain spelling and whether it is active. If the details are correct, try again later or verify with another DNS service.",
     kind: "data",
   },
   DNS_NO_ADDRESSES: {
-    heading: "Alan adı için web sunucusu adresi bulunamadı",
-    meaning: "Alan adı mevcut olabilir ancak bu sorguda web bağlantısında kullanılan IPv4 veya IPv6 adresi alınamadı.",
-    why: "Alan adı A veya AAAA türünde bir IP kaydı döndürmedi. Başka DNS kayıtları bulunması mümkündür.",
-    nextStep: "Alan adının DNS ayarlarında A/AAAA kayıtlarının bulunup bulunmadığını kontrol edin. Yalnızca e-posta için kullanılan alan adlarında bu durum normal olabilir.",
+    heading: "No web server address found for the domain",
+    meaning: "The domain may exist, but this query did not return the IPv4 or IPv6 address used for web connections.",
+    why: "The domain did not return an A or AAAA IP record. Other DNS records may still exist.",
+    nextStep: "Check whether A/AAAA records exist in the domain's DNS settings. This may be normal for domains used only for email.",
     kind: "data",
   },
   DNS_RESOLUTION_ERROR: {
-    heading: "DNS sorgusu tamamlanamadı",
-    meaning: "Alan adının hangi IP adreslerine yönlendiği öğrenilemedi. Bu nedenle altyapı hakkında güvenilir bir sonuca varılamıyor.",
-    why: "DNS sunucusu yanıt vermemiş, zaman aşımı yaşanmış veya geçici bir bağlantı sorunu oluşmuş olabilir.",
-    nextStep: "Bir süre sonra yeniden deneyin. Sorun sürerse farklı bir DNS hizmetiyle kontrol edin.",
+    heading: "DNS query could not be completed",
+    meaning: "The IP addresses associated with the domain could not be determined, so a reliable infrastructure assessment cannot be made.",
+    why: "The DNS server may not have responded, the query may have timed out, or a temporary connection issue may have occurred.",
+    nextStep: "Try again after a while. If the issue persists, check with another DNS service.",
     kind: "data",
   },
   ANALYSIS_TRUNCATED: {
-    heading: "Çok sayıdaki IP adresinin tamamı incelenemedi",
-    meaning: "Alan adı beklenenden fazla IP adresi döndürdü. Sistem güvenli sınır nedeniyle yalnızca bir bölümünü analiz etti.",
-    why: "Analiz, tek bir alan adı için belirlenmiş IP inceleme sınırına ulaştı.",
-    nextStep: "Sonucu tüm altyapıyı kapsıyormuş gibi yorumlamayın. Geniş kapsamlı inceleme gerekiyorsa IP listesi ayrıca kontrol edilmelidir.",
+    heading: "Not all returned IP addresses could be inspected",
+    meaning: "The domain returned more IP addresses than expected. The system analyzed only a subset to stay within its safety limits.",
+    why: "The analysis reached the IP inspection limit defined for a single domain.",
+    nextStep: "Do not interpret the result as covering the entire infrastructure. Review the IP list separately if a broader inspection is required.",
     kind: "data",
   },
   ASN_LOOKUP_FAILED: {
-    heading: "Bazı IP adreslerinin ağ sahibi bulunamadı",
-    meaning: "IP adresleri elde edildi ancak bunların bağlı olduğu ağ kuruluşu bilgisi her adres için alınamadı.",
-    why: "IP'den ağ bilgisine yapılan sorguların bir kısmı hata verdi. Bu durum ağın kötü niyetli olduğunu göstermez.",
-    nextStep: "Eksik ağ bilgilerini daha sonra yeniden sorgulayın. Sonuçları değerlendirirken veri eksikliğini göz önünde bulundurun.",
+    heading: "Network owner not found for some IP addresses",
+    meaning: "IP addresses were retrieved, but the associated network organization could not be identified for every address.",
+    why: "Some IP-to-network lookups failed. This does not mean that the network is malicious.",
+    nextStep: "Retry the missing network lookups later. Consider the data gap when interpreting the results.",
     kind: "data",
   },
   ASN_NOT_ANNOUNCED_FOR_GLOBAL_IP: {
-    heading: "Bir IP adresi için herkese açık ağ kaydı bulunamadı",
-    meaning: "İnternete açık olması beklenen bir IP adresi için kullanılan ağ kaynağında yönlendirme kaydı bulunamadı.",
-    why: "İlgili adres için IP'yi internette hangi ağın duyurduğunu gösteren kayıt alınamadı. Yeni bir ağ, geçici kaynak gecikmesi veya özel yönlendirme bunun nedeni olabilir.",
-    nextStep: "Bu sonucu tek başına tehdit kabul etmeyin. IP adresini başka bir ağ kayıt kaynağından doğrulayın.",
+    heading: "No public network record found for an IP address",
+    meaning: "The selected network source did not contain a routing record for an IP address expected to be publicly reachable.",
+    why: "No record was returned showing which network announces the IP address on the internet. A new network, temporary source delay, or private routing may explain this.",
+    nextStep: "Do not treat this result as a threat by itself. Verify the IP address with another network registry source.",
     kind: "risk",
   },
   INCOMPLETE_ASN_METADATA: {
-    heading: "Ağ bilgileri kısmen eksik",
-    meaning: "IP adresinin bağlı olduğu ağ bulundu ancak ağ kaydındaki bazı açıklayıcı alanlar alınamadı.",
-    why: "Kullanılan kaynak bazı alanları boş döndürdü. Eksik bilgiler tahmin edilmedi.",
-    nextStep: "Eksik alanlar kritikse ağ sağlayıcısının kendi kayıtlarıyla veya ikinci bir kaynakla doğrulayın.",
+    heading: "Network information is partially missing",
+    meaning: "The network associated with the IP address was identified, but some descriptive fields in the registry record were unavailable.",
+    why: "The selected source returned some fields empty. Missing information was not guessed.",
+    nextStep: "If the missing fields are critical, verify them using the provider's own records or a second source.",
     kind: "data",
   },
   INCONSISTENT_REGISTRY_METADATA: {
-    heading: "Ağ kayıtlarında tutarsız bilgi var",
-    meaning: "Ağ kaynağındaki bazı kayıt alanları beklenen biçimde değil. Bu nedenle söz konusu alanlar değerlendirmede kullanılmadı.",
-    why: "Kayıt sistemi tanınmayan bir kayıt kurumu veya gelecekteki bir tahsis tarihi döndürdü.",
-    nextStep: "Bu alanları kesin bilgi kabul etmeyin. Kaydı başka bir kaynak üzerinden doğrulayın.",
+    heading: "Inconsistent network registry information",
+    meaning: "Some fields in the network source are not in the expected format, so they were not used in the assessment.",
+    why: "The registry returned an unrecognized registration authority or a future allocation date.",
+    nextStep: "Do not treat these fields as definitive. Verify the record through another source.",
     kind: "data",
   },
   INFRA_PROFILE: {
-    heading: "Alan adının ağ bağlantısı tanımlandı",
-    meaning: "Alan adının yönlendiği IP adresleri ve bu adresleri duyuran ağlar hakkında temel bilgiler bulundu.",
-    why: "DNS kayıtları ve ağ sahipliği bilgileri başarıyla toplandı.",
-    nextStep: "Bu bilgi altyapının nasıl barındırıldığını anlamaya yarar. Tek başına güvenli veya zararlı olduğunu göstermez.",
+    heading: "The domain's network connection was identified",
+    meaning: "Basic information was found about the IP addresses the domain resolves to and the networks announcing them.",
+    why: "DNS records and network ownership information were successfully collected.",
+    nextStep: "This information helps explain how the infrastructure is hosted. It does not indicate safety or maliciousness by itself.",
     kind: "neutral",
   },
   NO_IPV6: {
-    heading: "IPv6 bağlantı adresi bulunamadı",
-    meaning: "Alan adı için IPv4 adresi bulundu ancak IPv6 adresi bulunmadı. Bu birçok web sitesinde görülen normal bir yapılandırmadır.",
-    why: "DNS yanıtında IPv6 için kullanılan AAAA kaydı yer almıyordu.",
-    nextStep: "IPv6 desteği özellikle isteniyorsa DNS ve sunucu yapılandırmasını kontrol edin. Aksi halde bu bulgu tek başına işlem gerektirmez.",
+    heading: "No IPv6 connection address found",
+    meaning: "An IPv4 address was found for the domain, but no IPv6 address was found. This is a common configuration for many websites.",
+    why: "The DNS response did not contain an AAAA record for IPv6.",
+    nextStep: "If IPv6 support is specifically required, check the DNS and server configuration. Otherwise, this finding does not require action by itself.",
     kind: "neutral",
   },
   NO_IPV4: {
-    heading: "IPv4 bağlantı adresi bulunamadı",
-    meaning: "Alan adı için IPv6 adresi bulundu ancak IPv4 adresi bulunmadı. Bazı eski ağlar bu siteye erişemeyebilir.",
-    why: "DNS yanıtında IPv4 için kullanılan A kaydı yer almıyordu.",
-    nextStep: "Her tür ağdan erişim bekleniyorsa IPv4 desteği gerekip gerekmediğini kontrol edin. Bu bulgu tek başına zararlı faaliyet göstermez.",
+    heading: "No IPv4 connection address found",
+    meaning: "An IPv6 address was found for the domain, but no IPv4 address was found. Some older networks may not be able to reach the site.",
+    why: "The DNS response did not contain an A record for IPv4.",
+    nextStep: "If access from all network types is expected, check whether IPv4 support is required. This finding does not indicate malicious activity by itself.",
     kind: "neutral",
   },
   MULTIPLE_ASNS: {
-    heading: "Site birden fazla ağ sağlayıcısı kullanıyor",
-    meaning: "Alan adı birden fazla bağımsız ağ üzerinden hizmet veriyor. Bu, yedeklilik veya farklı bölgelerde hizmet sunmak için kullanılabilir.",
-    why: "Toplanan IP adresleri birden fazla ağ kuruluşuna ait görünüyor. CDN veya yük dengeleme kullanımı bunun yaygın nedenlerindendir.",
-    nextStep: "Beklenen birden fazla sağlayıcı kullanımıysa işlem gerekmez. Beklenmeyen bir değişiklik varsa alan adı yöneticisiyle doğrulayın.",
+    heading: "The site uses multiple network providers",
+    meaning: "The domain is served through multiple independent networks. This may be used for redundancy or to serve different regions.",
+    why: "The collected IP addresses appear to belong to multiple network organizations. CDN usage and load balancing are common reasons.",
+    nextStep: "No action is needed if multiple providers are expected. Confirm unexpected changes with the domain administrator.",
     kind: "neutral",
   },
   MULTI_ORIGIN_ASN: {
-    heading: "Bir ağ adresi birden fazla ağ tarafından duyuruluyor",
-    meaning: "Aynı ağ aralığı birden fazla ağ kuruluşuyla ilişkilendirilmiş. Bu, çoklu bağlantı veya anycast gibi meşru yöntemlerde görülebilir.",
-    why: "Ağ yönlendirme kaynağı aynı IP aralığı için birden fazla duyuru kaydetmiş.",
-    nextStep: "Hizmet sağlayıcınızın bu yapıyı kullandığı biliniyorsa genellikle işlem gerekmez. Beklenmeyen bir durumsa ağ sağlayıcısına danışın.",
+    heading: "A network address is announced by multiple networks",
+    meaning: "The same network prefix is associated with multiple network organizations. This can occur with legitimate techniques such as multihoming or anycast.",
+    why: "The network routing source recorded multiple announcements for the same IP range.",
+    nextStep: "No action is usually needed if your provider is known to use this configuration. Consult the network provider if it is unexpected.",
     kind: "neutral",
   },
   SHORT_DNS_TTL: {
-    heading: "IP adresi bilgisi kısa süre önbellekte tutuluyor",
-    meaning: "DNS kaydının yenilenme süresi kısa. Bu, adreslerin daha sık değiştirilebilmesini sağlar ve CDN veya yük dengeleme sistemlerinde yaygındır.",
-    why: "DNS kaydının TTL değeri sistemin kısa süre eşiğinin altında kaldı.",
-    nextStep: "Kısa süre tek başına risk değildir. Sık IP değişiminin beklenip beklenmediğini anlamak için geçmiş analizlerle karşılaştırın.",
+    heading: "IP address information has a short cache lifetime",
+    meaning: "The DNS record has a short refresh interval. This allows addresses to change more frequently and is common with CDNs or load-balancing systems.",
+    why: "The DNS record's TTL is below the system's short-lifetime threshold.",
+    nextStep: "A short lifetime is not a risk by itself. Compare historical scans to determine whether frequent IP changes are expected.",
     kind: "neutral",
   },
   RECENT_PREFIX_ALLOCATION: {
-    heading: "Ağ adres aralığı yakın zamanda tahsis edilmiş",
-    meaning: "IP adresinin bağlı olduğu ağ aralığı yakın tarihte tahsis edilmiş. Yeni kurulan meşru ağlarda da bu normaldir.",
-    why: "Ağ kayıtlarında görülen en yeni tahsis tarihi, sistemdeki kontrol eşiğinden daha yakın.",
-    nextStep: "Tahsis tarihini tek başına şüphe nedeni saymayın. Sağlayıcının kimliğini ve diğer bulguları birlikte değerlendirin.",
+    heading: "Network prefix was allocated recently",
+    meaning: "The network prefix associated with the IP address was allocated recently. This can also be normal for newly established legitimate networks.",
+    why: "The most recent allocation date in the registry is within the system's recent-date threshold.",
+    nextStep: "Do not treat the allocation date as suspicious by itself. Consider the provider's identity and other findings together.",
     kind: "neutral",
   },
   TRANSITION_OR_MAPPED_ADDRESS: {
-    heading: "Geçiş amaçlı bir IPv6 adresi görüldü",
-    meaning: "Bazı IPv6 adresleri IPv4 ile uyumluluk veya ağ geçişi için kullanılan özel biçimlerde.",
-    why: "IP adresi 6to4, Teredo, NAT64 veya IPv4 ile eşlenmiş IPv6 türlerinden biri olarak sınıflandırıldı.",
-    nextStep: "Eski veya özel ağ yapılandırması bekleniyorsa bu bilgi amaçlıdır. Beklenmiyorsa DNS kaydını ve ağ ayarlarını kontrol edin.",
+    heading: "A transition IPv6 address was detected",
+    meaning: "Some IPv6 addresses use special formats for IPv4 compatibility or network transition.",
+    why: "The IP address was classified as 6to4, Teredo, NAT64, or IPv4-mapped IPv6.",
+    nextStep: "This is informational if a legacy or specialized network configuration is expected. Otherwise, check the DNS record and network settings.",
     kind: "neutral",
   },
   NON_GLOBAL_IP_IN_PUBLIC_DNS: {
-    heading: "Herkese açık DNS yanıtında özel ağ adresi görüldü",
-    meaning: "İnternette doğrudan yönlendirilemeyen bir IP adresi, herkese açık DNS yanıtında yer aldı. Bu yanlış yapılandırma veya özel DNS düzeni kaynaklı olabilir.",
-    why: "DNS yanıtındaki adres özel, yerel, test veya ayrılmış adres aralıklarından birinde.",
-    nextStep: "Farklı bir DNS hizmetiyle yeniden sorgulayın. Sonuç aynıysa alan adının DNS ayarlarını kontrol edin. Bu bulgu tek başına saldırı kanıtı değildir.",
+    heading: "Private network address found in a public DNS response",
+    meaning: "An IP address that is not directly routable on the internet appeared in a public DNS response. This may be caused by a misconfiguration or a private DNS setup.",
+    why: "The address in the DNS response belongs to a private, local, test, or reserved range.",
+    nextStep: "Query another DNS service. If the result is the same, check the domain's DNS settings. This finding is not proof of an attack by itself.",
     kind: "risk",
   },
   NON_PUBLIC_ASN_ORIGIN: {
-    heading: "IP adresi genel internete ait olmayan bir ağ numarasıyla eşleşti",
-    meaning: "IP için bulunan ağ numarası genel internet yönlendirmesinde kullanılmaması beklenen bir sınıfta.",
-    why: "Ağ kaynağı özel, ayrılmış veya test amaçlı bir ağ numarası bildirdi.",
-    nextStep: "Sonucu ikinci bir BGP/ağ kaynağında doğrulayın. Doğrulanırsa ağ sağlayıcınızın yapılandırmasını inceleyin.",
+    heading: "IP address matched a non-public network number",
+    meaning: "The network number found for the IP is in a category not expected to be used for public internet routing.",
+    why: "The network source reported a private, reserved, or test network number.",
+    nextStep: "Verify the result with a second BGP or network source. If confirmed, review your network provider's configuration.",
     kind: "risk",
   },
   IP_OUTSIDE_REPORTED_PREFIX: {
-    heading: "IP adresi bildirilen ağ aralığıyla uyuşmuyor",
-    meaning: "Ağ kaynağının bildirdiği IP aralığı, sorgulanan adresi kapsamıyor. Bu veri tutarsızlığı doğrulanmalı.",
-    why: "Kaynak yanıtındaki IP aralığı ile IP adresi birbiriyle eşleşmedi.",
-    nextStep: "Bu kayda dayanarak kesin karar vermeyin. IP ve ağ aralığını ikinci bir kaynaktan kontrol edin.",
+    heading: "IP address does not match the reported network prefix",
+    meaning: "The IP range reported by the network source does not include the queried address. This data inconsistency should be verified.",
+    why: "The IP address did not match the range returned by the source.",
+    nextStep: "Do not make a definitive decision based on this record. Check the IP and network prefix with a second source.",
     kind: "risk",
   },
   NO_BASELINE: {
-    heading: "Önceki analiz olmadığı için değişim karşılaştırılamadı",
-    meaning: "Bu alan adı için elimizde karşılaştırma yapabileceğimiz eski bir analiz yok.",
-    why: "Sistem ilk kez analiz yapıyor veya önceki analiz geçmişi bulunmuyor.",
-    nextStep: "Değişimleri zaman içinde izlemek için aynı alan adını daha sonra tekrar analiz edin.",
+    heading: "Changes could not be compared because no previous scan exists",
+    meaning: "There is no previous analysis available for comparison for this domain.",
+    why: "This is the first analysis, or no previous analysis history is available.",
+    nextStep: "Analyze the same domain again later to track changes over time.",
     kind: "neutral",
   },
   DOMAIN_NO_LONGER_RESOLVES: {
-    heading: "Alan adı önceki analize göre artık IP adresine çözümlenmiyor",
-    meaning: "Önceki kontrolde IP adresi bulunan alan adı, bu kontrolde çözümlenemedi. Bu değişiklik tek başına kötü niyet göstermez.",
-    why: "DNS yanıtı önceki kayıtla karşılaştırıldığında artık IP adresi döndürmedi.",
-    nextStep: "Alan adının hâlâ aktif olduğunu ve DNS hizmetinde kesinti bulunmadığını kontrol edin. Bir süre sonra tekrar deneyin.",
+    heading: "The domain no longer resolves to an IP address",
+    meaning: "A domain that returned an IP address in the previous check could not be resolved in this check. This change does not indicate malicious intent by itself.",
+    why: "The DNS response no longer returns an IP address compared with the previous record.",
+    nextStep: "Check whether the domain is still active and whether the DNS service is experiencing an outage. Try again later.",
     kind: "neutral",
   },
   ASN_SET_REPLACED: {
-    heading: "Ağ sağlayıcısı önceki analize göre tamamen değişmiş",
-    meaning: "Alan adının IP adreslerini duyuran ağ kuruluşları önceki kontrolden farklı. Bu, hosting veya CDN değişikliğinden kaynaklanabilir.",
-    why: "Şimdiki ağ kayıtları ile önceki analizdeki ağ kayıtları arasında ortak ağ numarası bulunmadı.",
-    nextStep: "Planlı bir taşıma veya CDN değişikliği yapıldıysa beklenen olabilir. Değişiklik beklenmiyorsa alan adı yöneticisiyle doğrulayın.",
+    heading: "The network provider has changed completely since the previous scan",
+    meaning: "The organizations announcing the domain's IP addresses differ from the previous check. This may be due to a hosting or CDN change.",
+    why: "No shared network number was found between the current and previous network records.",
+    nextStep: "This may be expected after a planned migration or CDN change. If it was unexpected, confirm it with the domain administrator.",
     kind: "risk",
   },
   ASN_SET_CHANGED: {
-    heading: "Kullanılan ağ sağlayıcılarının bir kısmı değişmiş",
-    meaning: "Önceki analize kıyasla yeni ağ sağlayıcıları eklenmiş veya bazıları kaldırılmış.",
-    why: "Aynı alan adının ağ kayıtlarında zaman içinde kısmi değişiklik görüldü. Yedeklilik veya sağlayıcı geçişi buna neden olabilir.",
-    nextStep: "Beklenen CDN/hosting değişikliği olup olmadığını kontrol edin. Değişiklik beklenmiyorsa yeniden analiz edin.",
+    heading: "Some network providers have changed",
+    meaning: "Some network providers have been added or removed compared with the previous analysis.",
+    why: "Partial changes were observed in this domain's network records over time. Redundancy or a provider migration may explain them.",
+    nextStep: "Check whether a CDN or hosting change was expected. Run another analysis if the change was unexpected.",
     kind: "neutral",
   },
   IP_ASN_MAPPING_CHANGED: {
-    heading: "Aynı IP adresinin ağ sahibi bilgisi değişmiş",
-    meaning: "Aynı IP adresi önceki analizde farklı bir ağ kuruluşuyla eşleşirken şimdi başka bir kuruluşla eşleşiyor.",
-    why: "Ağ yönlendirme kayıtları iki analiz arasında farklı sonuç verdi. Kaynak güncellemesi veya yönlendirme değişikliği etkili olabilir.",
-    nextStep: "Değişikliği başka bir BGP kaynağından doğrulayın. Tek bir kaynağın değişmesi kesin saldırı kanıtı değildir.",
+    heading: "The network owner information for the same IP address has changed",
+    meaning: "The same IP address matched a different network organization in this analysis than in the previous one.",
+    why: "Network routing records returned different results between the two analyses. A source update or routing change may be responsible.",
+    nextStep: "Verify the change with another BGP source. A change in a single source is not proof of an attack.",
     kind: "risk",
   },
   IP_ROTATION_SAME_NETWORK: {
-    heading: "Sunucu IP adresi değişmiş ancak ağ aynı kalmış",
-    meaning: "Alan adı farklı IP adresleri kullanmaya başlamış ancak adresler aynı ağ kuruluşu içinde kalmış.",
-    why: "Önceki ve güncel IP listeleri farklı, fakat ağ sağlayıcısı bilgileri büyük ölçüde aynı.",
-    nextStep: "CDN, yük dengeleme veya sunucu yenilemesi bekleniyorsa bu normal olabilir. Beklenmeyen değişiklikleri alan adı yöneticisiyle doğrulayın.",
+    heading: "The server IP address changed, but the network stayed the same",
+    meaning: "The domain has started using different IP addresses, but they remain within the same network organization.",
+    why: "The previous and current IP lists differ, but the network provider information is largely unchanged.",
+    nextStep: "This may be normal if a CDN, load-balancing, or server refresh was expected. Confirm unexpected changes with the domain administrator.",
     kind: "neutral",
   },
   IP_COUNT_CHANGE_LARGE: {
-    heading: "Alan adının IP adresi sayısı belirgin biçimde değişmiş",
-    meaning: "Önceki kontrole göre alan adının döndürdüğü IP adresi sayısı önemli ölçüde artmış veya azalmış.",
-    why: "İki analizde elde edilen IP adreslerinin sayısı arasındaki fark belirlenen eşiği aştı.",
-    nextStep: "CDN veya yük dengeleme ayarlarının değişip değişmediğini kontrol edin. Tek başına risk göstergesi değildir.",
+    heading: "The number of IP addresses for the domain has changed significantly",
+    meaning: "The number of IP addresses returned by the domain has increased or decreased significantly since the previous check.",
+    why: "The difference between the IP address counts in the two analyses exceeded the defined threshold.",
+    nextStep: "Check whether CDN or load-balancing settings have changed. This is not a risk indicator by itself.",
     kind: "neutral",
   },
   IP_FAMILY_CHANGED: {
-    heading: "IPv4 veya IPv6 desteği değişmiş",
-    meaning: "Alan adının IPv4 veya IPv6 adreslerinden biri önceki analizden farklı olarak eklenmiş ya da kaybolmuş.",
-    why: "İki analiz arasındaki A ve AAAA DNS kayıtları farklı.",
-    nextStep: "DNS değişikliği planlıysa işlem gerekmez. Erişim sorunu yaşanıyorsa ilgili DNS kayıtlarını kontrol edin.",
+    heading: "IPv4 or IPv6 support has changed",
+    meaning: "An IPv4 or IPv6 address has appeared or disappeared compared with the previous analysis.",
+    why: "The A and AAAA DNS records differ between the two analyses.",
+    nextStep: "No action is needed if the DNS change was planned. Check the relevant DNS records if access problems occur.",
     kind: "neutral",
   },
   TTL_SHARPLY_REDUCED: {
-    heading: "DNS adres bilgisinin yenilenme süresi belirgin biçimde kısalmış",
-    meaning: "DNS kayıtları daha sık yenilenecek şekilde ayarlanmış. Bu, trafik yönetimi veya altyapı geçişi için yapılabilir.",
-    why: "Şimdiki TTL değeri önceki analizdeki değerden belirgin biçimde düşük.",
-    nextStep: "Planlı bir DNS/CDN değişikliği varsa beklenen olabilir. Değişiklik bilinmiyorsa alan adı yöneticisiyle kontrol edin.",
+    heading: "DNS address refresh interval has shortened significantly",
+    meaning: "DNS records are configured to refresh more frequently. This may be done for traffic management or an infrastructure migration.",
+    why: "The current TTL value is significantly lower than in the previous analysis.",
+    nextStep: "This may be expected if a DNS or CDN change was planned. Check with the domain administrator if the change is unfamiliar.",
     kind: "neutral",
   },
   NON_GLOBAL_IP_NEWLY_APPEARED: {
-    heading: "Özel ağ adresi DNS yanıtında yeni ortaya çıktı",
-    meaning: "Önceki analizde bulunmayan, genel internette yönlendirilemeyen bir IP adresi bu kez herkese açık DNS yanıtında görüldü.",
-    why: "Güncel DNS kayıtları arasında özel veya ayrılmış adres aralığına düşen yeni bir adres var.",
-    nextStep: "Farklı DNS hizmetiyle yeniden kontrol edin. Sonuç değişmiyorsa DNS yapılandırmasının yanlışlıkla iç ağ adresi yayınlamadığını doğrulayın.",
+    heading: "A private network address has newly appeared in the DNS response",
+    meaning: "An IP address not routable on the public internet appeared in the public DNS response, although it was not present in the previous analysis.",
+    why: "A new address in the current DNS records belongs to a private or reserved range.",
+    nextStep: "Check again with another DNS service. If the result persists, verify that the DNS configuration is not accidentally publishing an internal network address.",
     kind: "risk",
   },
   FAST_FLUX_LIKE_PATTERN: {
-    heading: "IP adresleri sık değişen bir örüntü gösteriyor",
-    meaning: "Alan adı kısa aralıklarla farklı IP adresleri kullanmış. Bu bazı zararlı ağlarda görülebilir ancak CDN veya yük dengeleme sistemleri de benzer davranabilir.",
-    why: "Zaman içindeki IP ve DNS değişimleri hızlı adres döngüsüne benzeyen bir örüntü oluşturdu.",
-    nextStep: "Bu bulguyu tek başına zararlı site kararı olarak kullanmayın. Alan adı yaşı, içerik ve bağımsız tehdit kaynaklarıyla birlikte inceleyin.",
+    heading: "IP addresses show a frequently changing pattern",
+    meaning: "The domain has used different IP addresses over short intervals. This can occur in some malicious networks, but CDNs and load-balancing systems can behave similarly.",
+    why: "IP and DNS changes over time formed a pattern resembling rapid address rotation.",
+    nextStep: "Do not use this finding alone to classify a site as malicious. Review it alongside the domain's age, content, and independent threat sources.",
     kind: "risk",
   },
 };
@@ -230,20 +230,20 @@ export function explainFinding(finding: FindingView): FindingExplanation {
       ? "risk"
       : "neutral";
   const fallback: Omit<FindingExplanation, "riskNote"> = {
-    heading: finding.title || "Altyapı bulgusu",
+    heading: finding.title || "Infrastructure finding",
     meaning: finding.category === "data_quality"
-      ? "Bu kayıt veri toplama veya veri bütünlüğüyle ilgilidir. Tek başına sitenin riskli olduğunu göstermez."
+      ? "This record relates to data collection or data integrity. It does not indicate that the site is risky by itself."
       : finding.category === "characteristic"
-        ? "Bu kayıt sitenin ağ altyapısının nasıl çalıştığını anlatır; tek başına tehdit anlamına gelmez."
-        : "Bu kayıt kontrol sırasında görülen ve gerekirse doğrulanması gereken bir işarettir.",
+        ? "This record describes how the site's network infrastructure works; it does not indicate a threat by itself."
+        : "This record is an indicator observed during the check and may need verification.",
     why: finding.rationale,
-    nextStep: "Bu bulguyu diğer sonuçlarla birlikte değerlendirin. Gerekirse teknik ayrıntıyı ve dayanak kayıtlarını inceleyin.",
+    nextStep: "Consider this finding alongside the other results. Review the technical details and supporting records if needed.",
     kind: fallbackKind,
   };
   const result = mapped ?? fallback;
   const riskNote = result.kind === "risk" && finding.severity !== "info"
-    ? "Bu bulgu risk puanına katkı yapabilir; tek başına sitenin zararlı olduğunu kanıtlamaz."
-    : "Bu bulgu bilgilendirme veya veri kalitesi amaçlıdır; tek başına risk puanını artırmaz.";
+    ? "This finding may contribute to the risk score; it does not prove that the site is malicious by itself."
+    : "This finding is informational or relates to data quality; it does not increase the risk score by itself.";
   return { ...result, riskNote };
 }
 
@@ -264,23 +264,23 @@ export function getAssessmentSummary(analysis: AnalysisView, findings: FindingVi
 
   if (analysis.status === "failed") {
     return {
-      headline: "Analiz tamamlanamadı",
-      message: analysis.error_message || "Analiz sırasında hata oluştu. Bu nedenle elde edilen veriler eksik olabilir.",
-      nextStep: "Alan adını kontrol edin ve tekrar deneyin. Sorun sürerse sistem yöneticisine başvurun.",
+      headline: "Analysis could not be completed",
+      message: analysis.error_message || "An error occurred during the analysis, so the retrieved data may be incomplete.",
+      nextStep: "Check the domain and try again. Contact the system administrator if the issue persists.",
       tone: "caution",
       riskFindingCount,
-      confidenceText: "Analiz tamamlanmadığı için sonuca temkinli yaklaşın.",
+      confidenceText: "Interpret the result cautiously because the analysis was not completed.",
     };
   }
 
   if (analysis.risk.score === null || analysis.risk.score === undefined) {
     return {
-      headline: "Bu alan adı için yeterli altyapı verisi alınamadı",
-      message: "IP adresi bilgisi elde edilemediği için risk puanı hesaplanmadı. Puanın olmaması sitenin güvenli veya zararlı olduğu anlamına gelmez.",
-      nextStep: "Alan adının doğru yazıldığını ve aktif olduğunu kontrol edin. Daha sonra tekrar analiz edin.",
+      headline: "Insufficient infrastructure data was retrieved for this domain",
+      message: "No risk score was calculated because IP address information was unavailable. The absence of a score does not mean that the site is safe or malicious.",
+      nextStep: "Check that the domain is spelled correctly and is active. Run the analysis again later.",
       tone: "neutral",
       riskFindingCount,
-      confidenceText: "Yeterli veri bulunmadığı için bu değerlendirmeye güven düzeyi verilemiyor.",
+      confidenceText: "A confidence level cannot be assigned to this assessment because there is not enough data.",
     };
   }
 
@@ -290,30 +290,30 @@ export function getAssessmentSummary(analysis: AnalysisView, findings: FindingVi
   let tone: AssessmentSummary["tone"];
 
   if (analysis.risk.score === 0) {
-    headline = "Bu taramada puanlanan bir risk işareti bulunmadı";
-    message = "İncelenen DNS, IP ve ağ kayıtlarında risk puanı oluşturan bir işaret tespit edilmedi. Bu olumlu bir sonuçtur; ancak sitenin tüm güvenlik yönlerinin kontrol edildiği veya tamamen güvenli olduğu anlamına gelmez.";
-    nextStep = "Sonucu altyapı kontrolü olarak değerlendirin. Sitenin içeriği, yazılımı ve dosyaları bu analiz kapsamında incelenmez.";
+    headline = "No risk-scoring indicators were found in this scan";
+    message = "No risk-scoring indicators were detected in the inspected DNS, IP, and network records. This is a positive result, but it does not mean that every security aspect of the site was checked or that it is completely safe.";
+    nextStep = "Treat this result as an infrastructure check. The site's content, software, and files are not inspected by this analysis.";
     tone = "positive";
   } else {
-    headline = "Altyapıda doğrulanması gereken risk işaretleri bulundu";
-    message = "Risk puanı, bu analizde görülen işaretlerin önem derecesine göre hesaplanır. Bu puan sitenin zararlı olma olasılığı değildir ve tek başına kesin hüküm vermez.";
-    nextStep = "Önce aşağıdaki risk işaretlerini ve dayanaklarını inceleyin. Beklenmeyen değişiklikleri alan adı veya ağ sağlayıcısıyla doğrulayın.";
+    headline = "Infrastructure risk indicators require verification";
+    message = "The risk score is calculated based on the severity of indicators found in this analysis. It is not the probability that the site is malicious and is not conclusive on its own.";
+    nextStep = "First review the risk indicators and their supporting evidence below. Confirm unexpected changes with the domain or network provider.";
     tone = "caution";
   }
 
   if (analysis.risk.assessment_status === "partial") {
-    message += " Bazı ağ bilgileri alınamadığı için değerlendirme kısmi; eksik veri risk puanını artırmaz, sonucun güvenilirliğini azaltır.";
+    message += " The assessment is partial because some network information was unavailable. Missing data does not increase the risk score; it reduces confidence in the result.";
   }
 
-  let confidenceText = "Bu puan sitenin güvenliğini değil, analizin dayandığı verinin yeterliliğini anlatır.";
+  let confidenceText = "This score describes the sufficiency of the data supporting the analysis, not the site's safety.";
   if (analysis.confidence.score === null || analysis.confidence.score === undefined) {
-    confidenceText = "Veri güvenilirliği ayrıca hesaplanamadı.";
+    confidenceText = "Data confidence could not be calculated separately.";
   } else if (analysis.confidence.score < 40) {
-    confidenceText = "Veri kapsamı sınırlı. Bu sonuca dayanarak kesin karar vermeyin; eksik kayıtları doğrulamak gerekir.";
+    confidenceText = "Data coverage is limited. Do not make a definitive decision based on this result; missing records should be verified.";
   } else if (analysis.confidence.score < 70) {
-    confidenceText = "Verinin bir bölümü mevcut ancak bazı alanlar eksik veya karşılaştırma sınırlı. Sonucu başka bilgilerle birlikte değerlendirin.";
+    confidenceText = "Some data is available, but certain fields are missing or comparisons are limited. Consider the result alongside other information.";
   } else {
-    confidenceText = "Toplanan veriler bu analiz için büyük ölçüde yeterli görünüyor. Yine de bu, sitenin tüm güvenlik yönlerinin doğrulandığı anlamına gelmez.";
+    confidenceText = "The collected data appears largely sufficient for this analysis. However, this does not mean that every security aspect of the site has been verified.";
   }
 
   return { headline, message, nextStep, tone, riskFindingCount, confidenceText };
@@ -321,11 +321,11 @@ export function getAssessmentSummary(analysis: AnalysisView, findings: FindingVi
 
 export function plainCategoryLabel(category: string | null): string {
   switch (category) {
-    case "data_quality": return "Veri toplama bilgisi";
-    case "characteristic": return "Altyapı özelliği";
-    case "indicator": return "Doğrulanması gereken işaret";
-    case "anomaly": return "Zaman içindeki değişim";
-    default: return "Diğer bulgu";
+    case "data_quality": return "Data collection information";
+    case "characteristic": return "Infrastructure characteristic";
+    case "indicator": return "Indicator to verify";
+    case "anomaly": return "Change over time";
+    default: return "Other finding";
   }
 }
 
