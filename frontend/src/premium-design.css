@@ -130,7 +130,7 @@
 @media(prefers-reduced-motion:reduce){.iti-shell *,.iti-shell *::before,.iti-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* Living cyber-intelligence layer: visual only, no data or behavior changes. */
-.iti-shell{position:relative;isolation:isolate;overflow:hidden;background-color:var(--iti-bg,#080d19)}
+.iti-shell{position:relative;isolation:isolate;background-color:var(--iti-bg,#080d19)}
 .cyber-atmosphere{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.64;background:radial-gradient(ellipse at 16% 18%,rgba(24,189,197,.105),transparent 29%),radial-gradient(ellipse at 82% 72%,rgba(115,93,224,.11),transparent 32%),radial-gradient(ellipse at 56% 42%,rgba(42,119,190,.075),transparent 40%)}
 .cyber-atmosphere::before{content:"";position:absolute;inset:-12%;opacity:.31;background-image:radial-gradient(circle,rgba(106,232,228,.8) 0 1px,transparent 1.7px),linear-gradient(32deg,transparent 49.7%,rgba(81,202,220,.12) 50%,transparent 50.3%),linear-gradient(148deg,transparent 49.7%,rgba(105,133,255,.10) 50%,transparent 50.3%);background-size:118px 118px,260px 190px,310px 230px;background-position:0 0,0 0,80px 30px;mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);animation:iti-grid-drift 38s linear infinite}
 .cyber-network{position:absolute;inset:0;width:100%;height:100%;opacity:.43;overflow:visible}
@@ -143,7 +143,7 @@
 .cyber-rings circle{fill:none;stroke:rgba(97,230,223,.55);stroke-width:1;stroke-dasharray:3 5;transform-box:fill-box;transform-origin:center;animation:iti-ring-pulse 7s ease-out infinite}
 .cyber-rings circle:nth-child(2n){animation-delay:-3.5s}
 .cyber-scanline{position:absolute;left:-12%;right:-12%;top:-18%;height:1px;opacity:.65;background:linear-gradient(90deg,transparent,rgba(93,237,225,.7) 25%,rgba(125,155,255,.55) 70%,transparent);box-shadow:0 0 18px 2px rgba(72,220,221,.16);animation:iti-scan-sweep 17s linear infinite}
-.iti-sidebar,.iti-main,.history-rail{position:relative;z-index:1}
+.iti-sidebar,.history-rail{z-index:1}.iti-main{position:relative;z-index:1}
 .iti-sidebar{backdrop-filter:blur(18px) saturate(128%);-webkit-backdrop-filter:blur(18px) saturate(128%)}
 .iti-main{background:transparent;overflow:visible}
 .iti-main::before{display:block;content:"";position:absolute;z-index:-1;pointer-events:none;inset:-18% -20% auto;height:78%;opacity:.65;background:radial-gradient(ellipse at 23% 18%,rgba(65,214,218,.105),transparent 35%),radial-gradient(ellipse at 76% 28%,rgba(132,104,238,.105),transparent 38%),radial-gradient(ellipse at 53% 72%,rgba(62,132,221,.07),transparent 42%);filter:blur(36px);background-size:150% 150%;animation:iti-aurora-drift 24s ease-in-out infinite alternate}
@@ -196,3 +196,21 @@
 @keyframes iti-status-glow{0%,100%{box-shadow:0 0 0 rgba(92,224,178,0)}50%{box-shadow:0 0 18px rgba(92,224,178,.10)}}
 @keyframes iti-bar-flow{0%,100%{filter:brightness(.86) saturate(.9)}50%{filter:brightness(1.28) saturate(1.2)}}
 @media(prefers-reduced-motion:reduce){.cyber-atmosphere,.cyber-atmosphere *, .iti-shell :is(.iti-brand-mark,.user-orbit,.iti-nav button,.connection-dot,.status-pulse,.visual-live-dot,.topbar-secure>span,.nav-live,.hero-intelligence,.hero-visual,.score-panel,.risk-visual,.interpretation-panel,.finding-totals,.domain-hero,.domain-capability-card,.domain-report-panel,.domain-report-record,.behavior-panel,.behavior-metric,.rep-metric,.shared-assessment-form,.shared-result,.shared-history,.shared-module,.trust-explanation,.infrastructure-workspace .card,.infrastructure-workspace .panel,.infrastructure-workspace .metric){animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Live telemetry details inside the existing dashboard visuals. */
+.iti-shell[data-theme="light"] .cyber-atmosphere{opacity:.22}
+.iti-shell[data-theme="light"] .cyber-links path{opacity:.22}
+.iti-main .processing-panel{animation:iti-panel-breathe 6s ease-in-out infinite}
+.iti-main .score-overview>*{animation:iti-panel-breathe 8s ease-in-out infinite}
+.iti-main .score-overview>*:nth-child(2n){animation-delay:-4s}
+.iti-main .chart-line{stroke-dasharray:8 7;animation:iti-chart-trace 8s linear infinite}
+.iti-main .chart-point{transform-box:fill-box;transform-origin:center;animation:iti-node-pulse 3.2s ease-in-out infinite}
+.iti-main .chart-point:nth-of-type(2n){animation-delay:-1.6s}
+.iti-main .search-input-wrap{transition:box-shadow .3s ease,border-color .3s ease}
+.iti-main .search-input-wrap:focus-within{box-shadow:0 0 0 3px rgba(98,230,223,.08),0 0 28px rgba(72,204,219,.16)}
+.iti-main .kicker-line{position:relative;overflow:hidden}
+.iti-main .kicker-line::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(120,248,234,.95),transparent);transform:translateX(-110%);animation:iti-kicker-signal 3.6s ease-in-out infinite}
+.iti-main .domain-hero-visual,.iti-main .hero-visual{filter:drop-shadow(0 0 24px rgba(64,190,215,.08))}
+.iti-main :is(.domain-hero-visual,.hero-visual) svg{overflow:visible}
+@keyframes iti-chart-trace{to{stroke-dashoffset:-180}}
+@keyframes iti-kicker-signal{0%,20%{transform:translateX(-110%)}75%,100%{transform:translateX(110%)}}
