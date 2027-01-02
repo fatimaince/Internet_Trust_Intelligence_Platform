@@ -50,14 +50,14 @@ export function RiskSummary({ result }: { result: BehaviorReport }) {
       <div>
         <div className="behavior-overline">MEASUREMENT CONFIDENCE</div>
         {result.confidence_score == null ? (
-          <p>{result.snapshot && !checks ? "Bu kayıtta güven pointsı yok." : "There are not enough HTTP observations to calculate a score."}</p>
+          <p>{result.snapshot && !checks ? "No confidence score is available for this record." : "There are not enough HTTP observations to calculate a score."}</p>
         ) : (
           <>
             <strong className="behavior-score">{result.confidence_score} <small>/ 100</small></strong>
-            <p>Veri kapsamını gösterir. Kontrol edilen bir başlığın bulunmaması bu pointsı düşürmez.</p>
+            <p>This reflects data coverage. The absence of a checked header does not lower this score.</p>
             {checks && <details className="behavior-technical">
               <summary>{keys.filter(key => checks[key]).length} / {keys.length} checks completed</summary>
-              {keys.map(key => <p key={key}>{checkLabels[key]} · {checks[key] ? "Tamam" : "Eksik"}</p>)}
+              {keys.map(key => <p key={key}>{checkLabels[key]} · {checks[key] ? "Complete" : "Missing"}</p>)}
             </details>}
           </>
         )}
