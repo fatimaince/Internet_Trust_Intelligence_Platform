@@ -479,3 +479,36 @@ def test_duplicate_with_equal_score_keeps_previous_finding():
         "Tekrarlanan bulgu kodu" in note
         for note in result.notes
     )
+
+
+# ---------------------------------------------------------
+# HIGH RISK DOMAIN SCENARIO
+# ---------------------------------------------------------
+
+def test_multiple_serious_findings_produce_critical_risk():
+    result = calculate_domain_risk([
+        make_finding(
+            "SSL_CERTIFICATE_EXPIRED",
+            100,
+            "critical",
+        ),
+        make_finding(
+            "DOMAIN_RECENTLY_REGISTERED",
+            25,
+            "high",
+        ),
+        make_finding(
+            "DNSSEC_DISABLED",
+            20,
+            "medium",
+        ),
+        make_finding(
+            "DNS_NO_NAMESERVERS",
+            25,
+            "high",
+        ),
+    ])
+
+    assert result.score >= 75
+    assert result.level == "critical"
+    assert result.assessment_status == "assessed"
