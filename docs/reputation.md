@@ -107,8 +107,8 @@ Karşılaştırma durumları [api.md](api.md) içinde açıklanır.
 
 ## Ortak puana etkisi
 Trust Engine, Reputation'ı diğer modüllerle eşit (0,25) ağırlıkla kullanır. Toplama kısmi ise veya risk
-boşsa, en az üç modülün riski bulunduğunda geçici skor üretilir. Reputation riski boşsa arayüz, puanın
-olduğundan iyi görünebileceğini belirtir. Ayrıntı: [assessment-contract.md](assessment-contract.md).
+boşsa, en az üç modülün riski bulunduğunda geçici skor üretilir. Reputation riski 60 veya
+üstündeyse ortak risk onun altına düşmez. Ayrıntı: [assessment-contract.md](assessment-contract.md).
 
 ## Test
 Proje kökünden: `python -m pytest tests/ -k reputation`
