@@ -36,32 +36,32 @@ export function ScoreCard({ analysis }: { analysis: AnalysisView }) {
   const confidence = describeConfidence(analysis.confidence, analysis.status);
 
   const riskExplanation = analysis.risk.score === null
-    ? "IP adresi bilgisi alınamadığı için sistem risk puanı hesaplayamadı."
+    ? "The system could not calculate a risk score because no IP address information was available."
     : analysis.risk.score === 0
-      ? "Bu analizde risk puanı oluşturan bir işaret bulunmadı. Bu, sitenin bütün yönleriyle güvenli olduğunun kanıtı değildir."
-      : "Bu puan, bulunan ağ işaretlerinin belirlenen kurallara göre ağırlıklandırılmasıyla oluşur. Sitenin zararlı olma olasılığı yüzdesi değildir.";
+      ? "No indicators contributing to the risk score were found in this analysis. This does not prove that the site is safe in every respect."
+      : "This score is calculated by weighting the detected network indicators according to defined rules. It is not the probability that the site is malicious.";
 
   const confidenceExplanation = analysis.confidence.score === null
-    ? "Verinin ne kadar eksiksiz olduğu hesaplanamadı."
+    ? "Data completeness could not be calculated."
     : analysis.confidence.score < 40
-      ? "Toplanan bilgi sınırlı. Sonucu kesin kabul etmeyin; eksik verileri doğrulamak gerekir."
+      ? "The collected information is limited. Do not treat the result as definitive; missing data should be verified."
       : analysis.confidence.score < 70
-        ? "Bazı bilgiler mevcut ancak eksikler var. Sonucu başka kaynaklarla birlikte değerlendirin."
-        : "Toplanan bilgiler bu analiz için büyük ölçüde yeterli. Bu puan sitenin güvenliğini değil, verinin yeterliliğini anlatır.";
+        ? "Some information is available, but gaps remain. Consider the result alongside other sources."
+        : "The collected information is largely sufficient for this analysis. This score describes data sufficiency, not website safety.";
 
   return (
-    <section className="scores friendly-scores" aria-label="Analiz puanları">
+    <section className="scores friendly-scores" aria-label="Analysis scores">
       <ScorePanel
         description={risk}
-        title="1 · Altyapı risk puanı"
+        title="1 · Infrastructure risk score"
         plainExplanation={riskExplanation}
-        footnote="Yüksek puan, daha fazla veya daha önemli risk işareti bulunduğunu ifade eder. Tek başına kesin hüküm değildir."
+        footnote="A higher score indicates more or more significant risk indicators. It is not conclusive on its own."
       />
       <ScorePanel
         description={confidence}
-        title="2 · Verinin güvenilirliği"
+        title="2 · Data confidence"
         plainExplanation={confidenceExplanation}
-        footnote="Bu puan, analizdeki verinin kapsamını ve tutarlılığını anlatır. Risk puanından farklıdır."
+        footnote="This score describes the coverage and consistency of the analysis data. It is different from the risk score."
       />
     </section>
   );

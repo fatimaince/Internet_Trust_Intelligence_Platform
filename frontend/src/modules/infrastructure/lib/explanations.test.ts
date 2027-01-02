@@ -18,11 +18,11 @@ function finding(overrides: Partial<FindingView> = {}): FindingView {
   return {
     id: "finding-1",
     code: "NO_IPV6",
-    title: "IPv6 kaydı yok",
+    title: "No IPv6 record found",
     category: "characteristic",
     severity: "info",
     is_anomaly: false,
-    rationale: "Yalnızca IPv4 kaydı var.",
+    rationale: "Only an IPv4 record is available.",
     entity: "example.com",
     affected: [],
     basis: [],
@@ -36,19 +36,19 @@ describe("plain-language Infrastructure explanations", () => {
     const result = explainFinding(finding());
     expect(result.heading).toContain("IPv6");
     expect(result.kind).toBe("neutral");
-    expect(result.riskNote).toMatch(/risk puanını artırmaz/i);
-    expect(result.nextStep).toMatch(/tek başına işlem gerektirmez/i);
+    expect(result.riskNote).toMatch(/does not increase the risk score/i);
+    expect(result.nextStep).toMatch(/does not require action by itself/i);
   });
 
   it("explains a data collection issue as missing information, not as safety or danger", () => {
     const result = explainFinding(finding({
       code: "DNS_NXDOMAIN",
-      title: "Alan adı DNS'te bulunamadı",
+      title: "Domain not found in DNS",
       category: "data_quality",
     }));
     expect(result.kind).toBe("data");
-    expect(result.meaning).toMatch(/değerlendirilemedi/i);
-    expect(result.riskNote).toMatch(/risk puanını artırmaz/i);
+    expect(result.meaning).toMatch(/could not be assessed/i);
+    expect(result.riskNote).toMatch(/does not increase the risk score/i);
   });
 
   it("marks a network inconsistency as something to verify without claiming maliciousness", () => {
@@ -58,14 +58,14 @@ describe("plain-language Infrastructure explanations", () => {
       severity: "low",
     }));
     expect(result.kind).toBe("risk");
-    expect(result.nextStep).toMatch(/farklı bir DNS/i);
-    expect(result.riskNote).toMatch(/kanıtlamaz/i);
+    expect(result.nextStep).toMatch(/another DNS service/i);
+    expect(result.riskNote).toMatch(/not proof/i);
   });
 
   it("does not describe a zero risk score as proof that a site is safe", () => {
     const result = getAssessmentSummary(analysis(), []);
-    expect(result.headline).toMatch(/puanlanan bir risk işareti bulunmadı/i);
-    expect(result.message).toMatch(/tamamen güvenli/i);
+    expect(result.headline).toMatch(/No risk-scoring indicators were found in this scan/i);
+    expect(result.message).toMatch(/completely safe/i);
     expect(result.tone).toBe("positive");
   });
 
@@ -74,8 +74,8 @@ describe("plain-language Infrastructure explanations", () => {
       risk: { score: null, level: "not_assessed", assessment_status: "not_assessable" },
       confidence: { score: 20, level: "low" },
     }), []);
-    expect(result.headline).toMatch(/yeterli altyapı verisi alınamadı/i);
-    expect(result.message).toMatch(/puanı hesaplanmadı/i);
+    expect(result.headline).toMatch(/Insufficient infrastructure data was retrieved for this domain/i);
+    expect(result.message).toMatch(/No risk score was calculated/i);
     expect(result.tone).toBe("neutral");
   });
 
@@ -84,8 +84,8 @@ describe("plain-language Infrastructure explanations", () => {
       risk: { score: 0, level: "low", assessment_status: "partial" },
       confidence: { score: 35, level: "low" },
     }), []);
-    expect(result.message).toMatch(/değerlendirme kısmi/i);
-    expect(result.message).toMatch(/eksik veri risk puanını artırmaz/i);
-    expect(result.confidenceText).toMatch(/veri kapsamı sınırlı/i);
+    expect(result.message).toMatch(/The assessment is partial/i);
+    expect(result.message).toMatch(/Missing data does not increase the risk score/i);
+    expect(result.confidenceText).toMatch(/Data coverage is limited/i);
   });
 });

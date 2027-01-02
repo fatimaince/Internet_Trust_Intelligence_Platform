@@ -1,4 +1,4 @@
-// Backend (docs/api.md) yanıt şemalarıyla uyumlu tipler.
+// Types aligned with the backend response schemas in docs/api.md.
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
 export type Category = "data_quality" | "characteristic" | "indicator" | "anomaly";
 export type AnalysisStatus = "pending" | "running" | "completed" | "failed";
@@ -6,7 +6,7 @@ export type AssessmentStatus = "assessed" | "partial" | "not_assessable";
 export type EvidenceSource = "dns" | "team_cymru_dns" | "analysis_history";
 
 export interface RiskView {
-  score: number | null; // null = değerlendirilemedi/hazır değil ("güvenli" DEĞİL)
+  score: number | null; // null = not assessable or not ready (NOT "safe")
   level: string | null;
   assessment_status: AssessmentStatus | null;
 }
@@ -114,7 +114,7 @@ export interface NetworkAsn {
   org_name: string | null;
   bgp_prefix: string | null;
   registry: string | null;
-  registry_country_code: string | null; // registry kaydı; IP'nin fiziksel konumu DEĞİL
+  registry_country_code: string | null; // registry location; NOT the physical location of the IP
   allocated_on: string | null;
   missing_fields: string[];
   flags: string[];

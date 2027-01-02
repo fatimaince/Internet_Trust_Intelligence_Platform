@@ -33,7 +33,7 @@ const row: CSSProperties = {
   fontSize: 13,
 };
 
-// ISO tarihleri "9 Oct 2028" biçiminde gösterir.
+// Formats ISO dates as "9 Oct 2028".
 function formatDate(value: unknown): string {
   const date = new Date(String(value));
   return value && !Number.isNaN(date.getTime())
@@ -66,7 +66,7 @@ function Rows({ items }: { items: [string, ReactNode][] }) {
 }
 
 export default function CollectedData({ data }: { data?: unknown }) {
-  // Bu alan eklenmeden önce yapılan analizlerde veri yoktur.
+  // Analyses performed before this field was added do not contain this data.
   if (!data) return null;
 
   const { rdap = {}, tls = {}, dns = {}, certificates = [] } = data as Collected;

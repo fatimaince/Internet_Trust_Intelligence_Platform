@@ -27,23 +27,23 @@ function detail(modules = MODULES.map(name => run(name)), id = "a-1"): Assessmen
 }
 
 const finding = (code: string, severity: string, title = code) =>
-  ({ id: "f-" + code, code, title, severity, rationale: "Gerekçe " + code, is_anomaly: false });
+  ({ id: "f-" + code, code, title, severity, rationale: "Rationale " + code, is_anomaly: false });
 const evidence = (code: string, changes = {}) => ({
   id: "e-" + code, finding_id: "f-" + code, finding_code: code, source: "dns", entity: "example.test",
-  observed_at: "2027-01-01T10:00:00Z", description: "Kayıt " + code, severity: "info",
+  observed_at: "2027-01-01T10:00:00Z", description: "Record " + code, severity: "info",
   raw: { secret: "raw-payload" }, ...changes,
 });
 
 let responses: Record<string, unknown>;
 beforeEach(() => {
   responses = {
-    "/api/domain/analyses/id-domain/findings": [finding("DOMAIN_NEW", "medium", "Yeni alan adı")],
+    "/api/domain/analyses/id-domain/findings": [finding("DOMAIN_NEW", "medium", "New domain")],
     "/api/domain/analyses/id-domain/evidence": { items: [evidence("DOMAIN_NEW")], source_summary: [] },
-    "/api/infrastructure/analyses/id-infrastructure/findings": [finding("NO_IPV6", "info", "IPv6 yok")],
+    "/api/infrastructure/analyses/id-infrastructure/findings": [finding("NO_IPV6", "info", "No IPv6 record")],
     "/api/infrastructure/analyses/id-infrastructure/evidence": { items: [], source_summary: [] },
     "/api/behavior/analyses?analysis_id=id-behavior": {
       analysis_id: "id-behavior",
-      analysis: { findings: [{ code: "NO_CSP", title: "CSP yok", category: "indicator", severity: "low", is_anomaly: false }] },
+      analysis: { findings: [{ code: "NO_CSP", title: "No CSP header", category: "indicator", severity: "low", is_anomaly: false }] },
     },
     "/api/reputation/analyses/id-reputation": {
       analysis_id: "id-reputation", sources: ["virustotal", "openphish"],
@@ -55,39 +55,39 @@ beforeEach(() => {
   vi.mocked(request).mockReset().mockImplementation(async (path: string) => {
     const value = responses[path];
     if (value instanceof Error) throw value;
-    if (value === undefined) throw new Error("Beklenmeyen istek: " + path);
+    if (value === undefined) throw new Error("Unexpected request: " + path);
     return value as never;
   });
 });
 
 const titles = () => screen.queryAllByTestId("shared-finding").map(item => item.querySelector("h4")?.textContent);
-const loaded = () => waitFor(() => expect(screen.queryByText(/yükleniyor/i)).toBeNull());
+const loaded = () => waitFor(() => expect(screen.queryByText(/loading/i)).toBeNull());
 
 describe("SharedEvidence", () => {
   it("links saved Behavior evidence without another request", async () => {
     responses["/api/behavior/analyses?analysis_id=id-behavior"] = {
       analysis_id: "id-behavior", target: "example.test",
       analysis: { observed_at: "2027-01-01T10:00:00Z", findings: [finding("CSP_MISSING", "info")] },
-      references: [{ code: "CSP_MISSING", finding_id: "f1", evidence_id: "e1", description: "CSP gözlenmedi" }],
+      references: [{ code: "CSP_MISSING", finding_id: "f1", evidence_id: "e1", description: "No CSP header was observed" }],
     };
     render(<SharedEvidence detail={detail([run("behavior")])} />);
     await loaded();
-    expect(screen.getByText("CSP gözlenmedi")).toBeTruthy();
+    expect(screen.getByText("No CSP header was observed")).toBeTruthy();
     expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("lists findings of all modules together, most severe first", async () => {
     render(<SharedEvidence detail={detail()} />);
     await loaded();
-    expect(titles()).toEqual(["Zararlı kaynak kararı", "Yeni alan adı", "CSP yok", "IPv6 yok"]);
+    expect(titles()).toEqual(["Malicious source verdict", "New domain", "No CSP header", "No IPv6 record"]);
     expect(request).toHaveBeenCalledTimes(6);
   });
 
   it("shows linked evidence but never the raw payload", async () => {
     render(<SharedEvidence detail={detail()} />);
-    const item = (await screen.findByText("Yeni alan adı")).closest("[data-testid]") as HTMLElement;
-    expect(within(item).getByText("DNS kayıtları")).toBeTruthy();
-    expect(within(item).getByText("Kayıt DOMAIN_NEW")).toBeTruthy();
+    const item = (await screen.findByText("New domain")).closest("[data-testid]") as HTMLElement;
+    expect(within(item).getByText("DNS records")).toBeTruthy();
+    expect(within(item).getByText("Record DOMAIN_NEW")).toBeTruthy();
     await loaded();
     expect(document.body.textContent).not.toContain("raw-payload");
   });
@@ -95,8 +95,8 @@ describe("SharedEvidence", () => {
   it("says when a module does not store detailed evidence", async () => {
     render(<SharedEvidence detail={detail()} />);
     await loaded();
-    expect(screen.getByText(/Behavior: .*ayrıntılı kanıt kaydetmiyor/)).toBeTruthy();
-    const reputation = screen.getByText(/Reputation: .*ayrıntılı kanıt kaydetmiyor/);
+    expect(screen.getByText(/Behavior: .*does not save detailed evidence/)).toBeTruthy();
+    const reputation = screen.getByText(/Reputation: .*does not save detailed evidence/);
     expect(reputation.textContent).toContain("VirusTotal, OpenPhish");
   });
 
@@ -106,7 +106,7 @@ describe("SharedEvidence", () => {
     };
     render(<SharedEvidence detail={detail()} />);
     await loaded();
-    expect(screen.getByText(/Domain: 1 kanıt listelenen bir bulguyla eşleşmedi/)).toBeTruthy();
+    expect(screen.getByText(/Domain: 1 evidence items did not match a listed finding/)).toBeTruthy();
   });
 
   it("keeps other modules visible and can retry when one fails", async () => {
@@ -116,11 +116,11 @@ describe("SharedEvidence", () => {
     render(<SharedEvidence detail={detail()} />);
     await loaded();
     expect(titles()).toHaveLength(3);
-    expect(screen.getByRole("alert").textContent).toMatch(/Reputation.*yüklenemedi/);
+    expect(screen.getByRole("alert").textContent).toMatch(/Reputation.*could not be loaded/);
     expect(document.body.textContent).not.toContain("private failure");
     responses[path] = original;
     fireEvent.click(screen.getByRole("button", { name: "Yeniden dene" }));
-    expect(await screen.findByText("Zararlı kaynak kararı")).toBeTruthy();
+    expect(await screen.findByText("Malicious source verdict")).toBeTruthy();
     await loaded();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -139,18 +139,18 @@ describe("SharedEvidence", () => {
     const modules = MODULES.map(name => run(name, name === "domain" ? { analysis_id: null, execution_status: "failed" } : {}));
     render(<SharedEvidence detail={detail(modules)} />);
     await loaded();
-    expect(screen.getByText(/Domain: Kayıtlı rapor yok/)).toBeTruthy();
+    expect(screen.getByText(/Domain: No saved report/)).toBeTruthy();
     expect(vi.mocked(request).mock.calls.some(([path]) => path.includes("/domain/"))).toBe(false);
   });
 
   it("filters by module and severity", async () => {
     render(<SharedEvidence detail={detail()} />);
     await loaded();
-    fireEvent.change(screen.getByLabelText("Modül"), { target: { value: "behavior" } });
-    expect(titles()).toEqual(["CSP yok"]);
-    fireEvent.change(screen.getByLabelText("Önem düzeyi"), { target: { value: "high" } });
+    fireEvent.change(screen.getByLabelText("Module"), { target: { value: "behavior" } });
+    expect(titles()).toEqual(["No CSP header"]);
+    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "high" } });
     expect(titles()).toEqual([]);
-    expect(screen.getByText("Bu filtrelere uyan bulgu yok.")).toBeTruthy();
+    expect(screen.getByText("No findings match these filters.")).toBeTruthy();
   });
 
   it("does not present an empty result as safe", async () => {
@@ -164,7 +164,7 @@ describe("SharedEvidence", () => {
     };
     render(<SharedEvidence detail={detail()} />);
     await loaded();
-    expect(screen.getByText(/Kayıtlı bulgu yok. Bu, adresin güvenli olduğunu kanıtlamaz/)).toBeTruthy();
+    expect(screen.getByText(/No saved findings. This does not prove that the address is safe/)).toBeTruthy();
   });
 
   it("drops results of the previous assessment", async () => {
@@ -182,7 +182,7 @@ describe("safeText", () => {
   it.each([
     ["https://user:pass@site.test/Pay?token=abc#frag", "https://site.test/Pay…"],
     ["site.test/Pay?token=abc", "site.test/Pay…"],
-    ["Kayıt https://a.test/x?k=1 bulundu", "Kayıt https://a.test/x… bulundu"],
+    ["Record https://a.test/x?k=1 was found", "Record https://a.test/x… was found"],
     ["v=spf1 include:mail.test ?all", "v=spf1 include:mail.test ?all"],
   ])("hides private URL parts in %s", (input, expected) => expect(safeText(input)).toBe(expected));
 });

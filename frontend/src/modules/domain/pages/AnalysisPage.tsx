@@ -60,26 +60,26 @@ export default function AnalysisPage({ id }: AnalysisPageProps) {
 
   if (loading) {
     return (
-      <main className="domain-result-state" aria-live="polite">
+      <section className="domain-result-state" aria-live="polite">
         Loading domain analysis...
-      </main>
+      </section>
     );
   }
 
   if (analysisError) {
     return (
-      <main className="domain-result-state">
+      <section className="domain-result-state">
         <h2>Analysis could not be loaded</h2>
         <p>{analysisError}</p>
-      </main>
+      </section>
     );
   }
 
   if (!analysis) {
     return (
-      <main className="domain-result-state">
+      <section className="domain-result-state">
         Analysis not found.
-      </main>
+      </section>
     );
   }
 

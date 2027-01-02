@@ -27,7 +27,7 @@ function start(body: unknown, status = 200, history: unknown[] = []) {
   vi.stubGlobal("fetch", fetch);
   render(<ReputationWorkspace initialTarget="https://example.test/Pay?q=AbC#private" />);
   expect(fetch).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: /İtibarı analiz et/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Analyze reputation/ }));
   return fetch;
 }
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe("Reputation Analysis", () => {
   it("submits only once via the shared client and preserves zero risk", async () => {
     const fetch = start(payload);
-    await screen.findByText("Toplama tamamlandı");
+    await screen.findByText("Collection completed");
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     const [path, options] = fetch.mock.calls[0];
     expect(path).toBe("/api/reputation/analyze");
@@ -43,7 +43,7 @@ describe("Reputation Analysis", () => {
     expect(JSON.parse(options.body)).toEqual({ target: "https://example.test/Pay?q=AbC" });
     expect(options.headers).not.toHaveProperty("X-API-Key");
     expect(screen.getByText("0")).toBeTruthy();
-    expect(screen.getByText(/bildirilen bulgu yok/)).toBeTruthy();
+    expect(screen.getByText(/No findings were reported/)).toBeTruthy();
   });
 
 
@@ -73,39 +73,39 @@ describe("Reputation Analysis", () => {
       baseline_comparison: comparison,
     }]);
 
-    expect(await screen.findByText("Risk arttı")).toBeTruthy();
-    expect(screen.getByText("+12,5 puan")).toBeTruthy();
+    expect(await screen.findByText("Risk increased")).toBeTruthy();
+    expect(screen.getByText("+12.5 points")).toBeTruthy();
     expect(screen.getByText("30 / 100")).toBeTruthy();
   });
 
   it("keeps null risk separate from zero confidence for failed collections", async () => {
     start({ ...payload, collection_status: "failed", module_result: { ...result, risk_score: null, confidence_score: 0 } });
-    await screen.findByText("Toplama başarısız");
-    expect(screen.getByText("Hesaplanamadı")).toBeTruthy();
+    await screen.findByText("Collection failed");
+    expect(screen.getByText("Not calculated")).toBeTruthy();
     expect(screen.getByText("0")).toBeTruthy();
   });
 
   it("filters actual evidence, keeps partial results and hides raw data", async () => {
     const findings = ["virustotal", "openphish"].map((source, i) => ({
-      code: "REP_EVENT_" + i, title: "Bulgu " + i, severity: "high", rationale: "Neden",
-      evidence: [{ source, description: "Kanıt", observed_at: time, raw: { verdict: "malicious", secret: "PRIVATE" } }],
+      code: "REP_EVENT_" + i, title: "Finding " + i, severity: "high", rationale: "Reason",
+      evidence: [{ source, description: "Evidence", observed_at: time, raw: { verdict: "malicious", secret: "PRIVATE" } }],
     }));
     start({ ...payload, collection_status: "partial", module_result: { ...result, findings, risk_score: 65 } });
-    await screen.findByText("Kısmi toplama");
-    fireEvent.change(screen.getByLabelText("Kanıt kaynağı"), { target: { value: "openphish" } });
-    expect(screen.queryByText("Bulgu 0")).toBeNull();
-    fireEvent.click(screen.getByText("Bulgu 1"));
-    expect(screen.getByText(/Kaynak kararı · Zararlı/)).toBeTruthy();
+    await screen.findByText("Partial collection");
+    fireEvent.change(screen.getByLabelText("Evidence source"), { target: { value: "openphish" } });
+    expect(screen.queryByText("Finding 0")).toBeNull();
+    fireEvent.click(screen.getByText("Finding 1"));
+    expect(screen.getByText(/Source verdict · Malicious/)).toBeTruthy();
     expect(document.body.textContent).not.toContain("PRIVATE");
-    fireEvent.change(screen.getByLabelText("Bulgu önem düzeyi"), { target: { value: "info" } });
-    expect(screen.getByText(/filtrelere uyan bulgu yok/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Finding severity"), { target: { value: "info" } });
+    expect(screen.getByText(/no findings match these filters/)).toBeTruthy();
   });
 
   it.each([400, 401, 422, 500, 503, 200])("does not expose server error details (%i)", async status => {
     start({ error: { message: "PRIVATE" } }, status);
     await screen.findByRole("alert");
     expect(document.body.textContent).not.toContain("PRIVATE");
-    expect(screen.queryByLabelText("İtibar raporu")).toBeNull();
+    expect(screen.queryByLabelText("Reputation report")).toBeNull();
   });
 
   it.each(["https://user:pass@example.test", "https://example.test/?%74oken=private",

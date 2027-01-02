@@ -2,7 +2,7 @@ import type { AnalysisView } from "../types/api.ts";
 import { ApiError } from "./apiClient.ts";
 
 export class PollTimeoutError extends Error {
-  constructor(message = "Analiz beklenenden uzun sürdü.") {
+  constructor(message = "Analysis is taking longer than expected.") {
     super(message);
     this.name = "PollTimeoutError";
   }
@@ -10,16 +10,16 @@ export class PollTimeoutError extends Error {
 
 export interface PollOptions {
   intervalMs?: number; // ilk bekleme
-  maxIntervalMs?: number; // geri çekilme üst sınırı
+  maxIntervalMs?: number; // maximum backoff interval
   timeoutMs?: number;
-  maxTransientErrors?: number; // art arda tolere edilen geçici hata sayısı
+  maxTransientErrors?: number; // number of consecutive transient errors to tolerate
   signal?: AbortSignal;
   onUpdate?: (a: AnalysisView) => void;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   now?: () => number;
 }
 
-const abortError = () => Object.assign(new Error("İstek iptal edildi."), { name: "AbortError" });
+const abortError = () => Object.assign(new Error("Request was cancelled."), { name: "AbortError" });
 
 export function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -32,7 +32,7 @@ export function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
 
 const isTransient = (e: unknown): boolean => e instanceof ApiError && (e.status === 0 || e.status >= 500);
 
-/** Analiz `completed` veya `failed` olana kadar yoklar. Geçici hatalarda (ağ/5xx) sınırlı sayıda yeniden dener. */
+/** Polls until the analysis is `completed` or `failed`. Retries a limited number of times for transient network and 5xx errors. */
 export async function pollAnalysis(fetchOnce: () => Promise<AnalysisView>, opts: PollOptions = {}): Promise<AnalysisView> {
   const { intervalMs = 1000, maxIntervalMs = 4000, timeoutMs = 120_000, maxTransientErrors = 3, signal, onUpdate } = opts;
   const sleep = opts.sleep ?? defaultSleep;

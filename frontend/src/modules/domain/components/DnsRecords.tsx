@@ -16,7 +16,7 @@ export default function DnsRecords({ records }: DnsRecordsProps) {
       <h2>DNS Records</h2>
 
       {records.length === 0 ? (
-        <p>DNS kayıt verisi henüz mevcut değil.</p>
+        <p>DNS record data is not available yet.</p>
       ) : (
         <div className="dns-record-list">
           {records.map((record, index) => (

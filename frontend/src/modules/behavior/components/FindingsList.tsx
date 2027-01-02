@@ -2,15 +2,30 @@ import type { BehaviorReport } from "../types/api";
 import { formatDate } from "../lib/format";
 
 const severityLabels: Record<string, string> = {
-  info: "Bilgi",
-  low: "Düşük",
-  medium: "Orta",
-  high: "Yüksek",
-  critical: "Kritik",
+  info: "Info",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  critical: "Critical",
 };
 
 const categoryLabels = {
-  characteristic: "Gözlem", anomaly: "Anomali", indicator: "Gösterge", data_quality: "Veri kalitesi",
+  characteristic: "Observation", anomaly: "Anomaly", indicator: "Indicator", data_quality: "Data quality",
+};
+
+const findingTitles: Record<string, string> = {
+  HTTPS_ENABLED: "HTTPS is enabled",
+  HTTPS_NOT_USED: "HTTPS is not used",
+  HTTPS_REDIRECT_DOWNGRADE: "HTTPS redirect downgraded to HTTP",
+  HSTS_NOT_EFFECTIVE: "HSTS is not enabled",
+  CSP_MISSING: "CSP header is missing",
+};
+const findingRationales: Record<string, string> = {
+  HTTPS_ENABLED: "The response was received over HTTPS.",
+  HTTPS_NOT_USED: "The final response was delivered without encryption.",
+  HTTPS_REDIRECT_DOWNGRADE: "The redirect downgraded the connection from HTTPS to HTTP.",
+  HSTS_NOT_EFFECTIVE: "The response did not provide an effective HSTS policy.",
+  CSP_MISSING: "No CSP HTTP header was found in the response.",
 };
 
 export function FindingsList({ result }: { result: BehaviorReport }) {
@@ -22,7 +37,7 @@ export function FindingsList({ result }: { result: BehaviorReport }) {
   );
   return (
     <section className="behavior-panel behavior-findings-panel">
-      <div className="behavior-findings-heading"><div><div className="behavior-overline">KURAL SONUÇLARI</div><h3>Analiz bulguları</h3></div><span>{findings.length} bulgu</span></div>
+      <div className="behavior-findings-heading"><div><div className="behavior-overline">RULE RESULTS</div><h3>Analysis findings</h3></div><span>{findings.length} findings</span></div>
       {findings.length ? (
         <div className="behavior-findings-list">
           {findings.map((finding, index) => {
@@ -31,27 +46,27 @@ export function FindingsList({ result }: { result: BehaviorReport }) {
               <article className="behavior-finding" key={`${finding.code}-${index}`}>
                 <div className="behavior-finding-meta">
                   <span className={`behavior-severity ${finding.severity}`}>{severityLabels[finding.severity] ?? finding.severity}</span>
-                  <span>{finding.is_anomaly ? "Anomali" : categoryLabels[finding.category]}</span><code>{finding.code}</code>
+                  <span>{finding.is_anomaly ? "Anomaly" : categoryLabels[finding.category]}</span><code>{finding.code}</code>
                 </div>
-                <h4>{finding.title}</h4>{"rationale" in finding && <p>{finding.rationale}</p>}
+                <h4>{findingTitles[finding.code] ?? finding.title}</h4>{"rationale" in finding && <p>{findingRationales[finding.code] ?? finding.rationale}</p>}
                 {ref?.evidence_id ? <details>
-                  <summary>Kayıtlı HTTP kanıtı</summary>
+                  <summary>Saved HTTP evidence</summary>
                   <p>{ref.description} · {formatDate(result.analysis.observed_at)}</p>
-                  <p className="behavior-id">Kanıt kimliği · {ref.evidence_id}</p>
+                  <p className="behavior-id">Evidence ID · {ref.evidence_id}</p>
                 </details> : null}
                 {"basis" in finding && finding.basis.length > 0 && <details>
-                  <summary>Kanıt özeti</summary>
-                  <p>{observed ? "HTTP gözlemi" : "Toplama kaydı"} · {formatDate(result.analysis.observed_at)}</p>
+                  <summary>Evidence summary</summary>
+                  <p>{observed ? "HTTP observation" : "Collection record"} · {formatDate(result.analysis.observed_at)}</p>
                   <ul>{finding.basis.map(({ feature, value }, i) => (
-                    <li key={i}>{String(feature)} · {typeof value === "boolean" ? (value ? "Evet" : "Hayır")
-                      : typeof value === "number" ? value : value == null ? "Veri yok" : "Ayrıntı gizlendi"}</li>
+                    <li key={i}>{String(feature)} · {typeof value === "boolean" ? (value ? "Yes" : "No")
+                      : typeof value === "number" ? value : value == null ? "No data" : "Details hidden"}</li>
                   ))}</ul>
                 </details>}
               </article>
             );
           })}
         </div>
-      ) : <p className="behavior-muted">Bu gözlem için kural bulgusu üretilmedi.</p>}
+      ) : <p className="behavior-muted">No rule findings were generated for this observation.</p>}
     </section>
   );
 }

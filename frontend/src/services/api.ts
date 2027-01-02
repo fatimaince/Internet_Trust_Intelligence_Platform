@@ -96,7 +96,10 @@ export const request = async <T>(path: string, init: RequestInit = {}): Promise<
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    const message = payload?.error?.message || payload?.detail || `İstek başarısız (${response.status})`;
+    const rawMessage = payload?.error?.message || payload?.detail;
+    const message = typeof rawMessage === "string" && !/[ğüşöçıİĞÜŞÖÇ]/.test(rawMessage)
+      ? rawMessage
+      : `Request failed (HTTP ${response.status}).`;
     throw Object.assign(new Error(message), { status: response.status });
   }
   return payload as T;

@@ -24,5 +24,5 @@ export function groupEvidence(items: EvidenceView[]): EvidenceGroup[] {
 export function formatRaw(raw: Record<string, unknown> | null | undefined, max = 4000): string {
   if (!raw) return "";
   const text = JSON.stringify(raw, null, 2);
-  return text.length > max ? `${text.slice(0, max)}\n… (kırpıldı)` : text;
+  return text.length > max ? `${text.slice(0, max)}\n… (truncated)` : text;
 }
