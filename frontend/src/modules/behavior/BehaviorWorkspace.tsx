@@ -155,7 +155,7 @@ export default function BehaviorWorkspace({ initialTarget = "", initialAssessmen
         <div className="behavior-inline-error" role="alert">
           <strong>Analysis could not be completed</strong>
           <span>{error}</span>
-          {retryable && <button type="button" onClick={submit}>Tekrar dene</button>}
+          {retryable && <button type="button" onClick={submit}>Try again</button>}
         </div>
       )}
 
