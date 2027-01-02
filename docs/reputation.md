@@ -18,7 +18,7 @@ geçmişle karşılaştırma (`anomaly/`) → puanlama (`scoring/`) → kanıt (
 ## Kaynaklar ve karar eşikleri
 | Kaynak | Hedef | Karar |
 |---|---|---|
-| VirusTotal | Domain, URL, IP | En az 3 motor zararlı derse `malicious`. Zararlı ve şüpheli diyen motorların toplamı en az 2 ise `suspicious`. 1 ise puanlanmaz, zayıf uyarı olarak gösterilir. |
+| VirusTotal | Domain, URL, IP | En az 3 motor zararlı derse `malicious`. Zararlı ve şüpheli diyen motorların toplamı en az 2 ise `suspicious`. 1 ise puanlanmaz, zayıf uyarı olarak gösterilir. 180 günden eski temiz tarama `unknown` sayılır. |
 | AbuseIPDB | Yalnızca IP | Puan 50 ve üstü `malicious`, 25–49 `suspicious`, 1–24 `unknown` ve zayıf uyarı. Beyaz listedeki veya raporu olup puanı 0 kalan IP `harmless`, hiç raporu olmayan IP `unknown`. |
 | URLhaus | Domain, URL, IP | Yalnızca birebir aynı URL hâlâ yayındaysa `malicious`, diğer durumlarda `unknown`. |
 | OpenPhish | Domain, URL, IP | Yalnızca birebir aynı URL listedeyse `malicious`, diğer durumlarda `unknown`. |
@@ -30,10 +30,14 @@ geçmişle karşılaştırma (`anomaly/`) → puanlama (`scoring/`) → kanıt (
 - VirusTotal istekleri arasında en az 15 saniye bırakılır. OpenPhish listesi 1 saat önbellekte tutulur.
   İkisi de aynı sunucu işlemindeki analizler arasında paylaşılır.
 
+- VirusTotal bir sayfayı tanımıyorsa sitesi de sorgulanır. Site `malicious` veya `suspicious` ise sayfa
+  `suspicious` sayılır. Sitenin temiz olması sayfayı temiz göstermez.
+- Kaynaklar aynı anda sorgulanır. Toplam süre 60 saniyedir, yetişemeyen kaynak olmadan devam edilir.
+
 Toplama durumu: uygun kaynakların hepsi yanıt verirse `success`, bir kısmı verirse `partial`,
 hiçbiri vermezse `failed`.
 
-## Kurallar (sürüm 1.2.0)
+## Kurallar (sürüm 1.3.0)
 | Kod | Önem | Risk ağırlığı |
 |---|---|---:|
 | `REP_MULTIPLE_MALICIOUS` | critical | 85 |
@@ -44,6 +48,8 @@ hiçbiri vermezse `failed`.
 | `REP_BLACKLIST_MATCH` | medium | 30 |
 | `REP_VERDICT_CONFLICT` | info | – |
 | `REP_WEAK_SIGNAL` | info | – |
+| `REP_SITE_VERDICT` | info | – |
+| `REP_OUTDATED_SCAN` | info | – |
 | `REP_CONTEXT_ONLY` | info | – |
 | `REP_INSUFFICIENT_DATA` | info | – |
 | `REP_PARTIAL_COLLECTION` | info | – |
@@ -100,15 +106,16 @@ Anomaliler risk puanını değiştirmez.
 Karşılaştırma durumları [api.md](api.md) içinde açıklanır.
 
 ## Ortak puana etkisi
-Trust Engine, Reputation'ı diğer modüllerle eşit (0,25) ağırlıkla kullanır. Toplama kısmi ise
-veya risk boşsa ortak puan hesaplanmaz.
+Trust Engine, Reputation'ı diğer modüllerle eşit (0,25) ağırlıkla kullanır. Toplama kısmi ise veya risk
+boşsa, en az üç modülün riski bulunduğunda geçici skor üretilir. Reputation riski boşsa arayüz, puanın
+olduğundan iyi görünebileceğini belirtir. Ayrıntı: [assessment-contract.md](assessment-contract.md).
 
 ## Test
 Proje kökünden: `python -m pytest tests/ -k reputation`
 
 ## Bilinen sınırlar
-- Kaynaklar sırayla sorgulanır, toplam süre sınırı yoktur. Kota beklemesi analizi uzatabilir.
-- VirusTotal'ın hiç görmediği hedeflerde risk boş kalabilir.
-- VirusTotal sonucunun tarihi kontrol edilmez, eski bir tarama güncel sayılabilir.
+- Tanınmayan sayfalarda VirusTotal'a ikinci istek gider, kota beklemesi analizi uzatabilir.
+- Kaynakların hiç tanımadığı hedeflerde risk boş kalır.
+- Herkesin dosya yükleyebildiği sitelerde bulunan zararlı içerik sitenin puanını değiştirmez, bilgi olarak gösterilir.
 - Ağırlıklar ve eşikler etiketli bir veri kümesiyle kalibre edilmemiştir.
 - Ayrıntılı kanıtlar saklanmadığı için eski analizler yalnızca bulgu özetiyle açılır.
