@@ -330,5 +330,5 @@ export function plainCategoryLabel(category: string | null): string {
 }
 
 export function plainRuleLabel(code: string): string {
-  return EXPLANATIONS[code]?.heading ?? code.replace(/_/g, " ").toLocaleLowerCase("tr-TR");
+  return EXPLANATIONS[code]?.heading ?? code.replace(/_/g, " ").toLocaleLowerCase("en-US");
 }
