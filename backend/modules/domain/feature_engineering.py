@@ -10,7 +10,7 @@ from modules.domain.targets import DomainTarget
 
 FEATURE_VERSION = "3"
 
-DNS_RECORD_TYPES = ("A", "AAAA", "NS", "MX", "TXT")
+DNS_RECORD_TYPES = ("A", "AAAA", "NS", "MX", "TXT", "DS")
 
 FEATURE_COLUMNS = (
     "domain_age_days",
@@ -31,9 +31,11 @@ FEATURE_COLUMNS = (
     "dns_ns_record_count",
     "dns_mx_record_count",
     "dns_txt_record_count",
+    "dns_ds_record_count",
     "has_mx_record",
     "has_ns_record",
     "has_spf",
+    "dnssec_enabled",
     "domain_length",
     "domain_label_count",
     "subdomain_depth",
@@ -143,6 +145,7 @@ def _get_dns_features(
         "NS": "dns_ns_record_count",
         "MX": "dns_mx_record_count",
         "TXT": "dns_txt_record_count",
+        "DS": "dns_ds_record_count",
     }
 
     unavailable = {
@@ -151,6 +154,7 @@ def _get_dns_features(
         "has_mx_record": None,
         "has_ns_record": None,
         "has_spf": None,
+        "dnssec_enabled": None,
     }
 
     if not dns_available:
@@ -158,7 +162,8 @@ def _get_dns_features(
 
     records: dict[str, list[str]] = {}
 
-    for record_type in DNS_RECORD_TYPES:
+    # DS yeni bir alan olduğundan eski DNS verileriyle de uyumlu olmalı.
+    for record_type in ("A", "AAAA", "NS", "MX", "TXT"):
         values = dns_data.get(record_type)
 
         if not isinstance(values, list) or not all(
@@ -171,9 +176,19 @@ def _get_dns_features(
 
         records[record_type] = values
 
+    ds_values = dns_data.get("DS")
+    if ds_values is not None and (
+        not isinstance(ds_values, list)
+        or not all(isinstance(value, str) for value in ds_values)
+    ):
+        issues.append("DNS: DS kayıt verisi geçersiz.")
+        return unavailable
+
+    records["DS"] = ds_values if isinstance(ds_values, list) else []
+
     counts = {
         feature_names[record_type]: len(records[record_type])
-        for record_type in DNS_RECORD_TYPES
+        for record_type in feature_names
     }
 
     has_spf = (
@@ -186,12 +201,17 @@ def _get_dns_features(
     )
 
     return {
-        "dns_record_count": sum(counts.values()),
+        "dns_record_count": sum(
+            len(records[record_type])
+            for record_type in ("A", "AAAA", "NS", "MX", "TXT")
+        ),
         **counts,
-        # Boş liste, kaydın kesinlikle bulunmadığını kanıtlamaz.
         "has_mx_record": True if records["MX"] else None,
         "has_ns_record": True if records["NS"] else None,
         "has_spf": has_spf,
+        "dnssec_enabled": (
+            bool(records["DS"]) if ds_values is not None else None
+        ),
     }
 
 

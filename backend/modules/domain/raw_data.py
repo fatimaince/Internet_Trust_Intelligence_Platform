@@ -124,6 +124,63 @@ def validate_domain_raw_data(raw_data: Mapping[str, Any]) -> dict[str, Any]:
                 f"{section_name} bölümü mapping olmalıdır."
             )
 
+        if section_name == "dns":
+            required_dns_fields = expected_fields
+            allowed_dns_fields = required_dns_fields | {"DS"}
+
+            for key in section:
+                if not isinstance(key, str):
+                    raise DomainRawDataError(
+                        "DNS kayıt türü anahtarı metin olmalıdır."
+                    )
+
+            normalized_keys = [key.upper() for key in section]
+
+            if len(set(normalized_keys)) != len(normalized_keys):
+                raise DomainRawDataError(
+                    "DNS kayıt türleri büyük/küçük harf duyarsız benzersiz olmalıdır."
+                )
+
+            unknown = set(normalized_keys) - allowed_dns_fields
+            if unknown:
+                raise DomainRawDataError(
+                    f"Bilinmeyen DNS kayıt türü: {sorted(unknown)}"
+                )
+
+            missing = required_dns_fields - set(normalized_keys)
+            if missing:
+                raise DomainRawDataError(
+                    f"dns alanları hatalı. Eksik: {missing}, Fazla: set()"
+                )
+
+            # Mapping anahtarlarını normalize etmeden önce doğrula.
+            keys = list(section.keys())
+
+            for key in keys:
+                if not isinstance(key, str):
+                    raise DomainRawDataError(
+                        "DNS kayıt türü anahtarı metin olmalıdır."
+                    )
+
+            normalized_keys = [key.upper() for key in keys]
+
+            if len(set(normalized_keys)) != len(normalized_keys):
+                raise DomainRawDataError(
+                    "DNS kayıt türleri büyük/küçük harf duyarsız benzersiz olmalıdır."
+                )
+
+            unknown = set(normalized_keys) - allowed_dns_fields
+            if unknown:
+                raise DomainRawDataError(
+                    f"Bilinmeyen DNS kayıt türü: {sorted(unknown)}"
+                )
+
+            result[section_name] = {
+                normalized_keys[index]: section[key]
+                for index, key in enumerate(keys)
+            }
+            continue
+
         if set(section) != expected_fields:
             missing = expected_fields - set(section)
             extra = set(section) - expected_fields
@@ -146,20 +203,10 @@ def validate_domain_raw_data(raw_data: Mapping[str, Any]) -> dict[str, Any]:
         _validate_dns_records(dns[record_type], record_type)
         normalized_dns[record_type] = list(dns[record_type])
 
-    # DNS kayıt türlerinin büyük/küçük harf duyarsız ve benzersiz olmasını sağla.
-    for key in dns:
-        if not isinstance(key, str):
-            raise DomainRawDataError(
-                "DNS kayıt türü anahtarı metin olmalıdır."
-            )
-
-        if key.upper() not in EXPECTED_SECTIONS["dns"]:
-            raise DomainRawDataError(f"Bilinmeyen DNS kayıt türü: {key}")
-
-    if len({key.upper() for key in dns}) != len(dns):
-        raise DomainRawDataError(
-            "DNS kayıt türleri büyük/küçük harf duyarsız benzersiz olmalıdır."
-        )
+    # DS eski ham verilerde bulunmayabilir. Yoksa bilinmiyor kabul edilir.
+    if "DS" in dns:
+        _validate_dns_records(dns["DS"], "DS")
+        normalized_dns["DS"] = list(dns["DS"])
 
     result["dns"] = normalized_dns
 
@@ -242,7 +289,7 @@ def update_dns_data(
 
         normalized_type = record_type.upper()
 
-        if normalized_type not in EXPECTED_SECTIONS["dns"]:
+        if normalized_type not in EXPECTED_SECTIONS["dns"] | {"DS"}:
             raise DomainRawDataError(
                 f"Bilinmeyen DNS kayıt türü: {record_type}"
             )
