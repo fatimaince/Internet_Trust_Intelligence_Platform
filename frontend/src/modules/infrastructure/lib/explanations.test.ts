@@ -43,7 +43,7 @@ describe("plain-language Infrastructure explanations", () => {
   it("explains a data collection issue as missing information, not as safety or danger", () => {
     const result = explainFinding(finding({
       code: "DNS_NXDOMAIN",
-      title: "Alan adı DNS'te bulunamadı",
+      title: "Domain not found in DNS",
       category: "data_quality",
     }));
     expect(result.kind).toBe("data");
