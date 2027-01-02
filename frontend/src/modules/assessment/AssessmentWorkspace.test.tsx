@@ -142,7 +142,7 @@ describe("Unified assessment workspace", () => {
     fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), { target: { value: "example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
     expect(await screen.findByText("Trust score")).toBeTruthy();
-    expect(screen.getByText(/There was not enough information from threat sources/)).toBeTruthy();
+    expect(screen.queryByText(/threat sources/i)).toBeNull();
   });
 
   it("keeps live results visible when the common snapshot could not be saved", async () => {
