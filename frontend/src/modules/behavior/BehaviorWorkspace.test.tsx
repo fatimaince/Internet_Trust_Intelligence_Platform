@@ -80,7 +80,7 @@ describe("BehaviorWorkspace", () => {
       }] },
     });
     render(<BehaviorWorkspace initialTarget="example.com" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(screen.getByRole("status")).toBeTruthy();
     expect(await screen.findByText("Persistence could not be verified")).toBeTruthy();
     expect(screen.getByText("10").textContent).toBe("10 / 100");
@@ -88,7 +88,7 @@ describe("BehaviorWorkspace", () => {
     expect(screen.getByText("88").textContent).toBe("88 / 100");
     expect(screen.getByText("7 / 8 checks completed")).toBeTruthy();
     expect(screen.getByText("CSP check · Missing")).toBeTruthy();
-    expect(screen.getByText(/sonraki ziyaretlerde/)).toBeTruthy();
+    expect(screen.getByText(/not instructed to use HTTPS on subsequent visits/)).toBeTruthy();
     expect(screen.queryByText(/private-data/)).toBeNull();
     expect(analyzeBehavior).toHaveBeenCalledWith("example.com");
   });
@@ -102,11 +102,11 @@ describe("BehaviorWorkspace", () => {
       analysis: { ...result.analysis, findings: [] },
     });
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(await screen.findByText("Not assessable")).toBeTruthy();
     expect(screen.getByText("Saved to database")).toBeTruthy();
     expect(screen.getByText("No data")).toBeTruthy();
-    expect(screen.queryByText("Yok")).toBeNull();
+    expect(screen.queryByText("No")).toBeNull();
     expect(screen.queryByText("Redirect chain")).toBeNull();
     expect(screen.queryByText("0 ms")).toBeNull();
   });
@@ -124,38 +124,38 @@ describe("BehaviorWorkspace", () => {
       normalized_data: { ...result.normalized_data, status_code: status, page_title: null },
     });
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(await screen.findByText(new RegExp(message))).toBeTruthy();
     expect(screen.getByText(/HTML meta tags are out of scope/)).toBeTruthy();
-    if (error === "body_limit") expect(screen.getByText("Belirlenemedi")).toBeTruthy();
+    if (error === "body_limit") expect(screen.getByText("Undetermined")).toBeTruthy();
   });
 
   it("lists risk contributions first without mutating the response", async () => {
     const findings = [result.analysis.findings[0], {
-      ...result.analysis.findings[0], code: "CSP_MISSING", title: "CSP eksik",
+      ...result.analysis.findings[0], code: "CSP_MISSING", title: "CSP header is missing",
     }];
     vi.mocked(analyzeBehavior).mockResolvedValue({
       ...result, analysis: { ...result.analysis, findings }, risk_score: 5,
       risk_contributions: { CSP_MISSING: 5 },
     });
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
-    expect((await screen.findAllByRole("article"))[0].textContent).toContain("CSP eksik");
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
+    expect((await screen.findAllByRole("article"))[0].textContent).toContain("CSP header is missing");
     expect(findings[0].code).toBe("HTTPS_ENABLED");
   });
 
   it("does not offer retry or expose server details for forbidden requests", async () => {
     vi.mocked(analyzeBehavior).mockRejectedValueOnce(Object.assign(new Error("internal host"), { status: 403 }));
     render(<BehaviorWorkspace initialTarget="example.test" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect((await screen.findByRole("alert")).textContent).toContain("access permissions");
     expect(screen.queryByText(/internal host/)).toBeNull();
-    expect(screen.queryByText("Tekrar dene")).toBeNull();
+    expect(screen.queryByText("Try again")).toBeNull();
   });
 
   it("rejects unsupported schemes locally", async () => {
     render(<BehaviorWorkspace initialTarget="ftp://example.com" />);
-    fireEvent.click(screen.getByRole("button", { name: /HTTP davranışını/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Analyze HTTP behavior/ }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(analyzeBehavior).not.toHaveBeenCalled();
   });
@@ -170,7 +170,7 @@ describe("BehaviorWorkspace", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.queryByText(/private connection/)).toBeNull();
     expect(screen.getAllByText("Analysis could not be completed")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Tekrar dene" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("210 ms")).toBeTruthy();
   });
 });
@@ -222,7 +222,7 @@ describe("Saved Behavior reports", () => {
     fireEvent.change(screen.getByLabelText("Record ID"), { target: { value: result.assessment_id } });
     fireEvent.click(screen.getByText("Open report"));
     expect((await screen.findByRole("alert")).textContent).toContain("record was not found");
-    expect(screen.queryByText("Tekrar dene")).toBeNull();
+    expect(screen.queryByText("Try again")).toBeNull();
     expect(analyzeBehavior).not.toHaveBeenCalled();
   });
 });
