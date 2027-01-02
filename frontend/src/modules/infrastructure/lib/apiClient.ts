@@ -24,10 +24,10 @@ export interface CallOptions { signal?: AbortSignal }
 const isAbort = (e: unknown): boolean => (e as { name?: string } | null)?.name === "AbortError";
 
 function defaultMessage(status: number): string {
-  if (status === 401) return "Kimlik doğrulama başarısız.";
-  if (status === 404) return "Kaynak bulunamadı.";
-  if (status >= 500) return "Sunucu hatası.";
-  return `İstek başarısız (HTTP ${status}).`;
+  if (status === 401) return "Authentication failed.";
+  if (status === 404) return "Resource not found.";
+  if (status >= 500) return "Server error.";
+  return `Request failed (HTTP ${status}).`;
 }
 
 export class ApiClient {
@@ -53,7 +53,7 @@ export class ApiClient {
       });
     } catch (e) {
       if (isAbort(e)) throw e;
-      throw new ApiError(0, "network_error", "Sunucuya ulaşılamıyor. Backend çalışıyor mu?");
+      throw new ApiError(0, "network_error", "Server is unreachable. Is the backend running?");
     }
 
     const text = await res.text();
@@ -66,7 +66,7 @@ export class ApiClient {
       const err = (data as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
       throw new ApiError(res.status, err?.code ?? `http_${res.status}`, err?.message ?? defaultMessage(res.status), err?.details, retryAfter);
     }
-    if (data === null) throw new ApiError(res.status, "invalid_response", "Sunucudan beklenmeyen yanıt alındı.");
+    if (data === null) throw new ApiError(res.status, "invalid_response", "The server returned an unexpected response.");
     return data as T;
   }
 
