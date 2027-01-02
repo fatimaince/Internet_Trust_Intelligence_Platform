@@ -67,14 +67,14 @@ describe("Unified assessment workspace", () => {
     vi.stubGlobal("fetch", fetch);
 
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    await screen.findByText(content => content.includes("Henüz kaydedilmiş ortak değerlendirme yok."));
+    await screen.findByText(content => content.includes("No unified assessments have been saved yet."));
 
-    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
+    fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
 
     expect(await screen.findByText("76 / 100")).toBeTruthy();
     expect(screen.getByText(content => content.includes("Trust score = 100 − risk score."))).toBeTruthy();
-    expect(screen.getAllByText("Tamamlandı").length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByText("Completed").length).toBeGreaterThanOrEqual(4);
     expect(fetch).toHaveBeenCalledWith("/api/assessments", expect.objectContaining({ method: "POST" }));
     const post = fetch.mock.calls.find(([path, init]) => String(path) === "/api/assessments" && init?.method === "POST");
     expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ target: "example.com", idempotency_key: expect.any(String) });
@@ -93,7 +93,7 @@ describe("Unified assessment workspace", () => {
       if (init?.method === "POST") body = consistent;
       else if (path.endsWith("/evidence")) body = { items: [] };
       else if (path.startsWith("/api/domain/") && path.endsWith("/findings")) {
-        body = [{ id: "f-1", code: "NEW_DOMAIN", title: "Yeni alan adı", severity: "medium", rationale: "Gerekçe", is_anomaly: false }];
+        body = [{ id: "f-1", code: "NEW_DOMAIN", title: "New domain", severity: "medium", rationale: "Gerekçe", is_anomaly: false }];
       } else if (path.startsWith("/api/behavior/")) {
         body = { analysis_id: detail.modules[2].analysis_id, analysis: { findings: [] } };
       } else if (path.startsWith("/api/reputation/")) {
@@ -102,13 +102,13 @@ describe("Unified assessment workspace", () => {
       return { ok: true, status: 200, json: async () => body } as Response;
     }));
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
+    fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
 
-    const explanation = await screen.findByRole("region", { name: "Güven puanı açıklaması" });
-    expect(explanation.textContent).toContain("En büyük pay Reputation modülünden geldi");
-    const evidence = screen.getByRole("region", { name: "Bulgular ve kanıtlar" });
-    await waitFor(() => expect(evidence.textContent).toContain("Yeni alan adı"));
+    const explanation = await screen.findByRole("region", { name: "Trust score explanation" });
+    expect(explanation.textContent).toContain("The largest contribution came from the Reputation module");
+    const evidence = screen.getByRole("region", { name: "Findings and evidence" });
+    await waitFor(() => expect(evidence.textContent).toContain("New domain"));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -123,11 +123,11 @@ describe("Unified assessment workspace", () => {
     vi.stubGlobal("fetch", vi.fn(async (_: RequestInfo | URL, init?: RequestInit) =>
       ({ ok: true, status: 200, json: async () => init?.method === "POST" ? blocked : [] }) as Response));
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
-    const explanation = await screen.findByRole("region", { name: "Güven puanı açıklaması" });
-    expect(explanation.textContent).toMatch(/Behavior.*zamanında tamamlanmadı/);
-    expect(screen.queryByText(/Kullanılabilir risk sonucu bulunamadı/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
+    const explanation = await screen.findByRole("region", { name: "Trust score explanation" });
+    expect(explanation.textContent).toMatch(/Behavior.*did not complete in time/);
+    expect(screen.queryByText(/No usable risk result was found/)).toBeNull();
   });
 
   it("labels a provisional score in the result and in the history", async () => {
@@ -138,11 +138,11 @@ describe("Unified assessment workspace", () => {
       json: async () => init?.method === "POST" ? { ...detail, trust, modules } : [{ ...summary, trust }],
     }) as Response));
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    expect((await screen.findByRole("button", { name: /example.com/ })).textContent).toContain("Geçici trust: 79 / 100");
-    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
-    expect(await screen.findByText("Trust score (geçici skor)")).toBeTruthy();
-    expect(screen.getByText(/Tehdit kaynaklarından yeterli bilgi alınamadı/)).toBeTruthy();
+    expect((await screen.findByRole("button", { name: /example.com/ })).textContent).toContain("Trust: 79 / 100");
+    fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
+    expect(await screen.findByText("Trust score")).toBeTruthy();
+    expect(screen.getByText(/There was not enough information from threat sources/)).toBeTruthy();
   });
 
   it("keeps live results visible when the common snapshot could not be saved", async () => {
@@ -156,26 +156,26 @@ describe("Unified assessment workspace", () => {
     vi.stubGlobal("fetch", fetch);
 
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    await screen.findByText(content => content.includes("Henüz kaydedilmiş ortak değerlendirme yok."));
-    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), { target: { value: "example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
+    await screen.findByText(content => content.includes("No unified assessments have been saved yet."));
+    fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
 
     const warning = await screen.findByRole("alert");
-    expect(warning.textContent).toContain("Modül analizleri tamamlandı");
+    expect(warning.textContent).toContain("Module analyses are complete");
     expect(screen.getByText("76 / 100")).toBeTruthy();
-    expect(screen.getAllByText("Kaydedildi").length).toBe(4);
-    expect(screen.getAllByText("Yeterli").length).toBe(4);
+    expect(screen.getAllByText("Saved").length).toBe(4);
+    expect(screen.getAllByText("Sufficient").length).toBe(4);
   });
 
   it("rejects invalid/private target input before the API call", async () => {
     const fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => [] } as Response));
     vi.stubGlobal("fetch", fetch);
     render(<AssessmentWorkspace onExit={vi.fn()} />);
-    await screen.findByText(content => content.includes("Henüz kaydedilmiş ortak değerlendirme yok."));
-    fireEvent.change(screen.getByLabelText("Domain veya HTTP(S) adresi"), {
+    await screen.findByText(content => content.includes("No unified assessments have been saved yet."));
+    fireEvent.change(screen.getByLabelText("Domain or HTTP(S) URL"), {
       target: { value: "https://example.com/?token=private" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Dört modülü çalıştır" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run all four modules" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(fetch).toHaveBeenCalledTimes(1); // Only the initial history request.
   });
